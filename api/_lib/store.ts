@@ -1,6 +1,7 @@
 import {Redis} from '@upstash/redis';
 import type {Album} from '../../src/types';
 import {HttpError} from './http.js';
+import {countTraffic} from './traffic.js';
 
 /** Published albums, by album id. Keys keep the app's first name, Retrospin, so no data moves. */
 export const ALBUMS = 'retrospin:albums';
@@ -28,6 +29,7 @@ export function redis() {
   const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) throw new HttpError(503, 'The album store is not connected yet');
+  countTraffic('rspin', url, token);
   client ??= new Redis({url, token});
   return client;
 }
