@@ -39,7 +39,10 @@ const SIZES = {known: 18, missing: 12};
 export function WishlistView(props: WishlistViewProps) {
   const {allAlbums, wishlist, collection, owner, format, onFormat} = props;
   const {wishes} = wishlist;
-  const [tab, setTab] = useState<Tab>(() => (wishes.length ? 'records' : 'pick'));
+  /** It opens on Pick for a visitor with no record yet. Discogs' list comes a little later than the page. */
+  const [hadRecords] = useState(wishes.length > 0);
+  const [picked, setTab] = useState<Tab | null>(null);
+  const tab = picked ?? (hadRecords || wishlist.onDiscogs ? 'records' : 'pick');
   const [order, setOrder] = useOrder('retrospin.wishlist-order', 'added');
   const [ownedOrder, setOwnedOrder] = useOrder('retrospin.owned-order', 'artist');
   /** Which records show. Apart from the format new ones are wished on. */
