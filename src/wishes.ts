@@ -1,0 +1,140 @@
+import {normalize} from './likes';
+import type {Album, Medium, Wish} from './types';
+
+/*
+ * What a wishlist is made of, apart from where it is kept (wishlist.ts): finding a record on it, adding one, taking one
+ * off, and sorting.
+ */
+
+/** One wish per record, whatever the edition. */
+export const wishKey = (artist: string, title: string) => `${normalize(artist)}|${normalize(title)}`;
+
+export function wishOf(record: {artist: string; title: string; year: number | null; cover: string | null}): Wish {
+  const {artist, title, year, cover} = record;
+  return {key: wishKey(artist, title), artist, title, year, cover, addedAt: new Date().toISOString()};
+}
+
+export const albumWish = (album: Album) =>
+  wishOf({artist: album.artist, title: album.title, year: album.year, cover: album.spotify?.coverSmall ?? null});
+
+interface Sortable {
+  artist: string;
+  title: string;
+  year: number | null;
+  addedAt: string | null;
+}
+
+interface Sorting {
+  label: string;
+  compare: (first: Sortable, second: Sortable) => number;
+  /** The heading a record goes under in this order. */
+  section: (record: Sortable) => string;
+}
+
+export type Order = 'added' | 'released' | 'name' | 'artist';
+
+/** Ways to sort the wishlist and the collection. Records with no known day or year come last. */
+export const ORDERS: Record<Order, Sorting> = {
+  added: {
+    label: 'Date added',
+    compare: (first, second) => (second.addedAt ?? '').localeCompare(first.addedAt ?? ''),
+    section: record => (record.addedAt ? dayName(new Date(record.addedAt)) : 'No date'),
+  },
+  released: {
+    label: 'Released',
+    compare: (first, second) => (first.year ?? Infinity) - (second.year ?? Infinity) || 0,
+    section: record => (record.year ? `${record.year - (record.year % 10)}s` : 'No year'),
+  },
+  name: {
+    label: 'Name',
+    compare: (first, second) => byName(first.title, second.title),
+    section: record => initial(record.title),
+  },
+  artist: {
+    label: 'Artist',
+    compare: (first, second) =>
+      byName(first.artist, second.artist) || (first.year ?? Infinity) - (second.year ?? Infinity) || 0,
+    section: record => record.artist,
+  },
+};
+
+/** As on a record shelf: "The Velvet Underground" goes under V. */
+const byName = (first: string, second: string) =>
+  (normalize(first) || first).localeCompare(normalize(second) || second, undefined, {numeric: true});
+
+export function initial(name: string) {
+  const letter = (normalize(name) || name).charAt(0).toUpperCase();
+  return /\d/.test(letter) ? '0-9' : letter;
+}
+
+/** "Today", "Yesterday", "Last 7 days", then the month. */
+function dayName(date: Date) {
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  if (date >= midnight) return 'Today';
+  const daysAgo = Math.ceil((midnight.getTime() - date.getTime()) / (24 * 60 * 60 * 1000));
+  if (daysAgo === 1) return 'Yesterday';
+  if (daysAgo < 7) return 'Last 7 days';
+  return date.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'});
+}
+
+/** "The Stooges" made what "Iggy and the Stooges" did: Discogs may credit a record a little differently. */
+const sameArtist = (first: string, second: string) =>
+  ` ${first} `.includes(` ${second} `) || ` ${second} `.includes(` ${first} `);
+
+/** Finds a record by its key, by title then by artist. */
+export function finder<T>(records: T[], keyOf: (record: T) => string) {
+  const byTitle = new Map<string, {artist: string; record: T}[]>();
+  for (const record of records) {
+    const [artist, title] = keyOf(record).split('|');
+    byTitle.set(title, [...(byTitle.get(title) ?? []), {artist, record}]);
+  }
+  return (key: string) => {
+    const [artist, title] = key.split('|');
+    const found = byTitle.get(title) ?? [];
+    return (found.find(item => item.artist === artist) ?? found.find(item => sameArtist(item.artist, artist)))?.record;
+  };
+}
+
+export const finderOf = (wishes: Wish[]) => finder(wishes, wish => wish.key);
+
+/** What a record is wished on. */
+export function wishedOn({pressings = [], mediums = []}: Wish): Medium[] {
+  const on = new Set([...pressings.map(({medium}) => medium), ...mediums]);
+  return on.size ? [...on] : ['vinyl', 'cd'];
+}
+
+/** A record already wished for, wished on something more. */
+export const joined = (known: Wish | undefined, added: Wish): Wish =>
+  known
+    ? {
+        ...known,
+        mediums: [...new Set([...(known.mediums ?? []), ...(added.mediums ?? [])])],
+        pressings: [...(known.pressings ?? []), ...(added.pressings ?? [])],
+      }
+    : added;
+
+/** A record no longer wished on this, or at all with no medium. Null when nothing is left. */
+export function without(wish: Wish, medium: Medium | null): Wish | null {
+  const mediums = wishedOn(wish).filter(one => medium !== null && one !== medium);
+  return mediums.length ? {...wish, mediums, pressings: wish.pressings?.filter(one => one.medium !== medium)} : null;
+}
+
+/** A change made on Discogs. */
+export interface Sent {
+  at: number;
+  on: boolean;
+  /** With the pressings that were added or removed. */
+  wish: Wish;
+}
+
+/** Discogs' list after one change. */
+export function changed(wishes: Wish[], {on, wish}: Sent): Wish[] {
+  const ids = new Set(wish.pressings?.map(({id}) => id));
+  const left = wishes
+    .map(item => ({...item, pressings: item.pressings?.filter(({id}) => !ids.has(id))}))
+    .filter(item => item.pressings?.length !== 0);
+  if (!on) return left;
+  const known = finderOf(left)(wish.key);
+  return [...left.filter(item => item !== known), joined(known, wish)];
+}

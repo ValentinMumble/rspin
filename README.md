@@ -51,6 +51,7 @@ npm run dev
 
 `npm run dev` serves the site and its API on http://127.0.0.1:5190 (Spotify does not accept `localhost` as a login
 address), with the variables of `.env.local` (`vercel env pull .env.local`). It reads and writes the live store.
+`npm test` checks the wishlist against a fake Discogs account, never the real one.
 
 ## Environment variables
 

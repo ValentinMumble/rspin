@@ -4,7 +4,7 @@ import {normalize, type LikesByAlbum} from '../likes';
 import {useSuggestions} from '../similar';
 import {cssVars} from '../style';
 import type {Album} from '../types';
-import {wishKey} from '../wishlist';
+import {wishKey} from '../wishes';
 
 interface GenresViewProps {
   /** The albums the filters let through. */

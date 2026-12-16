@@ -9,8 +9,9 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "lint": "oxlint",
-    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"api/**/*.ts\" local-api.ts vite.config.ts index.html",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"api/**/*.ts\" local-api.ts vite.config.ts index.html",
+    "test": "vitest run",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"api/**/*.ts\" local-api.ts vite.config.ts vitest.config.ts index.html",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"api/**/*.ts\" local-api.ts vite.config.ts vitest.config.ts index.html",
     "data": "python3 scripts/build_data.py && python3 scripts/seed_redis.py && python3 scripts/build_tags.py"
   },
   "dependencies": {
@@ -49,9 +50,11 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
+    "jsdom": "^29.1.1",
     "oxlint": "^1.88.0",
     "prettier": "^3.9.10",
     "typescript": "~7.0.2",
-    "vite": "^8.3.4"
+    "vite": "^8.3.4",
+    "vitest": "^4.1.12"
   }
 }

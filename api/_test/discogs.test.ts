@@ -1,0 +1,119 @@
+import {describe, expect, it} from 'vitest';
+import {addWant, removeWants, wantlist} from '../_lib/discogs.js';
+import {fakeDiscogs, pressing} from './fake-discogs.js';
+
+const added = '2026-12-01T10:00:00+00:00';
+
+describe('reading the wantlist', () => {
+  it('makes one record of its pressings, from the oldest', async () => {
+    fakeDiscogs(
+      [
+        pressing(1, 'CAN', 'Tago Mago', {year: 2011, formats: ['CD']}),
+        pressing(2, 'Can', 'Tago Mago (Remastered)', {year: 1971}),
+      ],
+      [
+        {id: 1, added},
+        {id: 2, added: '2026-11-20T10:00:00+00:00'},
+      ],
+    );
+    expect(await wantlist()).toEqual([
+      expect.objectContaining({
+        key: 'can|tago mago',
+        year: 1971,
+        addedAt: '2026-11-20T10:00:00.000Z',
+        pressings: [
+          {id: 1, medium: 'cd'},
+          {id: 2, medium: 'vinyl'},
+        ],
+      }),
+    ]);
+  });
+
+  it("drops Discogs' numbers and stars from names, and its own title for Led Zeppelin IV", async () => {
+    fakeDiscogs(
+      [
+        pressing(1, 'Cluster (4)', 'Zuckerzeit'),
+        pressing(2, 'Deux*', 'Decadence'),
+        pressing(3, 'Led Zeppelin', 'Untitled'),
+      ],
+      [1, 2, 3].map(id => ({id, added})),
+    );
+    expect((await wantlist()).map(({artist, title}) => `${artist}: ${title}`)).toEqual([
+      'Cluster: Zuckerzeit',
+      'Deux: Decadence',
+      'Led Zeppelin: Led Zeppelin IV',
+    ]);
+  });
+
+  it('has no year when Discogs has none', async () => {
+    fakeDiscogs([pressing(1, 'Cluster', 'Zuckerzeit', {year: 0})], [{id: 1, added}]);
+    expect((await wantlist())[0].year).toBeNull();
+  });
+
+  it('reads every page', async () => {
+    const records = Array.from({length: 230}, (_, index) => pressing(index + 1, 'Artist', `Record ${index + 1}`));
+    fakeDiscogs(
+      records,
+      records.map(({id}) => ({id, added})),
+    );
+    expect(await wantlist()).toHaveLength(230);
+  });
+});
+
+describe('adding a record', () => {
+  const animals = [
+    pressing(3, 'Pink Floyd', 'Animals', {have: 500}),
+    pressing(4, 'Pink Floyd', 'Animals', {have: 900}),
+    pressing(5, 'Pink Floyd', 'Animals', {have: 800, formats: ['Vinyl', 'CD']}),
+    pressing(6, 'Pink Floyd', 'Animals', {have: 70, formats: ['CD']}),
+    pressing(7, 'Pink Floyd', 'Meddle', {have: 999, master: 2}),
+  ];
+
+  it('adds its most owned pressing, and only that one', async () => {
+    const account = fakeDiscogs(animals);
+    const wish = await addWant('Pink Floyd', 'Animals', 'Vinyl');
+    expect(account.writes).toEqual(['PUT 4']);
+    expect(wish).toMatchObject({key: 'pink floyd|animals', pressings: [{id: 4, medium: 'vinyl'}]});
+  });
+
+  it('on CD, leaves out an LP with the CD in it', async () => {
+    const account = fakeDiscogs(animals);
+    await addWant('Pink Floyd', 'Animals', 'CD');
+    expect(account.writes).toEqual(['PUT 6']);
+  });
+
+  it('says so and adds nothing when there is none', async () => {
+    const account = fakeDiscogs([pressing(8, 'NEU!', 'NEU!')]);
+    await expect(addWant('NEU!', 'NEU!', 'CD')).rejects.toMatchObject({
+      status: 404,
+      message: 'it does not have it on CD',
+    });
+    expect(account.writes).toEqual([]);
+  });
+
+  it('asks to wait when Discogs is busy', async () => {
+    const account = fakeDiscogs(animals);
+    account.busy = true;
+    await expect(addWant('Pink Floyd', 'Animals', 'Vinyl')).rejects.toMatchObject({status: 503});
+  });
+});
+
+describe('taking a record off', () => {
+  it('takes off these pressings and no other', async () => {
+    const account = fakeDiscogs(
+      [
+        pressing(1, 'CAN', 'Tago Mago'),
+        pressing(2, 'CAN', 'Tago Mago', {formats: ['CD']}),
+        pressing(3, 'CAN', 'Ege Bamyasi'),
+      ],
+      [1, 2, 3].map(id => ({id, added})),
+    );
+    await removeWants([1, 2]);
+    expect(account.wants.map(({id}) => id)).toEqual([3]);
+  });
+
+  it('is fine with one that is already off', async () => {
+    fakeDiscogs([]);
+    await expect(removeWants([12])).resolves.toBeUndefined();
+  });
+});

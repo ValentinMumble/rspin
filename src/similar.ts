@@ -2,7 +2,7 @@ import {useEffect, useMemo, useState} from 'react';
 import {fetchSimilarArtists, fetchTopAlbum, type SimilarArtist, type TopAlbum} from './api';
 import {normalize} from './likes';
 import type {Album} from './types';
-import {wishKey} from './wishlist';
+import {wishKey} from './wishes';
 
 // Answers stay for the visit, so coming back to a record or a genre shows its similar ones at once.
 const similarCache = new Map<string, SimilarArtist[]>();

@@ -31,7 +31,8 @@ import {
 import {readStored, writeStored} from './stored';
 import {cssVars} from './style';
 import type {Album, SceneKey} from './types';
-import {useWishlist, wishKey} from './wishlist';
+import {wishKey} from './wishes';
+import {useWishlist} from './wishlist';
 
 const DECADES = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
 const FIRST_YEAR = 1955;

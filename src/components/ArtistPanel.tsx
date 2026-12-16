@@ -4,7 +4,9 @@ import {normalize, type LikesByAlbum} from '../likes';
 import {mediumNames} from '../owned';
 import {albumsByArtist, artistKeys} from '../similar';
 import type {Album, ArtistRecord, Medium} from '../types';
-import {wishOf, type Wishlist} from '../wishlist';
+import {wishOf} from '../wishes';
+import type {Wishlist} from '../wishlist';
+import {Cover} from './Cover';
 import {MarkedCover} from './Marks';
 import {WishButtons} from './WishButtons';
 
@@ -165,7 +167,7 @@ export function ArtistPanel({
                 onClick={() => (entry.album ? onOpen(entry.album.id) : onSuggest(`${entry.artist} ${entry.title}`))}
               >
                 <MarkedCover owned={mediums}>
-                  <AlbumCover src={entry.cover} title={entry.title} />
+                  <Cover src={entry.cover} title={entry.title} />
                 </MarkedCover>
               </button>
               <span className="genre-album-title">{entry.title}</span>
@@ -191,18 +193,6 @@ export function ArtistPanel({
         , covers from Deezer
       </p>
     </div>
-  );
-}
-
-/** The cover, or the title when there is none (the Cover Art Archive may not have it either). */
-function AlbumCover({src, title}: {src: string | null; title: string}) {
-  const [failed, setFailed] = useState(false);
-  return src && !failed ? (
-    <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
-  ) : (
-    <span className="wish-blank" aria-hidden="true">
-      {title}
-    </span>
   );
 }
 
