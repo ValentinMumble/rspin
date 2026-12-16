@@ -6,6 +6,7 @@ import {albumsByArtist, artistKeys} from '../similar';
 import type {Album, ArtistRecord, Medium} from '../types';
 import {wishOf, type Wishlist} from '../wishlist';
 import {MarkedCover} from './Marks';
+import {WishButtons} from './WishButtons';
 
 /** Opens the artist's albums, `title` being one of them. */
 export type OpenArtist = (name: string, title: string) => void;
@@ -143,10 +144,12 @@ export function ArtistPanel({
           your wishlist.
         </p>
       )}
+      {entries.some(entry => wishOf(entry).key === wishlist.error?.key) && (
+        <p className="field-hint">{wishlist.error?.text}.</p>
+      )}
       <ul className="artist-albums">
         {entries.map(entry => {
           const wish = wishOf(entry);
-          const wished = wishlist.has(wish.key);
           const mediums = mediumsOf(entry.artist, entry.title);
           const action = entry.album
             ? `Open ${entry.title}`
@@ -165,16 +168,6 @@ export function ArtistPanel({
                   <AlbumCover src={entry.cover} title={entry.title} />
                 </MarkedCover>
               </button>
-              <button
-                type="button"
-                className="artist-wish"
-                aria-pressed={wished}
-                aria-label={`${wished ? 'Take' : 'Put'} ${entry.title} ${wished ? 'off' : 'on'} your wishlist`}
-                title={wished ? 'On your wishlist' : 'Add to wishlist'}
-                onClick={() => wishlist.toggle(wish)}
-              >
-                {wished ? '★' : '☆'}
-              </button>
               <span className="genre-album-title">{entry.title}</span>
               <span className="genre-album-meta">
                 {entry.year}
@@ -185,6 +178,7 @@ export function ArtistPanel({
                   </span>
                 )}
               </span>
+              <WishButtons wishlist={wishlist} wish={wish} small />
             </li>
           );
         })}

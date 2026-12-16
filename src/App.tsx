@@ -107,13 +107,13 @@ export default function App() {
     const stored = readStored('retrospin.view');
     return stored === 'galaxy' || stored === 'genres' || stored === 'wishlist' ? stored : 'timeline';
   });
-  const wishlist = useWishlist(owner);
-  const collection = useCollection(owner);
-  const {mediumsOf} = collection;
   const [format, setFormat] = useState<Format>(() => {
     const stored = readStored('retrospin.format');
     return stored === 'cd' || stored === 'any' ? stored : 'vinyl';
   });
+  const wishlist = useWishlist(owner, allAlbums, format);
+  const collection = useCollection(owner);
+  const {mediumsOf} = collection;
   const [genre, setGenre] = useState<string | null>(() => readStored('retrospin.genre'));
   const [galaxyLinks, setGalaxyLinks] = useState<GalaxyLink[] | null>(null);
   const [galaxyError, setGalaxyError] = useState<string | null>(null);

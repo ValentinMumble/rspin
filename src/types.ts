@@ -24,6 +24,10 @@ export interface Wish {
   year: number | null;
   cover: string | null;
   addedAt: string;
+  /** What it is wished on. Either vinyl or CD when it is not there. */
+  mediums?: Medium[];
+  /** Its pressings on the owner's Discogs wantlist, by Discogs' ids. */
+  pressings?: {id: number; medium: Medium}[];
 }
 
 export type Medium = 'vinyl' | 'cd' | 'other';

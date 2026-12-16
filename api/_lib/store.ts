@@ -10,8 +10,6 @@ export const SPOTIFY_IDS = 'retrospin:spotify-ids';
 export const PENDING = 'retrospin:pending';
 /** Similar artists of each artist on the timeline (Last.fm's, then Deezer's), as [name, match] pairs. */
 export const SIMILAR = 'retrospin:similar';
-/** The owner's wishlist, by record (see wishKey in src/wishlist.ts). */
-export const WISHLIST = 'retrospin:wishlist';
 /** The owner's Discogs collection, as last read. */
 export const OWNED = 'retrospin:discogs-owned';
 /** A record's cheapest used copy on Discogs, kept for a day. */

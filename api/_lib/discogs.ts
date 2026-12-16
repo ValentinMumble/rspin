@@ -1,10 +1,11 @@
-/** The owner's record collection and used prices on Discogs, read with their personal key (DISCOGS_TOKEN). */
-import type {Medium, Offer, Owned} from '../../src/types';
+/** The owner's collection and wantlist, and used prices, on Discogs, with their personal key (DISCOGS_TOKEN). */
+import type {Medium, Offer, Owned, Wish} from '../../src/types';
 import {env, HttpError} from './http.js';
 import {normalize, tidy} from './names.js';
 
-async function discogs<T>(route: string): Promise<T> {
+async function discogs<T>(route: string, method: 'GET' | 'PUT' | 'DELETE' = 'GET'): Promise<T> {
   const response = await fetch(`https://api.discogs.com/${route}`, {
+    method,
     headers: {
       Authorization: `Discogs token=${env('DISCOGS_TOKEN')}`,
       'User-Agent': 'Rspin/0.1 +https://rspin.vumble.dev',
@@ -13,32 +14,71 @@ async function discogs<T>(route: string): Promise<T> {
   });
   if (response.status === 401) throw new HttpError(502, 'Discogs refused the key: make a new one');
   if (response.status === 429) throw new HttpError(503, 'Discogs is busy, try again in a minute');
+  // Taking off a record that is already off is fine.
+  if (response.status === 204 || (method === 'DELETE' && response.status === 404)) return null as T;
   if (!response.ok) throw new HttpError(502, `Discogs answered ${response.status}`);
   return (await response.json()) as T;
 }
 
-export interface CollectionPage {
+let user: string | null = null;
+
+/** Whose key it is. */
+async function username() {
+  user ??= (await discogs<{username: string}>('oauth/identity')).username;
+  return encodeURIComponent(user);
+}
+
+interface Listed {
+  date_added?: string;
+  basic_information: {
+    title: string;
+    year: number;
+    cover_image?: string;
+    artists: {name: string}[];
+    formats?: {name: string}[];
+  };
+}
+
+interface Page {
   pagination: {pages: number};
-  releases: {
-    date_added?: string;
-    basic_information: {
-      title: string;
-      year: number;
-      cover_image?: string;
-      artists: {name: string}[];
-      formats?: {name: string}[];
-    };
-  }[];
+}
+
+export interface CollectionPage extends Page {
+  releases: Listed[];
 }
 
 /** 100 records a page: 5,000 records at most. */
 const MOST_PAGES = 50;
+
+async function everyPage<T extends Page>(route: string): Promise<T[]> {
+  const pages = [await discogs<T>(`${route}?per_page=100&page=1`)];
+  const count = Math.min(pages[0].pagination.pages, MOST_PAGES);
+  // One after the other: Discogs takes 60 requests a minute.
+  for (let page = 2; page <= count; page += 1) pages.push(await discogs<T>(`${route}?per_page=100&page=${page}`));
+  return pages;
+}
 
 /** Records Discogs lists under another title than the one everybody uses. */
 const KNOWN_AS: Record<string, string> = {'led zeppelin|untitled': 'Led Zeppelin IV'};
 
 /** "Cluster (4)": Discogs numbers the artists that share a name, and stars the ones written another way. */
 const unnumbered = (name: string) => name.replace(/ \(\d+\)(?=$|,| &)/g, '').replace(/\*/g, '');
+
+const knownAs = (artist: string, title: string) => KNOWN_AS[`${normalize(artist)}|${normalize(title)}`] ?? title;
+
+/** A record as everybody names it, and its key: one per artist and title, whatever the pressing. */
+function named(record: Listed['basic_information']) {
+  const artist = record.artists.map(({name}) => unnumbered(name)).join(' & ');
+  const title = knownAs(artist, tidy(record.title) || record.title);
+  return {key: `${normalize(artist)}|${normalize(title)}`, artist, title};
+}
+
+/** The day of the first one, of several copies or pressings. */
+const firstDay = (days: (string | null | undefined)[]) =>
+  days
+    .flatMap(day => (day ? [new Date(day).toISOString()] : []))
+    .sort()
+    .at(0) ?? null;
 
 /** Discogs lists these as formats, next to what is in the box. */
 const PACKAGING = /^(box set|all media)$/i;
@@ -48,17 +88,14 @@ function mediumOf(format: string): Medium {
   return /cd/i.test(format) ? 'cd' : 'other';
 }
 
+const mediumsOf = (record: Listed['basic_information']) =>
+  (record.formats ?? []).filter(format => !PACKAGING.test(format.name)).map(format => mediumOf(format.name));
+
 /** The records of the collection, one per artist and title, with every medium it is owned on. */
 export function ownedFrom(pages: CollectionPage[]): Owned[] {
   const owned = new Map<string, Owned>();
   for (const {basic_information: record, date_added: added} of pages.flatMap(page => page.releases)) {
-    const artist = record.artists.map(({name}) => unnumbered(name)).join(' & ');
-    const listed = tidy(record.title) || record.title;
-    const title = KNOWN_AS[`${normalize(artist)}|${normalize(listed)}`] ?? listed;
-    const key = `${normalize(artist)}|${normalize(title)}`;
-    const mediums = (record.formats ?? [])
-      .filter(format => !PACKAGING.test(format.name))
-      .map(format => mediumOf(format.name));
+    const {key, artist, title} = named(record);
     const known = owned.get(key);
     owned.set(key, {
       key,
@@ -67,23 +104,67 @@ export function ownedFrom(pages: CollectionPage[]): Owned[] {
       // The oldest pressing is the closest to the record's own year.
       year: Math.min(known?.year ?? Infinity, record.year || Infinity) || null,
       cover: known?.cover ?? record.cover_image ?? null,
-      mediums: [...new Set([...(known?.mediums ?? []), ...mediums])],
-      // With several copies, the day of the first one.
-      addedAt: [known?.addedAt, added && new Date(added).toISOString()].filter(Boolean).sort()[0] ?? null,
+      mediums: [...new Set([...(known?.mediums ?? []), ...mediumsOf(record)])],
+      addedAt: firstDay([known?.addedAt, added]),
     });
   }
   return [...owned.values()].map(record => ({...record, year: Number.isFinite(record.year) ? record.year : null}));
 }
 
 export async function collection(): Promise<Owned[]> {
-  const {username} = await discogs<{username: string}>('oauth/identity');
-  const route = (page: number) =>
-    `users/${encodeURIComponent(username)}/collection/folders/0/releases?per_page=100&page=${page}`;
-  const pages = [await discogs<CollectionPage>(route(1))];
-  const count = Math.min(pages[0].pagination.pages, MOST_PAGES);
-  // One after the other: Discogs takes 60 requests a minute.
-  for (let page = 2; page <= count; page += 1) pages.push(await discogs<CollectionPage>(route(page)));
-  return ownedFrom(pages);
+  return ownedFrom(await everyPage<CollectionPage>(`users/${await username()}/collection/folders/0/releases`));
+}
+
+interface Want extends Listed {
+  /** The pressing. */
+  id: number;
+}
+
+/** The records of a wantlist: one per artist and title, with all its pressings. */
+function wishesFrom(wants: Want[]): Wish[] {
+  const wishes = new Map<string, Wish>();
+  for (const {id, date_added: added, basic_information: record} of wants) {
+    const {key, artist, title} = named(record);
+    const known = wishes.get(key);
+    const mediums = mediumsOf(record);
+    const medium = (['vinyl', 'cd'] as const).find(one => mediums.includes(one)) ?? 'other';
+    wishes.set(key, {
+      key,
+      artist,
+      title,
+      year: Math.min(known?.year ?? Infinity, record.year || Infinity),
+      cover: known?.cover ?? record.cover_image ?? null,
+      addedAt: firstDay([known?.addedAt, added]) ?? new Date().toISOString(),
+      pressings: [...(known?.pressings ?? []), {id, medium}],
+    });
+  }
+  return [...wishes.values()].map(wish => ({...wish, year: Number.isFinite(wish.year) ? wish.year : null}));
+}
+
+export async function wantlist(): Promise<Wish[]> {
+  const pages = await everyPage<Page & {wants: Want[]}>(`users/${await username()}/wants`);
+  return wishesFrom(pages.flatMap(page => page.wants));
+}
+
+/** A wantlist holds pressings, not records: a wished record goes on it as its most common one. */
+const WANTED = 1;
+
+const WRITTEN = {Vinyl: 'vinyl', CD: 'CD'};
+
+export async function addWant(artist: string, title: string, format: 'Vinyl' | 'CD' | null): Promise<Wish> {
+  const found = await pressingsOf(artist, title, format);
+  // An LP with the CD in it counts as vinyl.
+  const pressings = format === 'CD' ? found.filter(item => !item.format?.includes('Vinyl')) : found;
+  if (pressings.length === 0) throw new HttpError(404, `it does not have it${format ? ` on ${WRITTEN[format]}` : ''}`);
+  const route = `users/${await username()}/wants`;
+  const wants = await Promise.all(pressings.slice(0, WANTED).map(({id}) => discogs<Want>(`${route}/${id}`, 'PUT')));
+  const wishes = wishesFrom(wants);
+  return {...wishes[0], pressings: wishes.flatMap(wish => wish.pressings ?? [])};
+}
+
+export async function removeWants(releases: number[]) {
+  const route = `users/${await username()}/wants`;
+  await Promise.all(releases.map(id => discogs<null>(`${route}/${id}`, 'DELETE')));
 }
 
 interface Found {
@@ -91,6 +172,8 @@ interface Found {
   /** "Artist - Title" */
   title: string;
   master_id: number | null;
+  /** "Vinyl", "LP", "Album"... */
+  format?: string[];
   community?: {have?: number};
 }
 
@@ -102,8 +185,8 @@ interface Stats {
 /** Pressings whose price is read: the most owned ones are the most sold, and each costs a request (60 a minute). */
 const PRESSINGS = 3;
 
-/** The cheapest copy for sale among the most common pressings of a record, before shipping. Null when none is. */
-export async function offer(artist: string, title: string, format: 'Vinyl' | 'CD' | null): Promise<Offer | null> {
+/** The pressings of a record, the most owned first. */
+async function pressingsOf(artist: string, title: string, format: 'Vinyl' | 'CD' | null) {
   // A plain search, then only the results that are this record: Discogs' artist filter misses names like "NEU!".
   const query = new URLSearchParams({type: 'release', q: `${artist} ${title}`, per_page: '100'});
   if (format) query.set('format', format);
@@ -112,11 +195,17 @@ export async function offer(artist: string, title: string, format: 'Vinyl' | 'CD
   const common = results
     .filter(item => {
       const [by, ...rest] = item.title.split(' - ');
-      return normalize(rest.join(' - ')) === normalize(title) && normalize(unnumbered(by)).includes(normalize(artist));
+      const name = knownAs(unnumbered(by), rest.join(' - '));
+      return normalize(name) === normalize(title) && normalize(unnumbered(by)).includes(normalize(artist));
     })
     .sort((first, second) => have(second) - have(first));
-  const master = common[0]?.master_id ?? null;
-  const pressings = common.filter(item => (item.master_id ?? null) === master).slice(0, PRESSINGS);
+  return common.filter(item => (item.master_id ?? null) === (common[0].master_id ?? null));
+}
+
+/** The cheapest copy for sale among the most common pressings of a record, before shipping. Null when none is. */
+export async function offer(artist: string, title: string, format: 'Vinyl' | 'CD' | null): Promise<Offer | null> {
+  const pressings = (await pressingsOf(artist, title, format)).slice(0, PRESSINGS);
+  const master = pressings[0]?.master_id ?? null;
   const stats = await Promise.all(pressings.map(item => discogs<Stats>(`marketplace/stats/${item.id}?curr_abbr=EUR`)));
   const prices = stats.flatMap(({lowest_price: lowest}) => (lowest ? [lowest.value] : []));
   if (prices.length === 0) return null;

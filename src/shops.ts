@@ -19,6 +19,9 @@ const address = (url: string, params: Record<string, string>) => `${url}?${new U
 /** A Discogs search kept to sellers in France: no customs, and less to ship. */
 export const fromFrance = (url: string) => `${url}&ships_from=France`;
 
+/** The owner's wantlist on Discogs, as a shop: every copy for sale in France. */
+export const WANTS_FROM_FRANCE = 'https://www.discogs.com/shop/mywants?shipsFrom=France';
+
 /**
  * Where to find a used copy. Each opens the shop's own search: only Discogs lets another site read its prices (see
  * offers.ts). Momox sells its own stock, nearly all CDs.

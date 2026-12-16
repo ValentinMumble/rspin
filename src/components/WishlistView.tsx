@@ -1,16 +1,17 @@
 import {useCallback, useMemo, useState} from 'react';
 import {searchAlbums, type SearchResult} from '../api';
 import {normalize, tidy, type LikesByAlbum} from '../likes';
-import type {Collection} from '../owned';
-import type {Format} from '../shops';
+import {mediumNames, type Collection} from '../owned';
+import {WANTS_FROM_FRANCE, type Format} from '../shops';
 import {useSuggestions, type Suggestion} from '../similar';
 import {readStored, writeStored} from '../stored';
 import type {Album, Wish} from '../types';
-import {albumWish, initial, ORDERS, wishKey, wishOf, type Order, type Wishlist} from '../wishlist';
+import {albumWish, initial, ORDERS, wishedOn, wishKey, wishOf, type Order, type Wishlist} from '../wishlist';
 import {ArtistLink, type OpenArtist} from './ArtistPanel';
 import {FormatSwitch} from './FormatSwitch';
 import {MarkedCover} from './Marks';
 import {ShopLinks} from './ShopLinks';
+import {WishButtons} from './WishButtons';
 import {WishlistMap} from './WishlistMap';
 
 interface WishlistViewProps {
@@ -41,12 +42,16 @@ export function WishlistView(props: WishlistViewProps) {
   const [tab, setTab] = useState<Tab>(() => (wishes.length ? 'records' : 'pick'));
   const [order, setOrder] = useOrder('retrospin.wishlist-order', 'added');
   const [ownedOrder, setOwnedOrder] = useOrder('retrospin.owned-order', 'artist');
-  /** Which of the owned records show. Apart from the format the shops are searched for. */
-  const [ownedFormat, setOwnedFormat] = useState<Format>(() => {
-    const stored = readStored('retrospin.owned-format');
-    return stored === 'vinyl' || stored === 'cd' ? stored : 'any';
-  });
-  const sorted = useMemo(() => [...wishes].sort(ORDERS[order].compare), [wishes, order]);
+  /** Which records show. Apart from the format new ones are wished on. */
+  const [wishedFormat, setWishedFormat] = useShown('retrospin.wished-format');
+  const [ownedFormat, setOwnedFormat] = useShown('retrospin.owned-format');
+  const shown = useMemo(
+    () =>
+      wishes
+        .filter(wish => wishedFormat === 'any' || wishedOn(wish).includes(wishedFormat))
+        .sort(ORDERS[order].compare),
+    [wishes, wishedFormat, order],
+  );
   const years = wishes.flatMap(wish => wish.year ?? []);
   const byKey = useMemo(
     () => new Map(allAlbums.map(album => [wishKey(album.artist, album.title), album] as const)),
@@ -69,7 +74,20 @@ export function WishlistView(props: WishlistViewProps) {
             : `${wishes.length} ${wishes.length === 1 ? 'record' : 'records'}${
                 years.length > 1 ? `, ${Math.min(...years)} to ${Math.max(...years)}` : ''
               }`}
-          {wishlist.error && <span className="notice"> {wishlist.error}</span>}
+          {wishlist.onDiscogs && wishes.length > 0 && (
+            <>
+              {' · '}
+              <a
+                href={WANTS_FROM_FRANCE}
+                target="_blank"
+                rel="noreferrer"
+                title="Your Discogs wantlist: every copy for sale in France"
+              >
+                For sale from France
+              </a>
+            </>
+          )}
+          {wishlist.error && <span className="notice"> {wishlist.error.text}</span>}
         </p>
         <div className="view-switch wishlist-tabs" role="group" aria-label="Wishlist view">
           {tabs.map(([key, label]) => (
@@ -80,16 +98,13 @@ export function WishlistView(props: WishlistViewProps) {
         </div>
         {tab === 'records' && wishes.length > 1 && <OrderMenu order={order} onOrder={setOrder} />}
         {tab === 'owned' && collection.records && <OrderMenu order={ownedOrder} onOrder={setOwnedOrder} />}
-        {tab !== 'owned' && <FormatSwitch format={format} onFormat={onFormat} />}
+        {tab === 'records' && wishes.length > 0 && (
+          <FormatSwitch label="Show" format={wishedFormat} onFormat={setWishedFormat} />
+        )}
+        {tab === 'similar' && <FormatSwitch format={format} onFormat={onFormat} />}
+        {tab === 'pick' && <FormatSwitch label="Wish for them on" format={format} onFormat={onFormat} />}
         {tab === 'owned' && collection.records && (
-          <FormatSwitch
-            label="Show"
-            format={ownedFormat}
-            onFormat={next => {
-              setOwnedFormat(next);
-              writeStored('retrospin.owned-format', next);
-            }}
-          />
+          <FormatSwitch label="Show" format={ownedFormat} onFormat={setOwnedFormat} />
         )}
       </header>
 
@@ -103,7 +118,15 @@ export function WishlistView(props: WishlistViewProps) {
           </button>
         </div>
       )}
-      {tab === 'records' && wishes.length > 0 && <Wall {...props} wishes={sorted} order={order} byKey={byKey} />}
+      {tab === 'records' && wishes.length > 0 && shown.length === 0 && (
+        <p className="wishlist-none">
+          No record wished for on {wishedFormat === 'cd' ? 'CD' : 'vinyl'} yet. Tap ☆{' '}
+          {wishedFormat === 'cd' ? 'CD' : 'Vinyl'} on a record.
+        </p>
+      )}
+      {tab === 'records' && shown.length > 0 && (
+        <Wall {...props} wishes={shown} order={order} format={wishedFormat} byKey={byKey} />
+      )}
       {tab === 'similar' && wishes.length > 0 && <Similar {...props} byKey={byKey} />}
     </section>
   );
@@ -122,6 +145,25 @@ function useOrder(key: string, first: Order) {
     writeStored(key, next);
   };
   return [order, change] as const;
+}
+
+/** The format of the records that show, remembered in this browser. All of them at first. */
+function useShown(key: string) {
+  const [format, setFormat] = useState<Format>(() => {
+    const stored = readStored(key);
+    return stored === 'vinyl' || stored === 'cd' ? stored : 'any';
+  });
+  const change = (next: Format) => {
+    setFormat(next);
+    writeStored(key, next);
+  };
+  return [format, change] as const;
+}
+
+/** What to search the shops for: the format that shows, or else the only one the record is wished on. */
+function shopFormat(wish: Wish, shown: Format): Format {
+  const [medium, ...others] = wishedOn(wish);
+  return shown === 'any' && medium !== 'other' && others.length === 0 ? medium : shown;
 }
 
 function OrderMenu({order, onOrder}: {order: Order; onOrder: (order: Order) => void}) {
@@ -211,7 +253,8 @@ function Wall({
               <ArtistLink artist={artist} title={title} onArtist={onArtist} />
               {year && ` · ${year}`}
             </span>
-            <ShopLinks artist={artist} title={title} format={format} />
+            <WishButtons wishlist={wishlist} wish={wish} small />
+            <ShopLinks artist={artist} title={title} format={shopFormat(wish, format)} />
           </li>
         );
       })}
@@ -247,7 +290,7 @@ function Similar({allAlbums, wishlist, collection, owner, format, byKey, onOpen,
               </span>
               {like.length > 0 && <span className="result-meta">If you like {like.filter(Boolean).join(', ')}</span>}
               <div className="wish-card-actions">
-                <WishButton wishlist={wishlist} wish={wishOf(picked)} />
+                <WishButtons wishlist={wishlist} wish={wishOf(picked)} />
                 {album ? (
                   <button type="button" className="toggle" onClick={() => onOpen(album.id)}>
                     Listen
@@ -368,7 +411,9 @@ function OwnedWall({collection, order, format, selectedId, byKey, onOpen, onArti
 }
 
 /** Records to tick: the ones you like on Spotify first, or any by name, on the timeline or not. */
-function Picker({allAlbums, likes, wishlist, collection, onConnect}: WishlistViewProps) {
+function Picker({allAlbums, likes, wishlist, collection, format, onConnect}: WishlistViewProps) {
+  const medium = format === 'any' ? undefined : format;
+  const want = `Tap the records you want${medium ? ` on ${mediumNames([medium])}` : ''}.`;
   const [find, setFind] = useState('');
   const [found, setFound] = useState<{query: string; results: SearchResult[]; error: string | null} | null>(null);
   const [searching, setSearching] = useState(false);
@@ -401,7 +446,7 @@ function Picker({allAlbums, likes, wishlist, collection, onConnect}: WishlistVie
   };
 
   const tile = (wish: Wish, songs = 0) => {
-    const on = wishlist.has(wish.key);
+    const on = medium ? wishlist.mediumsOf(wish.key).includes(medium) : wishlist.has(wish.key);
     const owned = collection.ownedOn(wish.artist, wish.title);
     return (
       <li key={wish.key}>
@@ -410,7 +455,7 @@ function Picker({allAlbums, likes, wishlist, collection, onConnect}: WishlistVie
           className="pick"
           aria-pressed={on}
           aria-label={`${wish.title} by ${wish.artist}${owned ? `, you own it on ${owned}` : ''}`}
-          onClick={() => wishlist.toggle(wish)}
+          onClick={() => wishlist.toggle(wish, medium)}
         >
           <MarkedCover owned={collection.mediumsOf(wish.artist, wish.title)}>
             <Cover src={wish.cover} title={wish.title} />
@@ -454,17 +499,17 @@ function Picker({allAlbums, likes, wishlist, collection, onConnect}: WishlistVie
         )}
         <p className="field-hint">
           {likes ? (
-            'Tap the records you want. The ones with the most songs you like come first.'
+            `${want} The ones with the most songs you like come first.`
           ) : onConnect ? (
             <>
-              Tap the records you want.{' '}
+              {want}{' '}
               <button type="button" className="link" onClick={onConnect}>
                 Connect Spotify
               </button>{' '}
               to see the ones you like first.
             </>
           ) : (
-            'Tap the records you want.'
+            want
           )}
         </p>
       </form>
@@ -489,15 +534,5 @@ function Cover({src, title}: {src: string | null; title: string}) {
     <span className="wish-blank" aria-hidden="true">
       {title}
     </span>
-  );
-}
-
-/** Puts a record on the wishlist, or takes it off. */
-export function WishButton({wishlist, wish}: {wishlist: Wishlist; wish: Wish}) {
-  const on = wishlist.has(wish.key);
-  return (
-    <button type="button" className="toggle wish-button" aria-pressed={on} onClick={() => wishlist.toggle(wish)}>
-      <span aria-hidden="true">{on ? '★' : '☆'}</span> {on ? 'On your wishlist' : 'Add to wishlist'}
-    </button>
   );
 }

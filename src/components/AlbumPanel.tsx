@@ -5,13 +5,13 @@ import {mediumNames} from '../owned';
 import {SCENES} from '../scenes';
 import type {Format} from '../shops';
 import type {Album, Medium} from '../types';
-import {albumWish, type Wishlist} from '../wishlist';
+import {albumWish, wishKey, type Wishlist} from '../wishlist';
 import {ArtistLink, type OpenArtist} from './ArtistPanel';
 import {ExploreSection} from './ExploreSection';
 import {FormatSwitch} from './FormatSwitch';
 import {Marks} from './Marks';
 import {ShopLinks} from './ShopLinks';
-import {WishButton} from './WishlistView';
+import {WishButtons} from './WishButtons';
 
 interface AlbumPanelProps {
   album: Album;
@@ -118,11 +118,14 @@ export function AlbumPanel({
         <ArtistLink artist={album.artist} title={album.title} onArtist={onArtist} />
       </p>
       <div className="panel-keep">
-        <WishButton wishlist={wishlist} wish={albumWish(album)} />
+        <WishButtons wishlist={wishlist} wish={albumWish(album)} />
         {owned.length > 0 && (
           <p className="owned-note">
             <Marks owned={owned} /> You own it on {mediumNames(owned)}
           </p>
+        )}
+        {wishlist.error?.key === wishKey(album.artist, album.title) && (
+          <p className="field-hint">{wishlist.error.text}.</p>
         )}
       </div>
       <p className="panel-note">{album.note}</p>

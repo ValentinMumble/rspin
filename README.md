@@ -36,7 +36,8 @@ The Wishlist view keeps the records you want to own: tick them from your liked s
 - Similar artists come from [Deezer](https://developers.deezer.com/api) (and from Last.fm for the first 440 albums,
   fetched before it closed its free API on 1 December 2026), and so do the best-liked albums of artists not here yet.
 - An artist's studio albums come from MusicBrainz, with covers from Deezer, and stay in Redis for a month.
-- The wishlist stays in your browser. The owner's is also in Redis, so every device has it.
+- The wishlist stays in your browser, each record on vinyl, on CD or on both. The owner's is their Discogs wantlist: a
+  star adds the record's most common pressing in that format.
 - A service worker keeps the app, its fonts and the last albums on your device: it opens at once, even offline.
 - "Connect Spotify" logs in from the browser (authorization code flow with PKCE, no server, no secret) and marks
   the albums by artists from your liked songs. The login and the liked songs stay in your browser.
@@ -58,7 +59,7 @@ address), with the variables of `.env.local` (`vercel env pull .env.local`). It 
 | `VITE_SPOTIFY_CLIENT_ID` | page | Spotify app client ID, for the login button |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | API, data scripts | Spotify app access for search and album details |
 | `LASTFM_API_KEY` | API, data scripts | Last.fm tags (scene and genres). A key needs Last.fm Pro since December 2026 |
-| `DISCOGS_TOKEN` | API | The owner's personal key (Discogs, Settings, Developers), for the records they own and used prices. Optional |
+| `DISCOGS_TOKEN` | API | The owner's personal key (Discogs, Settings, Developers), for their wishlist, the records they own and used prices. Optional |
 | `ADMIN_SPOTIFY_USER_ID` | API | Spotify user id of the site owner, who reviews suggestions |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | API, seed script | Added by Vercel when the Upstash Redis store is connected |
 
