@@ -68,7 +68,7 @@ async function topTags(params: Record<string, string>) {
   if (!key) return [];
   const url = `https://ws.audioscrobbler.com/2.0/?${new URLSearchParams({...params, api_key: key, format: 'json', autocorrect: '1'})}`;
   try {
-    const response = await fetch(url, {headers: {'User-Agent': 'retrospin/0.1'}});
+    const response = await fetch(url, {headers: {'User-Agent': 'rspin/0.1'}});
     if (!response.ok) return [];
     const answer = (await response.json()) as TagList;
     return (answer.toptags?.tag ?? []).map(tag => ({name: tag.name, weight: Number(tag.count) || 0}));

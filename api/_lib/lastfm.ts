@@ -11,7 +11,7 @@ const PLACEHOLDER = '2a96cbd8b46e442fc41c2b86b821562f';
 export async function lastfm<T>(params: Record<string, string>): Promise<T> {
   const query = new URLSearchParams({...params, api_key: env('LASTFM_API_KEY'), format: 'json', autocorrect: '1'});
   const response = await fetch(`https://ws.audioscrobbler.com/2.0/?${query}`, {
-    headers: {'User-Agent': 'retrospin/0.1 (https://retrospin.vumble.dev)'},
+    headers: {'User-Agent': 'rspin/0.1 (https://rspin.vumble.dev)'},
   });
   if (response.status === 429) throw new HttpError(503, 'Last.fm is busy, try again in a minute');
   const answer = (await response.json()) as T & {error?: number};

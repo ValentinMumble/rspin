@@ -31,7 +31,7 @@ CACHE = HERE / ".cache" / "spotify.json"
 MB_CACHE = HERE / ".cache" / "musicbrainz.json"
 # The seed for Redis: scripts/seed_redis.py loads it into the album store.
 OUTPUT = HERE / ".cache" / "albums.json"
-MB_AGENT = "retrospin/0.1 (https://vumble.dev)"
+MB_AGENT = "rspin/0.1 (https://vumble.dev)"
 SCENES = {"rnr", "pop", "roots", "psych", "art", "prog", "hard", "soft", "punk", "postpunk", "newwave", "alt",
           "dream", "britpop", "indie"}
 EXTRA_WORDS = re.compile(r"remaster|deluxe|edition|anniversary|expanded|version|mono|stereo|bonus|legacy|"

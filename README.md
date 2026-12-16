@@ -1,7 +1,7 @@
-# 📀 Retrospin
+# 📀 Rspin
 
 A horizontal timeline of rock records, from Elvis Presley's first LP (1956) to today. Live at
-[retrospin.vumble.dev](https://retrospin.vumble.dev). Scroll, drag or use the
+[rspin.vumble.dev](https://rspin.vumble.dev). Scroll, drag or use the
 arrow keys to travel through the years. The covers turn as they pass, Cover Flow style. Click a record to read a
 short note about it and play it with the Spotify player.
 
@@ -18,8 +18,9 @@ the timeline yet.
 
 ## How it works
 
-- The albums live in a Redis store (Upstash, connected to the Vercel project). The page loads them from
-  `GET /api/albums`, which the CDN caches for five minutes.
+- The albums live in a Redis store (Upstash, connected to the Vercel project) under `retrospin:*` keys (the app's
+  first name, kept so no data moves). The page loads them from `GET /api/albums`, which the CDN caches for five
+  minutes.
 - Anyone can suggest an album: search Spotify, pick the record, add an optional note. The server fetches the cover,
   links and songs from Spotify, the band's country from [MusicBrainz](https://musicbrainz.org), and the tags from
   [Last.fm](https://www.last.fm), which give the scene and the genres. Suggestions wait for review.

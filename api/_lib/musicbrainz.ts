@@ -1,6 +1,6 @@
 /** The country of an artist, from MusicBrainz (Spotify has none). Best effort: null when unsure. */
 
-const AGENT = 'retrospin/0.1 (https://retrospin.vumble.dev)';
+const AGENT = 'rspin/0.1 (https://rspin.vumble.dev)';
 
 async function get<T>(path: string, params: Record<string, string>): Promise<T | null> {
   const url = `https://musicbrainz.org/ws/2/${path}?${new URLSearchParams({...params, fmt: 'json'})}`;

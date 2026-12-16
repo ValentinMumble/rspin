@@ -393,7 +393,7 @@ export default function App() {
       <header className="topbar">
         <button type="button" className="brand" onClick={() => timelineRef.current?.scrollToEdge('start')}>
           <span className="brand-disc" aria-hidden="true" />
-          Retrospin
+          Rspin
         </button>
         <nav className="decades" aria-label="Jump to a decade" hidden={view !== 'timeline'}>
           {DECADES.map(decade => (

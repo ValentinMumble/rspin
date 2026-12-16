@@ -2,7 +2,7 @@ import {Redis} from '@upstash/redis';
 import type {Album} from '../../src/types';
 import {HttpError} from './http.js';
 
-/** Published albums, by album id. */
+/** Published albums, by album id. Keys keep the app's first name, Retrospin, so no data moves. */
 export const ALBUMS = 'retrospin:albums';
 /** Spotify album ids of the published albums, to spot duplicates quickly. */
 export const SPOTIFY_IDS = 'retrospin:spotify-ids';

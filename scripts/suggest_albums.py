@@ -69,7 +69,7 @@ def lastfm(params, cache, key):
     for attempt in range(4):
         time.sleep(0.25 + attempt * 2)
         try:
-            with urlopen(Request(url, headers={"User-Agent": "retrospin/0.1"}), timeout=30) as response:
+            with urlopen(Request(url, headers={"User-Agent": "rspin/0.1"}), timeout=30) as response:
                 answer = json.load(response)
         except HTTPError as error:
             if error.code >= 500 or error.code == 429:
