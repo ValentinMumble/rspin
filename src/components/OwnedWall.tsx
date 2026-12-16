@@ -52,6 +52,12 @@ export function OwnedWall({
             ? 'Your Discogs collection.'
             : `${sorted.length} of your ${records.length} records are on ${format === 'cd' ? 'CD' : 'vinyl'}.`}
           {(error ?? news) && ` ${error ?? news}`}
+          {sorted.some(({key}) => !byKey.has(key)) && (
+            <>
+              {' '}
+              <span className="elsewhere-mark">+</span> is not on the timeline yet.
+            </>
+          )}
         </p>
         <button type="button" className="toggle" onClick={refresh} disabled={reading}>
           {reading ? 'Reading…' : 'Read it again'}
