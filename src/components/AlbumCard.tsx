@@ -1,8 +1,10 @@
 import {memo} from 'react';
 import type {AlbumLikes} from '../likes';
+import {mediumNames} from '../owned';
 import {SCENES} from '../scenes';
 import {cssVars} from '../style';
-import type {Album} from '../types';
+import type {Album, Medium} from '../types';
+import {Marks} from './Marks';
 
 interface AlbumCardProps {
   album: Album;
@@ -11,8 +13,8 @@ interface AlbumCardProps {
   dimmed: boolean;
   /** On the wishlist. */
   wished: boolean;
-  /** What it is owned on ("vinyl"), or null. */
-  owned: string | null;
+  /** The formats it is owned on, if any. */
+  owned: Medium[] | undefined;
   onSelect: (id: string) => void;
 }
 
@@ -39,7 +41,7 @@ export const AlbumCard = memo(function AlbumCard({
       data-album={album.id}
       style={cssVars({'--scene': SCENES[album.scene].color})}
       onClick={() => onSelect(album.id)}
-      aria-label={`${album.title} by ${album.artist}, ${album.year}${wished ? ', on your wishlist' : ''}${owned ? `, you own it on ${owned}` : ''}`}
+      aria-label={`${album.title} by ${album.artist}, ${album.year}${wished ? ', on your wishlist' : ''}${owned ? `, you own it on ${mediumNames(owned)}` : ''}`}
     >
       <span className="card-art">
         <span className="vinyl" aria-hidden="true" />
@@ -50,16 +52,7 @@ export const AlbumCard = memo(function AlbumCard({
             <span className="sleeve-blank">{album.title}</span>
           )}
         </span>
-        {(wished || owned) && (
-          <span className="marks" aria-hidden="true">
-            {wished && <span title="On your wishlist">★</span>}
-            {owned && (
-              <span className="is-owned" title={`You own it on ${owned}`}>
-                ✓
-              </span>
-            )}
-          </span>
-        )}
+        <Marks wished={wished} owned={owned} />
         {likes && (
           <span className={`heart${likes.songs.length ? ' has-songs' : ''}`} title={heartTitle(album, likes)}>
             ♥{likes.songs.length > 0 && <b>{likes.songs.length}</b>}

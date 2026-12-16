@@ -1,6 +1,8 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
+import {followDeploys} from './deploys';
+import './fonts/poster.css';
 import './index.css';
 import {applyTheme, storedTheme} from './themes';
 
@@ -10,6 +12,7 @@ if (import.meta.env.DEV && window.location.hostname === 'localhost') {
 }
 
 applyTheme(storedTheme());
+followDeploys();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

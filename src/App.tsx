@@ -1,6 +1,9 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {fetchAlbums, fetchGalaxyLinks, fetchSuggestions, type GalaxyLink} from './api';
+import {cached, keep} from './cache';
 import {AlbumPanel} from './components/AlbumPanel';
+import {ArtistPanel} from './components/ArtistPanel';
+import {Panel} from './components/Panel';
 import {ReviewDialog} from './components/ReviewDialog';
 import {SuggestDialog} from './components/SuggestDialog';
 import {ThemePicker} from './components/ThemePicker';
@@ -25,6 +28,7 @@ import {
   startLogin,
   type LikedTrack,
 } from './spotify';
+import {readStored, writeStored} from './stored';
 import {cssVars} from './style';
 import type {Album, SceneKey} from './types';
 import {useWishlist, wishKey} from './wishlist';
@@ -40,6 +44,8 @@ function fold(text: string) {
     .toLowerCase();
 }
 
+const same = (first: unknown, second: unknown) => JSON.stringify(first) === JSON.stringify(second);
+
 // Started once, outside React, so a double-run effect in development cannot use the login code twice.
 const loginFinished = loginAvailable ? completeLogin() : Promise.resolve(false);
 
@@ -52,26 +58,12 @@ function toggled<T>(set: ReadonlySet<T>, value: T): ReadonlySet<T> {
 
 type View = 'timeline' | 'galaxy' | 'genres' | 'wishlist';
 
-function readStored(key: string) {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeStored(key: string, value: string | null) {
-  try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
-  } catch {
-    // Storage blocked: the choice just won't be remembered.
-  }
-}
-
 function sortAlbums(albums: Album[]) {
   return [...albums].sort(
-    (first, second) => first.date.localeCompare(second.date) || first.artist.localeCompare(second.artist),
+    (first, second) =>
+      first.date.localeCompare(second.date) ||
+      first.artist.localeCompare(second.artist) ||
+      first.id.localeCompare(second.id),
   );
 }
 
@@ -83,9 +75,16 @@ export default function App() {
   const [activeScenes, setActiveScenes] = useState<ReadonlySet<SceneKey>>(new Set());
   const [mineOnly, setMineOnly] = useState(false);
   const [activeCountries, setActiveCountries] = useState<ReadonlySet<string>>(new Set());
-  const [selectedId, setSelectedId] = useState<string | null>(
+  const [selectedId, setAlbumId] = useState<string | null>(
     () => decodeURIComponent(window.location.hash.slice(1)) || null,
   );
+  /** The artist whose albums the panel shows, over the album it was opened from. */
+  const [artist, setArtist] = useState<{name: string; title: string} | null>(null);
+  /** Opens an album in the panel, or closes the panel. */
+  const setSelectedId = useCallback((id: string | null) => {
+    setAlbumId(id);
+    setArtist(null);
+  }, []);
   const [centerYear, setCenterYear] = useState(FIRST_YEAR);
   const [likedTracks, setLikedTracks] = useState<LikedTrack[] | null>(() =>
     isLoggedIn() ? cachedLikedTracks() : null,
@@ -110,7 +109,7 @@ export default function App() {
   });
   const wishlist = useWishlist(owner);
   const collection = useCollection(owner);
-  const {ownedOn} = collection;
+  const {mediumsOf} = collection;
   const [format, setFormat] = useState<Format>(() => {
     const stored = readStored('retrospin.format');
     return stored === 'cd' || stored === 'any' ? stored : 'vinyl';
@@ -138,26 +137,38 @@ export default function App() {
     setSelectedId(null);
   };
 
-  // The galaxy's links load the first time it is shown.
+  // The galaxy's links load the first time it is shown: the last ones from this device at once, then the fresh ones.
   useEffect(() => {
     if (view !== 'galaxy' || galaxyLinks || galaxyError) return;
     const load = async () => {
+      const known = await cached<GalaxyLink[]>('links');
+      if (known) setGalaxyLinks(known);
       try {
-        setGalaxyLinks(await fetchGalaxyLinks());
+        const fresh = await fetchGalaxyLinks();
+        if (same(known, fresh)) return;
+        setGalaxyLinks(fresh);
+        void keep('links', fresh);
       } catch (error) {
-        setGalaxyError(error instanceof Error ? error.message : String(error));
+        if (!known) setGalaxyError(error instanceof Error ? error.message : String(error));
       }
     };
     void load();
   }, [view, galaxyLinks, galaxyError]);
 
+  /** The albums of the last visit at once, then the fresh ones if they changed. */
   const loadAlbums = useCallback(async () => {
-    try {
-      setAllAlbums(sortAlbums(await fetchAlbums()));
+    const asked = fetchAlbums().catch(() => null);
+    const known = await cached<Album[]>('albums');
+    if (known) {
+      setAllAlbums(sortAlbums(known));
       setLoadState('ready');
-    } catch {
-      setLoadState('error');
     }
+    const fresh = await asked;
+    if (fresh && !same(known, fresh)) {
+      setAllAlbums(sortAlbums(fresh));
+      void keep('albums', fresh);
+    }
+    if (fresh || !known) setLoadState(fresh ? 'ready' : 'error');
   }, []);
 
   useEffect(() => {
@@ -186,7 +197,8 @@ export default function App() {
         const [profile, tracks] = await Promise.all([fetchProfile(), fetchLikedTracks()]);
         if (cancelled) return;
         setAccount(profile.name);
-        setLikedTracks(tracks);
+        // The same songs as last time: nothing to match and draw again.
+        setLikedTracks(known => (same(known, tracks) ? known : tracks));
         setSpotifyError(null);
       } catch (error) {
         if (cancelled) return;
@@ -223,11 +235,11 @@ export default function App() {
     () =>
       new Map(
         allAlbums.flatMap(album => {
-          const owned = ownedOn(album.artist, album.title);
-          return owned ? [[album.id, owned] as const] : [];
+          const mediums = mediumsOf(album.artist, album.title);
+          return mediums.length ? [[album.id, mediums] as const] : [];
         }),
       ),
-    [allAlbums, ownedOn],
+    [allAlbums, mediumsOf],
   );
 
   const years = useMemo(() => {
@@ -261,6 +273,11 @@ export default function App() {
   }, [allAlbums, activeScenes, mineOnly, activeCountries, likes]);
 
   const selected = allAlbums.find(album => album.id === selectedId) ?? null;
+  const openArtist = (name: string, title: string) => {
+    // From the album's panel, that album stays behind to go back to. From a list, none does.
+    if (selected?.artist !== name || selected.title !== title) setAlbumId(null);
+    setArtist({name, title});
+  };
   // An album's light-up belongs to it: opening another album or closing the panel ends it.
   const litIds = lit && (lit.seedId === null || lit.seedId === selectedId) ? lit.ids : null;
   const litGenre = lit?.genre ?? null;
@@ -305,7 +322,7 @@ export default function App() {
       setSelectedId(next.id);
       timelineRef.current?.scrollToAlbum(next.id);
     },
-    [albums, selectedIndex],
+    [albums, selectedIndex, setSelectedId],
   );
 
   const toggleScene = (scene: SceneKey) => setActiveScenes(current => toggled(current, scene));
@@ -350,8 +367,10 @@ export default function App() {
       if (!timeline) return;
       switch (event.key) {
         case 'Escape':
-          // An album's light-up goes first, then the album, then a genre's light-up.
-          if (litIds && !litGenre) setLit(null);
+          // An artist goes back to the album under it. An album's light-up goes first, then the album, then a
+          // genre's light-up.
+          if (artist) setArtist(null);
+          else if (litIds && !litGenre) setLit(null);
           else if (selectedId) setSelectedId(null);
           else setLit(null);
           break;
@@ -385,7 +404,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedId, step, litIds, litGenre]);
+  }, [selectedId, setSelectedId, artist, step, litIds, litGenre]);
 
   const filtered = activeScenes.size > 0 || mineOnly || activeCountries.size > 0;
   const activeFilterCount = activeScenes.size + activeCountries.size + (mineOnly ? 1 : 0);
@@ -761,46 +780,96 @@ export default function App() {
           onFormat={changeFormat}
           selectedId={selectedId}
           onOpen={setSelectedId}
+          onArtist={openArtist}
           onSuggest={openSuggest}
           onConnect={loginAvailable ? () => void startLogin() : null}
         />
       )}
 
-      {selected && (
-        <AlbumPanel
-          album={selected}
-          likes={likes?.get(selected.id)}
-          hasPrevious={selectedIndex > 0}
-          hasNext={selectedIndex >= 0 && selectedIndex < albums.length - 1}
-          sceneActive={activeScenes.size === 1 && activeScenes.has(selected.scene)}
-          countryActive={
-            selected.country !== null && activeCountries.size === 1 && activeCountries.has(selected.country)
-          }
-          onFilterScene={() => {
-            setActiveScenes(current => only(current, selected.scene));
-            keepSelectedInView();
-          }}
-          onFilterCountry={() => {
-            const country = selected.country;
-            if (!country) return;
-            setActiveCountries(current => only(current, country));
-            keepSelectedInView();
-          }}
-          allAlbums={allAlbums}
-          owner={owner}
-          lit={lit?.seedId === selected.id}
-          wishlist={wishlist}
-          format={format}
-          onFormat={changeFormat}
-          owned={ownedAlbums.get(selected.id) ?? null}
-          onGenre={openGenre}
-          onJump={jumpTo}
-          onSuggest={openSuggest}
-          onLight={ids => setLit(ids ? {seedId: selected.id, genre: null, ids} : null)}
-          onPrevious={() => step(-1)}
-          onNext={() => step(1)}
+      {(artist || selected) && (
+        <Panel
+          contentKey={artist ? `artist ${artist.name}` : (selectedId ?? '')}
+          color={artist || !selected ? undefined : SCENES[selected.scene].color}
           onClose={() => setSelectedId(null)}
-        />
+          nav={
+            artist ? (
+              selected && (
+                <button type="button" className="toggle" onClick={() => setArtist(null)}>
+                  ‹ {selected.title}
+                </button>
+              )
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="round"
+                  onClick={() => step(-1)}
+                  disabled={selectedIndex <= 0}
+                  aria-label="Previous album"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  className="round"
+                  onClick={() => step(1)}
+                  disabled={selectedIndex < 0 || selectedIndex >= albums.length - 1}
+                  aria-label="Next album"
+                >
+                  ›
+                </button>
+              </>
+            )
+          }
+        >
+          {artist ? (
+            <ArtistPanel
+              key={artist.name}
+              name={artist.name}
+              title={artist.title}
+              allAlbums={allAlbums}
+              likes={likes}
+              wishlist={wishlist}
+              mediumsOf={mediumsOf}
+              owner={owner}
+              onOpen={jumpTo}
+              onSuggest={openSuggest}
+            />
+          ) : (
+            selected && (
+              <AlbumPanel
+                album={selected}
+                likes={likes?.get(selected.id)}
+                sceneActive={activeScenes.size === 1 && activeScenes.has(selected.scene)}
+                countryActive={
+                  selected.country !== null && activeCountries.size === 1 && activeCountries.has(selected.country)
+                }
+                onFilterScene={() => {
+                  setActiveScenes(current => only(current, selected.scene));
+                  keepSelectedInView();
+                }}
+                onFilterCountry={() => {
+                  const country = selected.country;
+                  if (!country) return;
+                  setActiveCountries(current => only(current, country));
+                  keepSelectedInView();
+                }}
+                allAlbums={allAlbums}
+                owner={owner}
+                lit={lit?.seedId === selected.id}
+                wishlist={wishlist}
+                format={format}
+                onFormat={changeFormat}
+                owned={ownedAlbums.get(selected.id) ?? []}
+                onGenre={openGenre}
+                onArtist={openArtist}
+                onJump={jumpTo}
+                onSuggest={openSuggest}
+                onLight={ids => setLit(ids ? {seedId: selected.id, genre: null, ids} : null)}
+              />
+            )
+          )}
+        </Panel>
       )}
 
       {dialog === 'suggest' && (

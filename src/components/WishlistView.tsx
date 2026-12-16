@@ -4,9 +4,12 @@ import {normalize, tidy, type LikesByAlbum} from '../likes';
 import type {Collection} from '../owned';
 import type {Format} from '../shops';
 import {useSuggestions, type Suggestion} from '../similar';
+import {readStored, writeStored} from '../stored';
 import type {Album, Wish} from '../types';
-import {albumWish, wishKey, wishOf, type Wishlist} from '../wishlist';
+import {albumWish, initial, ORDERS, wishKey, wishOf, type Order, type Wishlist} from '../wishlist';
+import {ArtistLink, type OpenArtist} from './ArtistPanel';
 import {FormatSwitch} from './FormatSwitch';
+import {MarkedCover} from './Marks';
 import {ShopLinks} from './ShopLinks';
 import {WishlistMap} from './WishlistMap';
 
@@ -22,6 +25,7 @@ interface WishlistViewProps {
   onFormat: (format: Format) => void;
   selectedId: string | null;
   onOpen: (id: string) => void;
+  onArtist: OpenArtist;
   onSuggest: (query: string) => void;
   /** Connects Spotify, when the visitor has not. */
   onConnect: (() => void) | null;
@@ -35,6 +39,14 @@ export function WishlistView(props: WishlistViewProps) {
   const {allAlbums, wishlist, collection, owner, format, onFormat} = props;
   const {wishes} = wishlist;
   const [tab, setTab] = useState<Tab>(() => (wishes.length ? 'records' : 'pick'));
+  const [order, setOrder] = useOrder('retrospin.wishlist-order', 'added');
+  const [ownedOrder, setOwnedOrder] = useOrder('retrospin.owned-order', 'artist');
+  /** Which of the owned records show. Apart from the format the shops are searched for. */
+  const [ownedFormat, setOwnedFormat] = useState<Format>(() => {
+    const stored = readStored('retrospin.owned-format');
+    return stored === 'vinyl' || stored === 'cd' ? stored : 'any';
+  });
+  const sorted = useMemo(() => [...wishes].sort(ORDERS[order].compare), [wishes, order]);
   const years = wishes.flatMap(wish => wish.year ?? []);
   const byKey = useMemo(
     () => new Map(allAlbums.map(album => [wishKey(album.artist, album.title), album] as const)),
@@ -66,11 +78,23 @@ export function WishlistView(props: WishlistViewProps) {
             </button>
           ))}
         </div>
+        {tab === 'records' && wishes.length > 1 && <OrderMenu order={order} onOrder={setOrder} />}
+        {tab === 'owned' && collection.records && <OrderMenu order={ownedOrder} onOrder={setOwnedOrder} />}
         {tab !== 'owned' && <FormatSwitch format={format} onFormat={onFormat} />}
+        {tab === 'owned' && collection.records && (
+          <FormatSwitch
+            label="Show"
+            format={ownedFormat}
+            onFormat={next => {
+              setOwnedFormat(next);
+              writeStored('retrospin.owned-format', next);
+            }}
+          />
+        )}
       </header>
 
       {tab === 'pick' && <Picker {...props} />}
-      {tab === 'owned' && <OwnedWall {...props} byKey={byKey} />}
+      {tab === 'owned' && <OwnedWall {...props} order={ownedOrder} format={ownedFormat} byKey={byKey} />}
       {(tab === 'records' || tab === 'similar') && wishes.length === 0 && (
         <div className="wishlist-empty">
           <p>Pick a few records you love: they land here, with links to find a used copy of each.</p>
@@ -79,7 +103,7 @@ export function WishlistView(props: WishlistViewProps) {
           </button>
         </div>
       )}
-      {tab === 'records' && wishes.length > 0 && <Wall {...props} byKey={byKey} />}
+      {tab === 'records' && wishes.length > 0 && <Wall {...props} wishes={sorted} order={order} byKey={byKey} />}
       {tab === 'similar' && wishes.length > 0 && <Similar {...props} byKey={byKey} />}
     </section>
   );
@@ -87,23 +111,91 @@ export function WishlistView(props: WishlistViewProps) {
 
 type WithIndex = WishlistViewProps & {byKey: ReadonlyMap<string, Album>};
 
+/** A sort order, remembered in this browser. */
+function useOrder(key: string, first: Order) {
+  const [order, setOrder] = useState<Order>(() => {
+    const stored = readStored(key);
+    return stored && stored in ORDERS ? (stored as Order) : first;
+  });
+  const change = (next: Order) => {
+    setOrder(next);
+    writeStored(key, next);
+  };
+  return [order, change] as const;
+}
+
+function OrderMenu({order, onOrder}: {order: Order; onOrder: (order: Order) => void}) {
+  return (
+    <select
+      className="wishlist-order"
+      aria-label="Sort by"
+      title="Sort by"
+      value={order}
+      onChange={event => onOrder(event.target.value as Order)}
+    >
+      {Object.entries(ORDERS).map(([key, {label}]) => (
+        <option key={key} value={key}>
+          {label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/**
+ * The top of a record in a sorted grid. A section's heading sits above its first record, like a divider on a record
+ * shelf: the grid goes on, so a section of one record does not take a whole row.
+ */
+function SectionTop({sections, index}: {sections: string[]; index: number}) {
+  const section = sections[index];
+  const count = sections.filter(other => other === section).length;
+  return (
+    <div className={`wish-section${sections[index + 1] === section ? ' goes-on' : ''}`}>
+      {sections[index - 1] !== section && (
+        <h3>
+          {section}
+          {count > 1 && <span>{count}</span>}
+        </h3>
+      )}
+    </div>
+  );
+}
+
 /** Every wish at a glance, each with its shops. */
-function Wall({wishlist, collection, owner, format, selectedId, byKey, onOpen, onSuggest}: WithIndex) {
+function Wall({
+  wishes,
+  order,
+  wishlist,
+  collection,
+  owner,
+  format,
+  selectedId,
+  byKey,
+  onOpen,
+  onArtist,
+  onSuggest,
+}: WithIndex & {wishes: Wish[]; order: Order}) {
+  const sections = wishes.map(ORDERS[order].section);
   return (
     <ul className="wish-wall">
-      {wishlist.wishes.map(wish => {
+      {wishes.map((wish, index) => {
         const album = byKey.get(wish.key);
         const {artist, title, year} = wish;
         const owned = collection.ownedOn(artist, title);
+        const action = album ? `Open ${title}` : `${title} is not on the timeline: ${owner ? 'add' : 'suggest'} it`;
         return (
           <li key={wish.key}>
+            <SectionTop sections={sections} index={index} />
             <button
               type="button"
               className={`wish-cover${album && album.id === selectedId ? ' is-selected' : ''}`}
-              title={album ? `Open ${title}` : `${title} is not on the timeline: ${owner ? 'add' : 'suggest'} it`}
+              title={action}
+              aria-label={owned ? `${action}. You own it on ${owned}` : action}
               onClick={() => (album ? onOpen(album.id) : onSuggest(`${artist} ${title}`))}
             >
-              <Cover src={wish.cover} title={title} />
+              <MarkedCover owned={collection.mediumsOf(artist, title)}>
+                <Cover src={wish.cover} title={title} />
+              </MarkedCover>
             </button>
             <button
               type="button"
@@ -115,8 +207,10 @@ function Wall({wishlist, collection, owner, format, selectedId, byKey, onOpen, o
               ×
             </button>
             <span className="genre-album-title">{title}</span>
-            <span className="genre-album-meta">{[artist, year].filter(Boolean).join(' · ')}</span>
-            {owned && <span className="owned-note">✓ You own it on {owned}</span>}
+            <span className="genre-album-meta">
+              <ArtistLink artist={artist} title={title} onArtist={onArtist} />
+              {year && ` · ${year}`}
+            </span>
             <ShopLinks artist={artist} title={title} format={format} />
           </li>
         );
@@ -126,7 +220,7 @@ function Wall({wishlist, collection, owner, format, selectedId, byKey, onOpen, o
 }
 
 /** The wishlist as a map with similar records around it, and the same records in a row, the best match first. */
-function Similar({allAlbums, wishlist, collection, owner, format, byKey, onOpen, onSuggest}: WithIndex) {
+function Similar({allAlbums, wishlist, collection, owner, format, byKey, onOpen, onArtist, onSuggest}: WithIndex) {
   const {wishes} = wishlist;
   const [pickedKey, setPickedKey] = useState<string | null>(null);
   const {ownedOn} = collection;
@@ -147,7 +241,10 @@ function Similar({allAlbums, wishlist, collection, owner, format, byKey, onOpen,
             <Cover src={picked.cover} title={picked.title} />
             <div>
               <b>{picked.title}</b>
-              <span className="result-meta">{[picked.artist, picked.year].filter(Boolean).join(' · ')}</span>
+              <span className="result-meta">
+                <ArtistLink artist={picked.artist} title={picked.title} onArtist={onArtist} />
+                {picked.year && ` · ${picked.year}`}
+              </span>
               {like.length > 0 && <span className="result-meta">If you like {like.filter(Boolean).join(', ')}</span>}
               <div className="wish-card-actions">
                 <WishButton wishlist={wishlist} wish={wishOf(picked)} />
@@ -206,8 +303,15 @@ function Similar({allAlbums, wishlist, collection, owner, format, byKey, onOpen,
 const NONE: Suggestion[] = [];
 
 /** The records already owned, from Discogs. */
-function OwnedWall({collection, selectedId, byKey, onOpen}: WithIndex) {
-  const {records, ownedOn, reading, error, refresh} = collection;
+function OwnedWall({collection, order, format, selectedId, byKey, onOpen, onArtist}: WithIndex & {order: Order}) {
+  const {records, mediumsOf, ownedOn, reading, error, refresh} = collection;
+  const sorted = useMemo(
+    () =>
+      (records ?? []).filter(({mediums}) => format === 'any' || mediums.includes(format)).sort(ORDERS[order].compare),
+    [records, order, format],
+  );
+  // A whole collection has too many artists for a heading each: one per letter.
+  const sections = sorted.map(order === 'artist' ? record => initial(record.artist) : ORDERS[order].section);
   if (!records) {
     return (
       <div className="wishlist-empty">
@@ -223,29 +327,38 @@ function OwnedWall({collection, selectedId, byKey, onOpen}: WithIndex) {
     <div className="picker">
       <div className="picker-find">
         <p className="field-hint">
-          {records.length} records in your Discogs collection.{error && ` ${error}`}
+          {format === 'any'
+            ? `${records.length} records in your Discogs collection.`
+            : `${sorted.length} of your ${records.length} records are on ${format === 'cd' ? 'CD' : 'vinyl'}.`}
+          {error && ` ${error}`}
         </p>
         <button type="button" className="toggle" onClick={refresh} disabled={reading}>
           {reading ? 'Reading…' : 'Read it again'}
         </button>
       </div>
-      <ul className="pick-grid">
-        {records.map(({key, artist, title, year, cover}) => {
+      <ul className="pick-grid owned-grid">
+        {sorted.map(({key, artist, title, year, cover}, index) => {
           const album = byKey.get(key);
           return (
             <li key={key}>
+              <SectionTop sections={sections} index={index} />
               <button
                 type="button"
                 className={`pick wish-cover${album && album.id === selectedId ? ' is-selected' : ''}`}
                 disabled={!album}
                 title={album ? `Open ${title}` : `${title} is not on the timeline`}
+                aria-label={`${title} by ${artist}, on ${ownedOn(artist, title)}`}
                 onClick={() => album && onOpen(album.id)}
               >
-                <Cover src={album?.spotify?.coverSmall ?? cover} title={title} />
+                <MarkedCover owned={mediumsOf(artist, title)}>
+                  <Cover src={album?.spotify?.coverSmall ?? cover} title={title} />
+                </MarkedCover>
                 <span className="genre-album-title">{title}</span>
-                <span className="genre-album-meta">{[artist, year].filter(Boolean).join(' · ')}</span>
-                <span className="owned-note">✓ {ownedOn(artist, title)}</span>
               </button>
+              <span className="genre-album-meta">
+                <ArtistLink artist={artist} title={title} onArtist={onArtist} />
+                {year && ` · ${year}`}
+              </span>
             </li>
           );
         })}
@@ -292,8 +405,16 @@ function Picker({allAlbums, likes, wishlist, collection, onConnect}: WishlistVie
     const owned = collection.ownedOn(wish.artist, wish.title);
     return (
       <li key={wish.key}>
-        <button type="button" className="pick" aria-pressed={on} onClick={() => wishlist.toggle(wish)}>
-          <Cover src={wish.cover} title={wish.title} />
+        <button
+          type="button"
+          className="pick"
+          aria-pressed={on}
+          aria-label={`${wish.title} by ${wish.artist}${owned ? `, you own it on ${owned}` : ''}`}
+          onClick={() => wishlist.toggle(wish)}
+        >
+          <MarkedCover owned={collection.mediumsOf(wish.artist, wish.title)}>
+            <Cover src={wish.cover} title={wish.title} />
+          </MarkedCover>
           <span className="pick-mark" aria-hidden="true">
             {on ? '★' : '☆'}
           </span>
@@ -304,7 +425,6 @@ function Picker({allAlbums, likes, wishlist, collection, onConnect}: WishlistVie
           )}
           <span className="genre-album-title">{wish.title}</span>
           <span className="genre-album-meta">{[wish.artist, wish.year].filter(Boolean).join(' · ')}</span>
-          {owned && <span className="owned-note">✓ You own it on {owned}</span>}
         </button>
       </li>
     );

@@ -20,6 +20,7 @@ async function discogs<T>(route: string): Promise<T> {
 export interface CollectionPage {
   pagination: {pages: number};
   releases: {
+    date_added?: string;
     basic_information: {
       title: string;
       year: number;
@@ -39,6 +40,9 @@ const KNOWN_AS: Record<string, string> = {'led zeppelin|untitled': 'Led Zeppelin
 /** "Cluster (4)": Discogs numbers the artists that share a name, and stars the ones written another way. */
 const unnumbered = (name: string) => name.replace(/ \(\d+\)(?=$|,| &)/g, '').replace(/\*/g, '');
 
+/** Discogs lists these as formats, next to what is in the box. */
+const PACKAGING = /^(box set|all media)$/i;
+
 function mediumOf(format: string): Medium {
   if (/vinyl|lathe|shellac|acetate|flexi/i.test(format)) return 'vinyl';
   return /cd/i.test(format) ? 'cd' : 'other';
@@ -47,12 +51,14 @@ function mediumOf(format: string): Medium {
 /** The records of the collection, one per artist and title, with every medium it is owned on. */
 export function ownedFrom(pages: CollectionPage[]): Owned[] {
   const owned = new Map<string, Owned>();
-  for (const {basic_information: record} of pages.flatMap(page => page.releases)) {
+  for (const {basic_information: record, date_added: added} of pages.flatMap(page => page.releases)) {
     const artist = record.artists.map(({name}) => unnumbered(name)).join(' & ');
     const listed = tidy(record.title) || record.title;
     const title = KNOWN_AS[`${normalize(artist)}|${normalize(listed)}`] ?? listed;
     const key = `${normalize(artist)}|${normalize(title)}`;
-    const mediums = (record.formats ?? []).map(format => mediumOf(format.name));
+    const mediums = (record.formats ?? [])
+      .filter(format => !PACKAGING.test(format.name))
+      .map(format => mediumOf(format.name));
     const known = owned.get(key);
     owned.set(key, {
       key,
@@ -62,6 +68,8 @@ export function ownedFrom(pages: CollectionPage[]): Owned[] {
       year: Math.min(known?.year ?? Infinity, record.year || Infinity) || null,
       cover: known?.cover ?? record.cover_image ?? null,
       mediums: [...new Set([...(known?.mediums ?? []), ...mediums])],
+      // With several copies, the day of the first one.
+      addedAt: [known?.addedAt, added && new Date(added).toISOString()].filter(Boolean).sort()[0] ?? null,
     });
   }
   return [...owned.values()].map(record => ({...record, year: Number.isFinite(record.year) ? record.year : null}));

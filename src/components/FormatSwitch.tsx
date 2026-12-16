@@ -3,15 +3,16 @@ import {FORMATS, type Format} from '../shops';
 interface FormatSwitchProps {
   format: Format;
   onFormat: (format: Format) => void;
+  label?: string;
 }
 
-/** What the shops are searched for: vinyl, CD, or either. */
-export function FormatSwitch({format, onFormat}: FormatSwitchProps) {
+/** Vinyl, CD, or either: what the shops are searched for, unless the label says otherwise. */
+export function FormatSwitch({format, onFormat, label = 'Search the shops for'}: FormatSwitchProps) {
   return (
-    <div className="view-switch" role="group" aria-label="Search the shops for">
-      {FORMATS.map(({key, label}) => (
+    <div className="view-switch" role="group" aria-label={label}>
+      {FORMATS.map(({key, label: name}) => (
         <button key={key} type="button" aria-pressed={format === key} onClick={() => onFormat(key)}>
-          {label}
+          {name}
         </button>
       ))}
     </div>

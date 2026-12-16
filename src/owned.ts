@@ -7,10 +7,14 @@ import type {Medium, Owned} from './types';
 const KEY = 'retrospin.owned';
 const NAMES: Record<Medium, string> = {vinyl: 'vinyl', cd: 'CD', other: 'another format'};
 
+export const mediumNames = (mediums: Medium[]) => mediums.map(medium => NAMES[medium]).join(' and ');
+
 export interface Collection {
-  /** Every record owned, by artist. Null while Discogs is not connected. */
+  /** Every record owned. Null while Discogs is not connected. */
   records: Owned[] | null;
-  /** What a record is owned on ("vinyl", "vinyl and CD"), or null when it is not. */
+  /** The formats a record is owned on, none when it is not. */
+  mediumsOf: (artist: string, title: string) => Medium[];
+  /** The same in words ("vinyl", "vinyl and CD"), or null when it is not owned. */
   ownedOn: (artist: string, title: string) => string | null;
   refresh: () => void;
   reading: boolean;
@@ -72,23 +76,19 @@ export function useCollection(owner: boolean): Collection {
     return byKey;
   }, [records]);
 
-  const ownedOn = useCallback(
-    (artist: string, title: string) => {
+  const mediumsOf = useCallback(
+    (artist: string, title: string): Medium[] => {
       const name = normalize(title);
       const found = [...artistKeys(artist)].map(key => index.get(`${key}|${name}`)).find(Boolean);
-      if (!found) return null;
-      return [...found].map(medium => NAMES[medium]).join(' and ') || NAMES.other;
+      if (!found) return [];
+      return found.size ? [...found] : ['other'];
     },
     [index],
   );
-
-  const sorted = useMemo(
-    () =>
-      records &&
-      [...records].sort(
-        (first, second) => first.artist.localeCompare(second.artist) || (first.year ?? 0) - (second.year ?? 0),
-      ),
-    [records],
+  const ownedOn = useCallback(
+    (artist: string, title: string) => mediumNames(mediumsOf(artist, title)) || null,
+    [mediumsOf],
   );
-  return {records: sorted, ownedOn, refresh: () => void read(true), reading, error};
+
+  return {records, mediumsOf, ownedOn, refresh: () => void read(true), reading, error};
 }

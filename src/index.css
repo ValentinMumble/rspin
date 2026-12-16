@@ -19,7 +19,7 @@
   --window: rgba(244, 237, 225, 0.06);
   --scene-text: 100%;
   --font-display: 'Anton', Impact, 'Arial Narrow', sans-serif;
-  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter Variable', system-ui, -apple-system, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -131,19 +131,19 @@
 
 :root[data-font='serif'] {
   --font-display: 'DM Serif Display', Georgia, serif;
-  --font-body: 'Source Serif 4', Georgia, serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --font-body: 'Source Serif 4 Variable', Georgia, serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, Menlo, monospace;
 }
 
 :root[data-font='groovy'] {
   --font-display: 'Shrikhand', 'Cooper Black', serif;
-  --font-body: 'Work Sans', system-ui, sans-serif;
+  --font-body: 'Work Sans Variable', system-ui, sans-serif;
   --font-mono: 'DM Mono', ui-monospace, Menlo, monospace;
 }
 
 :root[data-font='retro'] {
   --font-display: 'Audiowide', 'Arial Black', sans-serif;
-  --font-body: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Space Grotesk Variable', system-ui, sans-serif;
   --font-mono: 'Space Mono', ui-monospace, Menlo, monospace;
 }
 
@@ -154,15 +154,15 @@
 }
 
 :root[data-font='editorial'] {
-  --font-display: 'Playfair Display', Georgia, serif;
-  --font-body: 'Karla', system-ui, sans-serif;
-  --font-mono: 'Fira Code', ui-monospace, Menlo, monospace;
+  --font-display: 'Playfair Display Variable', Georgia, serif;
+  --font-body: 'Karla Variable', system-ui, sans-serif;
+  --font-mono: 'Fira Code Variable', ui-monospace, Menlo, monospace;
 }
 
 :root[data-font='signage'] {
   --font-display: 'Bungee', 'Arial Black', sans-serif;
-  --font-body: 'Rubik', system-ui, sans-serif;
-  --font-mono: 'Roboto Mono', ui-monospace, Menlo, monospace;
+  --font-body: 'Rubik Variable', system-ui, sans-serif;
+  --font-mono: 'Roboto Mono Variable', ui-monospace, Menlo, monospace;
 }
 
 * {
@@ -848,7 +848,6 @@ kbd {
   padding: 0 6px;
   border-radius: 999px;
   background: var(--overlay);
-  backdrop-filter: blur(4px);
   font-size: 12px;
   color: var(--heart);
 }
@@ -1062,6 +1061,22 @@ kbd {
   margin: 0 0 14px;
   font-size: 17px;
   color: var(--muted);
+}
+
+.artist-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.artist-link:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .panel-note {
@@ -2321,6 +2336,18 @@ button.explore-item:hover {
   color: var(--muted);
 }
 
+/* A long artist is cut short, never the year after it. */
+.genre-album-meta:has(> .artist-link) {
+  display: flex;
+  gap: 0.3em;
+}
+
+.genre-album-meta > .artist-link {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .genre-album-heart {
   position: absolute;
   top: 6px;
@@ -2458,20 +2485,54 @@ button.explore-item:hover {
   font-size: 12px;
 }
 
-.marks .is-owned {
+.marks .is-other {
   background: var(--ink);
   font-weight: 700;
 }
 
+/* Owned on vinyl: a black record with its label. */
+.marks .is-vinyl {
+  background: radial-gradient(
+    circle,
+    #0b0b0b 0 1.2px,
+    #ff5a3c 1.6px 4.4px,
+    #111 4.8px 6.2px,
+    #4a4a4a 6.6px 7px,
+    #111 7.4px 8.4px,
+    #4a4a4a 8.8px 9.2px,
+    #111 9.6px
+  );
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+
+/* Owned on CD: a silver disc, its rainbow and its hole. */
+.marks .is-cd {
+  background:
+    radial-gradient(circle, #14161c 0 2.2px, #f4f6f9 2.6px 4.6px, transparent 5px),
+    conic-gradient(from 20deg, #e9edf2, #9fd4ff, #cdb4ff, #f2f4f7, #ffd9a3, #a9efcb, #e9edf2);
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+
 .owned-note {
+  display: flex;
+  gap: 8px;
+  align-items: center;
   margin: 0;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 
-.panel-wish .owned-note {
-  font-size: 14px;
+.owned-note .marks {
+  position: static;
+}
+
+.panel-keep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
 }
 
 .panel-wish .explore-label {
@@ -2558,6 +2619,20 @@ button.explore-item:hover {
   font-size: 14px;
 }
 
+.wishlist-order {
+  appearance: none;
+  padding: 6px 30px 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-raised)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23999' stroke-width='1.5'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 12px center;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
 .wishlist-empty {
   display: grid;
   place-content: center;
@@ -2584,11 +2659,13 @@ button.explore-item:hover {
 .wish-wall {
   flex: 1;
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  --wish-gap: 32px;
   align-content: start;
-  gap: 24px 18px;
+  gap: 48px var(--wish-gap);
   min-height: 0;
   padding: 8px 20px max(28px, env(safe-area-inset-bottom));
-  overflow-y: auto;
+  /* A section that goes on to the next row draws its line to the edge of the screen. */
+  overflow: hidden auto;
 }
 
 .wish-wall li {
@@ -2601,6 +2678,52 @@ button.explore-item:hover {
 
 .wish-wall .shops {
   margin-top: 6px;
+}
+
+/* A section's heading, on a line that runs over all its records. */
+.wish-section {
+  position: relative;
+  height: 30px;
+  margin-bottom: 10px;
+}
+
+.wish-section::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: var(--line);
+}
+
+.wish-section.goes-on::after {
+  right: calc(var(--wish-gap) * -1);
+}
+
+.wish-section h3 {
+  overflow: hidden;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 26px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Room to spare: the next record has no heading of its own. */
+.wish-section.goes-on h3 {
+  overflow: visible;
+}
+
+.wish-section h3 span {
+  margin-left: 8px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0;
 }
 
 .wish-cover,
@@ -2652,7 +2775,7 @@ button.explore-item:hover {
 
 .wish-remove {
   position: absolute;
-  top: 6px;
+  top: 48px;
   right: 6px;
   width: 26px;
   height: 26px;
@@ -2682,7 +2805,7 @@ button.explore-item:hover {
   flex: 1;
   min-height: 0;
   padding: 0 20px max(28px, env(safe-area-inset-bottom));
-  overflow-y: auto;
+  overflow: hidden auto;
 }
 
 .picker-find {
@@ -2706,6 +2829,36 @@ button.explore-item:hover {
   grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
   gap: 16px 12px;
   margin-bottom: 18px;
+}
+
+/* The collection: sorted in sections, as the wishlist. */
+.owned-grid {
+  --wish-gap: 18px;
+  gap: 36px var(--wish-gap);
+}
+
+.owned-grid li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.marked-cover {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.marked-cover .marks {
+  bottom: 13px;
+  scale: 1.25;
+  transform-origin: 0 100%;
+  transition: translate 0.25s var(--ease);
+}
+
+.wish-cover:hover .marks {
+  translate: 0 -3px;
 }
 
 .pick {
@@ -2924,8 +3077,14 @@ button.explore-item:hover {
     min-width: 0;
   }
 
-  .wishlist-tabs {
+  .wishlist-tabs,
+  .wishlist-order {
     order: 1;
+  }
+
+  .wishlist-order {
+    padding: 5px 26px 5px 12px;
+    font-size: 13px;
   }
 
   .wishlist-head .view-switch button {
@@ -2935,7 +3094,8 @@ button.explore-item:hover {
 
   .wish-wall {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 20px 14px;
+    --wish-gap: 20px;
+    row-gap: 40px;
     padding-inline: 16px;
   }
 
@@ -2964,4 +3124,61 @@ button.explore-item:hover {
     width: 76px;
     height: 76px;
   }
+}
+
+/* An artist's albums, in the panel */
+
+.artist .kicker {
+  margin: 0;
+}
+
+.artist-albums {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 18px 14px;
+  margin: 18px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.artist-albums li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wish-cover.is-missing img,
+.wish-cover.is-missing .wish-blank {
+  opacity: 0.45;
+  transition:
+    opacity 0.25s,
+    transform 0.25s var(--ease);
+}
+
+.wish-cover.is-missing:hover img,
+.wish-cover.is-missing:hover .wish-blank {
+  opacity: 1;
+}
+
+.artist-wish {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--overlay);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.artist-wish[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-scene);
 }

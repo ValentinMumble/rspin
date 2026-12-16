@@ -40,6 +40,67 @@ export function wishOf(record: {artist: string; title: string; year: number | nu
 export const albumWish = (album: Album) =>
   wishOf({artist: album.artist, title: album.title, year: album.year, cover: album.spotify?.coverSmall ?? null});
 
+interface Sortable {
+  artist: string;
+  title: string;
+  year: number | null;
+  addedAt: string | null;
+}
+
+interface Sorting {
+  label: string;
+  compare: (first: Sortable, second: Sortable) => number;
+  /** The heading a record goes under in this order. */
+  section: (record: Sortable) => string;
+}
+
+export type Order = 'added' | 'released' | 'name' | 'artist';
+
+/** Ways to sort the wishlist and the collection. Records with no known day or year come last. */
+export const ORDERS: Record<Order, Sorting> = {
+  added: {
+    label: 'Date added',
+    compare: (first, second) => (second.addedAt ?? '').localeCompare(first.addedAt ?? ''),
+    section: record => (record.addedAt ? dayName(new Date(record.addedAt)) : 'No date'),
+  },
+  released: {
+    label: 'Released',
+    compare: (first, second) => (first.year ?? Infinity) - (second.year ?? Infinity) || 0,
+    section: record => (record.year ? `${record.year - (record.year % 10)}s` : 'No year'),
+  },
+  name: {
+    label: 'Name',
+    compare: (first, second) => byName(first.title, second.title),
+    section: record => initial(record.title),
+  },
+  artist: {
+    label: 'Artist',
+    compare: (first, second) =>
+      byName(first.artist, second.artist) || (first.year ?? Infinity) - (second.year ?? Infinity) || 0,
+    section: record => record.artist,
+  },
+};
+
+/** As on a record shelf: "The Velvet Underground" goes under V. */
+const byName = (first: string, second: string) =>
+  (normalize(first) || first).localeCompare(normalize(second) || second, undefined, {numeric: true});
+
+export function initial(name: string) {
+  const letter = (normalize(name) || name).charAt(0).toUpperCase();
+  return /\d/.test(letter) ? '0-9' : letter;
+}
+
+/** "Today", "Yesterday", "Last 7 days", then the month. */
+function dayName(date: Date) {
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  if (date >= midnight) return 'Today';
+  const daysAgo = Math.ceil((midnight.getTime() - date.getTime()) / (24 * 60 * 60 * 1000));
+  if (daysAgo === 1) return 'Yesterday';
+  if (daysAgo < 7) return 'Last 7 days';
+  return date.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'});
+}
+
 export interface Wishlist {
   /** The last one added first. */
   wishes: Wish[];
@@ -96,10 +157,7 @@ export function useWishlist(owner: boolean): Wishlist {
     }
   };
 
-  const newestFirst = useMemo(
-    () => [...wishes].sort((first, second) => second.addedAt.localeCompare(first.addedAt)),
-    [wishes],
-  );
+  const newestFirst = useMemo(() => [...wishes].sort(ORDERS.added.compare), [wishes]);
   return {
     wishes: newestFirst,
     has: key => keys.has(key),

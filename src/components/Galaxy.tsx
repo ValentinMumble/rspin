@@ -1,19 +1,12 @@
-import {
-  forceCollide,
-  forceLink,
-  forceManyBody,
-  forceRadial,
-  forceSimulation,
-  type SimulationLinkDatum,
-  type SimulationNodeDatum,
-} from 'd3-force';
 import {zoomIdentity} from 'd3-zoom';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import type {GalaxyLink} from '../api';
+import {ringRadius} from '../chart';
 import type {LikesByAlbum} from '../likes';
 import {SCENES} from '../scenes';
 import {seeded, thumbnail} from '../space';
 import type {Album} from '../types';
+import {useChart, type Star} from '../useChart';
 import {useZoom} from '../useZoom';
 
 interface GalaxyProps {
@@ -31,24 +24,7 @@ interface GalaxyProps {
   onSelect: (id: string) => void;
 }
 
-interface Star extends SimulationNodeDatum {
-  album: Album;
-  /** Width of the cover, in galaxy units. */
-  size: number;
-}
-
-interface Beam extends SimulationLinkDatum<Star> {
-  strength: number;
-  kind: GalaxyLink[3];
-}
-
-const RING_START = 90;
-const RING_STEP = 19;
-
-/** Each year has its ring: the first year near the centre, today at the rim. */
-function ringRadius(year: number, firstYear: number) {
-  return RING_START + (year - firstYear) * RING_STEP;
-}
+const NO_LINKS: GalaxyLink[] = [];
 
 export function Galaxy({
   albums,
@@ -69,65 +45,13 @@ export function Galaxy({
   /** Dims every album that is not by an artist from the Spotify liked songs. */
   const [highlightLikes, setHighlightLikes] = useState(false);
 
-  const layout = useMemo(() => {
-    const ids = new Set(albums.map(album => album.id));
-    const visible = (links ?? []).filter(([first, second]) => ids.has(first) && ids.has(second));
-    const degree = new Map<string, number>();
-    for (const [first, second] of visible) {
-      degree.set(first, (degree.get(first) ?? 0) + 1);
-      degree.set(second, (degree.get(second) ?? 0) + 1);
-    }
-    const stars: Star[] = albums.map(album => {
-      const angle = seeded(album.id) * Math.PI * 2;
-      const radius = ringRadius(album.year, firstYear);
-      return {
-        album,
-        size: 24 + Math.min(12, Math.sqrt(degree.get(album.id) ?? 0) * 3),
-        x: Math.cos(angle) * radius,
-        y: Math.sin(angle) * radius,
-      };
-    });
-    const beams: Beam[] = visible.map(([source, target, strength, kind]) => ({source, target, strength, kind}));
-    const simulation = forceSimulation(stars)
-      .force(
-        'link',
-        forceLink<Star, Beam>(beams)
-          .id(star => star.album.id)
-          .distance(42)
-          .strength(beam => 0.05 + beam.strength * 0.25),
-      )
-      .force('charge', forceManyBody<Star>().strength(-12))
-      .force('radial', forceRadial<Star>(star => ringRadius(star.album.year, firstYear)).strength(0.55))
-      .force(
-        'collide',
-        forceCollide<Star>(star => star.size / 2 + 3),
-      )
-      .stop();
-    // Distance from the centre is time: after each step, put every album back on its year's ring (with a little
-    // play so covers can make room). Similarity then only moves albums around the circle, never across years.
-    const play = RING_STEP * 0.4;
-    for (let tick = 0; tick < 300; tick += 1) {
-      simulation.tick();
-      for (const star of stars) {
-        const ring = ringRadius(star.album.year, firstYear);
-        const x = star.x ?? 0;
-        const y = star.y ?? 0;
-        const radius = Math.hypot(x, y) || 1;
-        const kept = Math.min(ring + play, Math.max(ring - play, radius));
-        star.x = (x / radius) * kept;
-        star.y = (y / radius) * kept;
-      }
-    }
-    const byId = new Map(stars.map(star => [star.album.id, star]));
-    return {stars, beams, byId};
-  }, [albums, links, firstYear]);
+  // Without links (they could not load), the albums still go on their rings.
+  const layout = useChart(albums, links ?? (linksError ? NO_LINKS : null), firstYear);
 
   const neighbours = useMemo(() => {
     if (!selectedId) return null;
     const found = new Set<string>([selectedId]);
-    for (const beam of layout.beams) {
-      const source = beam.source as Star;
-      const target = beam.target as Star;
+    for (const {source, target} of layout.beams) {
       if (source.album.id === selectedId) found.add(target.album.id);
       if (target.album.id === selectedId) found.add(source.album.id);
     }
@@ -166,7 +90,7 @@ export function Galaxy({
     const focusX = panelOpen && wide ? (size.width - 440) / 2 : size.width / 2;
     const focusY = panelOpen && !wide ? size.height * 0.28 : size.height / 2;
     const scale = Math.max(transformRef.current.k, 1.6);
-    moveTo(zoomIdentity.translate(focusX - (star.x ?? 0) * scale, focusY - (star.y ?? 0) * scale).scale(scale));
+    moveTo(zoomIdentity.translate(focusX - star.x * scale, focusY - star.y * scale).scale(scale));
   }, [selectedId, layout, panelOpen, size.width, size.height, transformRef, moveTo]);
 
   const decades: number[] = [];
@@ -212,8 +136,7 @@ export function Galaxy({
           </g>
           <g className="galaxy-links">
             {layout.beams.map(beam => {
-              const source = beam.source as Star;
-              const target = beam.target as Star;
+              const {source, target} = beam;
               const active = Boolean(selectedId && (source.album.id === selectedId || target.album.id === selectedId));
               const hovered = hover !== null && (source === hover.star || target === hover.star);
               if (!showAllLinks && !active && !hovered) return null;

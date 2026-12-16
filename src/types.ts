@@ -36,6 +36,8 @@ export interface Owned {
   year: number | null;
   cover: string | null;
   mediums: Medium[];
+  /** When it joined the collection. */
+  addedAt: string | null;
 }
 
 /** The cheapest used copy of a record on Discogs, before shipping. */
@@ -44,6 +46,15 @@ export interface Offer {
   /** Copies for sale, among its most common pressings. */
   copies: number;
   url: string;
+}
+
+/** An album of an artist's discography, on the timeline or not. */
+export interface ArtistRecord {
+  id: string;
+  artist: string;
+  title: string;
+  year: number | null;
+  cover: string | null;
 }
 
 export interface Album {

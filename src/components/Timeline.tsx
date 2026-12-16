@@ -15,7 +15,7 @@ import {buildLayout, measure, spanOf, yearAt, type Layout} from '../layout';
 import type {LikesByAlbum} from '../likes';
 import {SCENES} from '../scenes';
 import {cssVars} from '../style';
-import type {Album} from '../types';
+import type {Album, Medium} from '../types';
 import {AlbumCard} from './AlbumCard';
 import {MiniMap} from './MiniMap';
 
@@ -39,7 +39,7 @@ interface TimelineProps {
   /** The albums on the wishlist. */
   wished: ReadonlySet<string>;
   /** What each owned album is owned on. */
-  owned: ReadonlyMap<string, string>;
+  owned: ReadonlyMap<string, Medium[]>;
   selectedId: string | null;
   onSelect: (id: string) => void;
   onCenterYearChange: (year: number) => void;
@@ -101,16 +101,21 @@ const Eras = memo(function Eras({layout}: {layout: Layout}) {
 
 interface YearBlocksProps {
   layout: Layout;
+  /** Only the years between these two positions of the track show their covers. */
+  from: number;
+  to: number;
   lit: ReadonlySet<string> | null;
   likes: LikesByAlbum | null;
   wished: ReadonlySet<string>;
-  owned: ReadonlyMap<string, string>;
+  owned: ReadonlyMap<string, Medium[]>;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
 
 const YearBlocks = memo(function YearBlocks({
   layout,
+  from,
+  to,
   lit,
   likes,
   wished,
@@ -123,6 +128,7 @@ const YearBlocks = memo(function YearBlocks({
       {layout.blocks.map((block, index) => {
         const decadeStart = block.year % 10 === 0 || index === 0;
         const classes = ['year', block.year % 10 === 0 ? 'is-decade' : '', block.albums.length ? '' : 'is-empty'];
+        const near = block.x < to && block.x + block.width > from;
         return (
           <section
             key={block.year}
@@ -133,7 +139,7 @@ const YearBlocks = memo(function YearBlocks({
             <div className="year-head">
               <span className="year-label">{block.year}</span>
             </div>
-            {block.albums.length > 0 && (
+            {near && block.albums.length > 0 && (
               <div className="year-grid">
                 {block.albums.map(album => (
                   <AlbumCard
@@ -143,7 +149,7 @@ const YearBlocks = memo(function YearBlocks({
                     selected={album.id === selectedId}
                     dimmed={lit !== null && !lit.has(album.id)}
                     wished={wished.has(album.id)}
-                    owned={owned.get(album.id) ?? null}
+                    owned={owned.get(album.id)}
                     onSelect={onSelect}
                   />
                 ))}
@@ -180,7 +186,8 @@ export function Timeline({
 }: TimelineProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState({width: window.innerWidth, height: window.innerHeight - 180});
-  const [scrollLeft, setScrollLeft] = useState(0);
+  /** Where the timeline is, counted in half screens: it changes now and then while scrolling, not at every frame. */
+  const [half, setHalf] = useState(0);
   const metrics = useMemo(() => measure(viewport.width, viewport.height), [viewport]);
   const layout = useMemo(
     () => buildLayout(albums, metrics, firstYear, lastYear),
@@ -192,6 +199,9 @@ export function Timeline({
   const centerCallback = useRef(onCenterYearChange);
   const anchorYear = useRef<number | null>(null);
   const lastCenter = useRef<number | null>(null);
+  const lastLeft = useRef(0);
+  const placedLayout = useRef<Layout | null>(null);
+  const miniFrame = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
   useLayoutEffect(() => {
     layoutRef.current = layout;
@@ -201,11 +211,21 @@ export function Timeline({
   useLayoutEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return;
-    const observer = new ResizeObserver(() =>
-      setViewport({width: scroller.clientWidth, height: scroller.clientHeight}),
-    );
+    const observer = new ResizeObserver(() => {
+      const {clientWidth: width, clientHeight: height} = scroller;
+      // Hidden (no size): keep the layout as it is for when the timeline comes back.
+      if (width) setViewport(known => (known.width === width && known.height === height ? known : {width, height}));
+    });
     observer.observe(scroller);
     return () => observer.disconnect();
+  }, []);
+
+  /** Takes note of the new position: moves the mini map's frame, and draws the covers coming up. */
+  const follow = useCallback((scroller: HTMLDivElement) => {
+    lastLeft.current = scroller.scrollLeft;
+    setHalf(Math.floor((scroller.scrollLeft / scroller.clientWidth) * 2));
+    const percent = (scroller.scrollLeft / layoutRef.current.total) * 100;
+    if (miniFrame.current) miniFrame.current.style.left = `${percent}%`;
   }, []);
 
   // When filters or the window size change the layout, keep the same year in the middle of the screen.
@@ -213,37 +233,41 @@ export function Timeline({
   const restored = useRef(false);
   useLayoutEffect(() => {
     const scroller = scrollerRef.current;
-    if (!scroller) return;
+    if (!scroller?.clientWidth) return;
     let restoring = false;
-    if (!restored.current && albums.length > 0 && scroller.clientWidth > 0) {
+    if (!restored.current && albums.length > 0) {
       restored.current = true;
       anchorYear.current = savedYear();
       restoring = anchorYear.current !== null;
     }
     const block = layout.blocks.find(candidate => candidate.year === anchorYear.current);
-    if (block) scroller.scrollLeft = block.x + block.width / 2 - scroller.clientWidth / 2;
+    // Back from another view with nothing changed: the exact same place.
+    if (placedLayout.current === layout && !restoring) scroller.scrollLeft = lastLeft.current;
+    else if (block) scroller.scrollLeft = block.x + block.width / 2 - scroller.clientWidth / 2;
+    placedLayout.current = layout;
+    follow(scroller);
     if (block && restoring) {
       lastCenter.current = block.year;
       centerCallback.current(block.year);
     }
-  }, [layout, albums.length]);
+  }, [layout, albums.length, hidden, follow]);
 
   const handleScroll = useCallback(() => {
     if (frame.current) return;
     frame.current = requestAnimationFrame(() => {
       frame.current = 0;
       const scroller = scrollerRef.current;
-      if (!scroller) return;
-      setScrollLeft(scroller.scrollLeft);
+      if (!scroller?.clientWidth) return;
+      follow(scroller);
       const center = yearAt(layoutRef.current, scroller.scrollLeft + scroller.clientWidth / 2);
       anchorYear.current = scroller.scrollLeft < 8 ? null : center;
-      if (restored.current && scroller.clientWidth > 0) saveYear(anchorYear.current);
+      if (restored.current) saveYear(anchorYear.current);
       if (center !== lastCenter.current) {
         lastCenter.current = center;
         centerCallback.current(center);
       }
     });
-  }, []);
+  }, [follow]);
 
   // Vertical wheel scrolls sideways; mouse drag pans; a drag never counts as a click.
   useEffect(() => {
@@ -319,8 +343,13 @@ export function Timeline({
         if (block) scrollerRef.current?.scrollTo({left: block.x - metrics.gapX, behavior: scrollBehavior()});
       },
       scrollToAlbum(id, smooth = true) {
-        const card = scrollerRef.current?.querySelector(`[data-album="${CSS.escape(id)}"]`);
-        card?.scrollIntoView({inline: 'center', block: 'nearest', behavior: scrollBehavior(smooth)});
+        // From the layout, not from the page: covers far from the screen are not drawn.
+        const scroller = scrollerRef.current;
+        const block = layout.blocks.find(candidate => candidate.albums.some(album => album.id === id));
+        if (!scroller || !block) return;
+        const column = Math.floor(block.albums.findIndex(album => album.id === id) / metrics.rows);
+        const center = block.x + (column + 0.5) * (metrics.cardWidth + metrics.gapX);
+        scroller.scrollTo({left: center - scroller.clientWidth / 2, behavior: scrollBehavior(smooth)});
       },
       step(direction, page = false) {
         const scroller = scrollerRef.current;
@@ -364,6 +393,8 @@ export function Timeline({
           </div>
           <YearBlocks
             layout={layout}
+            from={(half / 2 - 1) * viewport.width}
+            to={(half / 2 + 2.5) * viewport.width}
             lit={lit}
             likes={likes}
             wished={wished}
@@ -380,8 +411,8 @@ export function Timeline({
         layout={layout}
         lit={lit}
         likes={likes}
-        scrollLeft={scrollLeft}
         viewportWidth={viewport.width}
+        frameRef={miniFrame}
         onSeek={seek}
       />
     </div>

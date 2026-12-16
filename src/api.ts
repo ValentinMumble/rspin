@@ -1,5 +1,5 @@
 import {currentAccessToken} from './spotify';
-import type {Album, Offer, Owned, SceneKey, Wish} from './types';
+import type {Album, ArtistRecord, Offer, Owned, SceneKey, Wish} from './types';
 
 // Query values use encodeURIComponent (spaces as %20): a "+" for a space does not survive every proxy.
 async function request<T>(path: string, init: RequestInit = {}, withLogin = false): Promise<T> {
@@ -9,11 +9,12 @@ async function request<T>(path: string, init: RequestInit = {}, withLogin = fals
     const token = await currentAccessToken();
     if (token) headers.set('Authorization', `Bearer ${token}`);
   }
-  const response = await fetch(path, {...init, headers});
-  const data: unknown = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const message = (data as {error?: string}).error;
-    throw new Error(message ?? `The server answered ${response.status}`);
+  const response = await fetch(path, {...init, headers}).catch(() => null);
+  if (!response) throw new Error('No connection to Rspin');
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok || data === null) {
+    const message = (data as {error?: string} | null)?.error;
+    throw new Error(message ?? `The server answered ${response.ok ? 'with a page' : response.status}`);
   }
   return data as T;
 }
@@ -86,6 +87,12 @@ export interface TopAlbum {
 export async function fetchTopAlbum(artist: string, near: string[]) {
   const query = [listOf('artist', [artist]), listOf('near', near)].filter(Boolean).join('&');
   return (await request<{album: TopAlbum | null}>(`/api/top-album?${query}`)).album;
+}
+
+/** The artist's studio albums, the oldest first. `title` is one of them, to tell apart two with the same name. */
+export async function fetchArtist(name: string, title: string) {
+  const query = [listOf('name', [name]), listOf('title', [title])].join('&');
+  return (await request<{albums: ArtistRecord[]}>(`/api/artist?${query}`)).albums;
 }
 
 /** The owner's Discogs collection, or null while the site has no Discogs key. */

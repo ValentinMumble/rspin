@@ -6,15 +6,16 @@ arrow keys to travel through the years. The covers turn as they pass, Cover Flow
 short note about it and play it with the Spotify player.
 
 You can filter by scene, by the band's country, by name, and, once you connect Spotify, show only the artists from
-your liked songs. The Galaxy view links similar records, and the Genres view ranks the genres with the most records
-(or the most liked ones) and explores one: its records, the genres around it, and its popular albums that are not on
-the timeline yet.
+your liked songs. Click an artist's name to see all their studio albums. The Galaxy view links similar records, and the
+Genres view ranks the genres with the most records (or the most liked ones) and explores one: its records, the genres
+around it, and its popular albums that are not on the timeline yet.
 
 The Wishlist view keeps the records you want to own: tick them from your liked songs or search any record, then
-- **Records:** see them all, each with a search on Discogs (sellers in France), Momox, Vinted and Leboncoin,
-  for vinyl or CD, and Discogs' lowest price worldwide.
+- **Records:** see them all, grouped by date added, decade, name or artist, each with a search on Discogs (sellers in
+  France), Momox, Vinted and Leboncoin, for vinyl or CD, and Discogs' lowest price worldwide.
 - **Similar:** see the records that go with them on a map, and add those too.
-- **Owned:** the owner's Discogs collection. Owned records are marked everywhere and never suggested.
+- **Owned:** the owner's Discogs collection, sorted the same way and filtered by vinyl or CD. Owned records carry a small
+  vinyl or CD on their cover everywhere and are never suggested.
 
 ![The timeline around 1979](docs/screenshots/timeline.webp)
 
@@ -34,7 +35,9 @@ The Wishlist view keeps the records you want to own: tick them from your liked s
   and can correct the scene or year. The owner's own suggestions go live at once.
 - Similar artists come from [Deezer](https://developers.deezer.com/api) (and from Last.fm for the first 440 albums,
   fetched before it closed its free API on 1 December 2026), and so do the best-liked albums of artists not here yet.
+- An artist's studio albums come from MusicBrainz, with covers from Deezer, and stay in Redis for a month.
 - The wishlist stays in your browser. The owner's is also in Redis, so every device has it.
+- A service worker keeps the app, its fonts and the last albums on your device: it opens at once, even offline.
 - "Connect Spotify" logs in from the browser (authorization code flow with PKCE, no server, no secret) and marks
   the albums by artists from your liked songs. The login and the liked songs stay in your browser.
 

@@ -1,4 +1,4 @@
-import {useRef} from 'react';
+import {memo, useRef, type Ref} from 'react';
 import type {Layout} from '../layout';
 import type {LikesByAlbum} from '../likes';
 import {SCENES} from '../scenes';
@@ -7,13 +7,14 @@ interface MiniMapProps {
   layout: Layout;
   lit: ReadonlySet<string> | null;
   likes: LikesByAlbum | null;
-  scrollLeft: number;
   viewportWidth: number;
+  /** The frame around the years on screen: the timeline moves it while scrolling, without drawing the map again. */
+  frameRef: Ref<HTMLDivElement>;
   /** Called with the clicked position as a fraction (0 to 1) of the whole timeline. */
   onSeek: (fraction: number) => void;
 }
 
-export function MiniMap({layout, lit, likes, scrollLeft, viewportWidth, onSeek}: MiniMapProps) {
+export const MiniMap = memo(function MiniMap({layout, lit, likes, viewportWidth, frameRef, onSeek}: MiniMapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const percent = (value: number) => `${(value / layout.total) * 100}%`;
@@ -67,10 +68,7 @@ export function MiniMap({layout, lit, likes, scrollLeft, viewportWidth, onSeek}:
             </span>
           ))}
       </div>
-      <div
-        className="minimap-window"
-        style={{left: percent(scrollLeft), width: `max(1.2%, ${percent(viewportWidth)})`}}
-      />
+      <div ref={frameRef} className="minimap-window" style={{width: `max(1.2%, ${percent(viewportWidth)})`}} />
     </div>
   );
-}
+});

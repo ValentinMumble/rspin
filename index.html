@@ -9,12 +9,9 @@
       content="Rspin: seventy years of rock records on one horizontal timeline, from Elvis to today."
     />
     <meta name="theme-color" content="#0e0c0a" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap"
-    />
+    <!-- Asked for together with the script, not after it. -->
+    <link rel="preload" href="/api/albums" as="fetch" crossorigin />
+    <link rel="preconnect" href="https://i.scdn.co" />
     <title>Rspin</title>
     <script>
       // Apply the saved colors and fonts before the first paint, so a reload never flashes the defaults.

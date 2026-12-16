@@ -7,7 +7,10 @@ export function GET() {
   return handle(async () => {
     const stored = (await redis().hgetall<Record<string, Album>>(ALBUMS)) ?? {};
     const albums = Object.values(stored).sort(
-      (first, second) => first.date.localeCompare(second.date) || first.artist.localeCompare(second.artist),
+      (first, second) =>
+        first.date.localeCompare(second.date) ||
+        first.artist.localeCompare(second.artist) ||
+        first.id.localeCompare(second.id),
     );
     return json({albums}, {headers: {'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=86400'}});
   });

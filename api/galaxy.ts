@@ -26,7 +26,8 @@ export function GET() {
       store.hgetall<Record<string, Album>>(ALBUMS),
       store.hgetall<Record<string, [string, number][]>>(SIMILAR),
     ]);
-    const albums = Object.values(stored ?? {});
+    // Redis gives them in no set order. The same order each time gives the same links, so the galaxy never moves.
+    const albums = Object.values(stored ?? {}).sort((first, second) => (first.id < second.id ? -1 : 1));
     const byArtist = new Map<string, Album[]>();
     for (const album of albums) {
       for (const key of artistKeys(album.artist)) byArtist.set(key, [...(byArtist.get(key) ?? []), album]);
