@@ -1,14 +1,15 @@
-import {useEffect, useMemo, useState} from 'react';
-import {fetchGenre, type GenreDetails} from '../api';
-import {genreIndex, genreLabel, genreOf, relatedGenres} from '../genres';
+import {useMemo, useState} from 'react';
+import {genreIndex, genreLabel, relatedGenres} from '../genres';
 import {normalize, type LikesByAlbum} from '../likes';
+import {useSuggestions} from '../similar';
 import {cssVars} from '../style';
 import type {Album} from '../types';
+import {wishKey} from '../wishlist';
 
 interface GenresViewProps {
   /** The albums the filters let through. */
   albums: Album[];
-  /** Every album, to tell which of Last.fm's top albums are on the timeline already. */
+  /** Every album, to tell which similar artists are on the timeline already. */
   allAlbums: Album[];
   likes: LikesByAlbum | null;
   genre: string | null;
@@ -24,15 +25,8 @@ interface GenresViewProps {
 }
 
 const DECADES = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
-const MISSING_SIZE = 10;
-// Answers stay for the visit, so going back to a genre shows it at once.
-const genreCache = new Map<string, GenreDetails>();
-
-/** Keys an album answers to: "The Velvet Underground & Nico" also counts for each of its two artists. */
-function albumKeys(artist: string, title: string) {
-  const names = artist.includes(' & ') ? [artist, ...artist.split(' & ')] : [artist];
-  return names.map(name => `${normalize(name)}|${normalize(title)}`);
-}
+/** Only the records that are not on the timeline: the genre's own are listed already. */
+const SIZES = {known: 0, missing: 10};
 
 export function GenresView({
   albums,
@@ -49,9 +43,6 @@ export function GenresView({
 }: GenresViewProps) {
   const [find, setFind] = useState('');
   const [byLikes, setByLikes] = useState(false);
-  const [answer, setAnswer] = useState<{genre: string; details: GenreDetails | null; error: string | null} | null>(
-    null,
-  );
 
   const index = useMemo(() => genreIndex(albums), [albums]);
   const sortByLikes = byLikes && likes !== null;
@@ -73,9 +64,6 @@ export function GenresView({
   const shown = needle
     ? ranking.filter(row => normalize(row.name).includes(needle))
     : ranking.filter(row => row.count > 1 || (sortByLikes && row.liked > 0));
-  // A genre that no album on the timeline carries can still be explored, from Last.fm alone.
-  const typed = needle ? genreOf(find) : null;
-  const offTimeline = typed && !index.has(typed) ? typed : null;
 
   const members = useMemo(() => (genre ? (index.get(genre) ?? []) : []), [index, genre]);
   const related = useMemo(() => (genre ? relatedGenres(genre, index) : []), [index, genre]);
@@ -88,40 +76,11 @@ export function GenresView({
   const memberIds = useMemo(() => new Set(members.map(album => album.id)), [members]);
   const lit = genre !== null && litGenre === genre;
 
-  useEffect(() => {
-    if (!genre || genreCache.has(genre)) return;
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const details = await fetchGenre(genre);
-        genreCache.set(genre, details);
-        if (!cancelled) setAnswer({genre, details, error: null});
-      } catch (problem) {
-        if (!cancelled)
-          setAnswer({genre, details: null, error: problem instanceof Error ? problem.message : String(problem)});
-      }
-    };
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [genre]);
-  const details = genre ? (genreCache.get(genre) ?? (answer?.genre === genre ? answer.details : null)) : null;
-  const detailsError = genre && answer?.genre === genre ? answer.error : null;
-
-  const known = useMemo(() => new Set(allAlbums.flatMap(album => albumKeys(album.artist, album.title))), [allAlbums]);
-  const missing = useMemo(() => {
-    if (!details) return null;
-    const seen = new Set<string>();
-    return details.albums
-      .filter(item => {
-        const [key] = albumKeys(item.artist, item.title);
-        if (known.has(key) || seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      })
-      .slice(0, MISSING_SIZE);
-  }, [details, known]);
+  const seeds = useMemo(
+    () => members.map(({artist, title, year}) => ({key: wishKey(artist, title), artist, year})),
+    [members],
+  );
+  const {suggestions: missing, searching, error} = useSuggestions(seeds, allAlbums, SIZES);
 
   return (
     <div className={`genres${genre ? ' has-genre' : ''}`}>
@@ -148,8 +107,7 @@ export function GenresView({
           onChange={event => setFind(event.target.value)}
           onKeyDown={event => {
             if (event.key !== 'Enter') return;
-            const first = shown[0]?.name ?? offTimeline;
-            if (first) onGenre(first);
+            if (shown[0]) onGenre(shown[0].name);
           }}
         />
         <ol className="genre-list">
@@ -170,15 +128,7 @@ export function GenresView({
               </button>
             </li>
           ))}
-          {offTimeline && (
-            <li>
-              <button type="button" className="genre-row" onClick={() => onGenre(offTimeline)}>
-                <span className="genre-name">Explore “{offTimeline}”</span>
-                <span className="genre-count">0</span>
-              </button>
-            </li>
-          )}
-          {shown.length === 0 && !offTimeline && <li className="field-hint">No genre matches.</li>}
+          {shown.length === 0 && <li className="field-hint">No genre matches.</li>}
         </ol>
       </section>
 
@@ -200,14 +150,6 @@ export function GenresView({
               </>
             )}
           </p>
-          {details?.summary && (
-            <p className="genre-summary">
-              {details.summary}{' '}
-              <a href={`https://www.last.fm/tag/${encodeURIComponent(genre)}`} target="_blank" rel="noreferrer">
-                More on Last.fm
-              </a>
-            </p>
-          )}
 
           {members.length > 0 && (
             <>
@@ -276,15 +218,14 @@ export function GenresView({
             </>
           )}
 
-          <p className="explore-label">Popular, not on the timeline yet</p>
-          {detailsError && <p className="field-hint">{detailsError}</p>}
-          {!missing && !detailsError && <p className="field-hint">Asking Last.fm…</p>}
-          {missing && missing.length === 0 && <p className="field-hint">Every popular album is on the timeline.</p>}
+          {members.length > 0 && <p className="explore-label">Close to these, not on the timeline yet</p>}
+          {error && <p className="field-hint">{error}</p>}
+          {searching && <p className="field-hint">Finding similar records…</p>}
           {missing && missing.length > 0 && (
             <ul className="explore-list genre-missing">
               {missing.map(item => (
-                <li key={`${item.artist} ${item.title}`} className="explore-item is-missing">
-                  {item.image ? <img src={item.image} alt="" loading="lazy" /> : <span className="result-blank" />}
+                <li key={item.key} className="explore-item is-missing">
+                  {item.cover ? <img src={item.cover} alt="" loading="lazy" /> : <span className="result-blank" />}
                   <span className="result-text">
                     <span className="result-title">{item.title}</span>
                     <span className="result-meta">{item.artist}</span>
@@ -301,11 +242,10 @@ export function GenresView({
             </ul>
           )}
           <p className="explore-credit">
-            Genres and top albums from{' '}
-            <a href="https://www.last.fm" target="_blank" rel="noreferrer">
-              Last.fm
-            </a>{' '}
-            listeners
+            Genres from Last.fm listeners, records from{' '}
+            <a href="https://www.deezer.com" target="_blank" rel="noreferrer">
+              Deezer
+            </a>
           </p>
         </section>
       ) : (
@@ -315,7 +255,7 @@ export function GenresView({
           <p>
             Every record carries the genres Last.fm listeners give it. The list counts how many records of the timeline
             each genre has{likes ? ', and how many are by artists from your liked songs' : ''}. Pick one to see its
-            records, the genres around it and its popular albums that are not here yet.
+            records, the genres around it and similar records that are not here yet.
           </p>
         </section>
       )}

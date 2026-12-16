@@ -1,6 +1,7 @@
 import {useEffect, useMemo, useState} from 'react';
-import {fetchSimilarArtists, fetchTopAlbum, type SimilarArtist, type TopAlbum} from '../api';
+import type {SimilarArtist, TopAlbum} from '../api';
 import {normalize} from '../likes';
+import {albumsByArtist, artistKeys, loadSimilar, loadTopAlbum} from '../similar';
 import type {Album} from '../types';
 
 interface ExploreSectionProps {
@@ -16,30 +17,18 @@ interface ExploreSectionProps {
 
 const GROUP_SIZE = 6;
 const MISSING_SIZE = 4;
-// Answers stay for the visit, so going back to an album shows its section at once.
-const similarCache = new Map<string, SimilarArtist[]>();
-const topAlbumCache = new Map<string, TopAlbum | null>();
-
-/** Names an album answers to: "The Velvet Underground & Nico" also counts for each of its two artists. */
-function artistKeys(artist: string) {
-  const keys = new Set([normalize(artist)]);
-  if (artist.includes(' & ')) for (const part of artist.split(' & ')) keys.add(normalize(part));
-  return keys;
-}
 
 export function ExploreSection({album, allAlbums, owner, lit, onJump, onSuggest, onLight}: ExploreSectionProps) {
-  const [similar, setSimilar] = useState<SimilarArtist[] | null>(() => similarCache.get(album.artist) ?? null);
+  const [similar, setSimilar] = useState<SimilarArtist[] | null>(null);
   const [missingAlbums, setMissingAlbums] = useState<TopAlbum[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (similarCache.has(album.artist)) return;
     let cancelled = false;
     const load = async () => {
       try {
-        const artists = await fetchSimilarArtists(album.artist);
-        similarCache.set(album.artist, artists);
-        if (!cancelled) setSimilar(artists);
+        const similar = await loadSimilar([album.artist]);
+        if (!cancelled) setSimilar(similar.get(album.artist) ?? []);
       } catch (problem) {
         if (!cancelled) setError(problem instanceof Error ? problem.message : String(problem));
       }
@@ -50,13 +39,7 @@ export function ExploreSection({album, allAlbums, owner, lit, onJump, onSuggest,
     };
   }, [album.artist]);
 
-  const byArtist = useMemo(() => {
-    const index = new Map<string, Album[]>();
-    for (const item of allAlbums) {
-      for (const key of artistKeys(item.artist)) index.set(key, [...(index.get(key) ?? []), item]);
-    }
-    return index;
-  }, [allAlbums]);
+  const byArtist = useMemo(() => albumsByArtist(allAlbums), [allAlbums]);
 
   const related = useMemo(() => {
     if (!similar) return null;
@@ -93,19 +76,14 @@ export function ExploreSection({album, allAlbums, owner, lit, onJump, onSuggest,
     if (!missingKey) return;
     let cancelled = false;
     const load = async () => {
-      const found = await Promise.all(
-        missingKey.split('|').map(async artist => {
-          if (!topAlbumCache.has(artist)) topAlbumCache.set(artist, await fetchTopAlbum(artist).catch(() => null));
-          return topAlbumCache.get(artist) ?? null;
-        }),
-      );
+      const found = await Promise.all(missingKey.split('|').map(artist => loadTopAlbum(artist, [album.artist])));
       if (!cancelled) setMissingAlbums(found.filter((item): item is TopAlbum => item !== null).slice(0, MISSING_SIZE));
     };
     void load();
     return () => {
       cancelled = true;
     };
-  }, [missingKey]);
+  }, [missingKey, album.artist]);
 
   const relatedIds = useMemo(
     () =>
@@ -186,9 +164,9 @@ export function ExploreSection({album, allAlbums, owner, lit, onJump, onSuggest,
         <p className="field-hint">No similar records found.</p>
       )}
       <p className="explore-credit">
-        Similar artists from{' '}
-        <a href={`https://www.last.fm/music/${encodeURIComponent(album.artist)}`} target="_blank" rel="noreferrer">
-          Last.fm
+        Similar artists from Last.fm and{' '}
+        <a href="https://www.deezer.com" target="_blank" rel="noreferrer">
+          Deezer
         </a>
       </p>
     </section>

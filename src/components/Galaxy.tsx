@@ -7,13 +7,14 @@ import {
   type SimulationLinkDatum,
   type SimulationNodeDatum,
 } from 'd3-force';
-import {select} from 'd3-selection';
-import {zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform} from 'd3-zoom';
-import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {zoomIdentity} from 'd3-zoom';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import type {GalaxyLink} from '../api';
 import type {LikesByAlbum} from '../likes';
 import {SCENES} from '../scenes';
+import {seeded, thumbnail} from '../space';
 import type {Album} from '../types';
+import {useZoom} from '../useZoom';
 
 interface GalaxyProps {
   albums: Album[];
@@ -44,24 +45,9 @@ interface Beam extends SimulationLinkDatum<Star> {
 const RING_START = 90;
 const RING_STEP = 19;
 
-/** Spotify's 64 px version of a cover: light enough to show every album at once. */
-function thumbnail(url: string) {
-  return url.replace('ab67616d00001e02', 'ab67616d00004851').replace('ab67616d0000b273', 'ab67616d00004851');
-}
-
 /** Each year has its ring: the first year near the centre, today at the rim. */
 function ringRadius(year: number, firstYear: number) {
   return RING_START + (year - firstYear) * RING_STEP;
-}
-
-/** A stable pseudo-random number in [0, 1) for a string, so the galaxy looks the same on every visit. */
-function seeded(text: string) {
-  let hash = 2166136261;
-  for (let index = 0; index < text.length; index += 1) {
-    hash ^= text.charCodeAt(index);
-    hash = Math.imul(hash, 16777619);
-  }
-  return (hash >>> 0) / 4294967296;
 }
 
 export function Galaxy({
@@ -76,13 +62,8 @@ export function Galaxy({
   lastYear,
   onSelect,
 }: GalaxyProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
-  const sceneRef = useRef<SVGGElement>(null);
-  const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
-  const transformRef = useRef<ZoomTransform>(zoomIdentity);
-  const [size, setSize] = useState({width: 0, height: 0});
   const [hover, setHover] = useState<{star: Star; x: number; y: number} | null>(null);
+  const {containerRef, svgRef, sceneRef, transformRef, size, moveTo} = useZoom(() => setHover(null));
   /** Every link at once is a lot to read: by default only the selected (or hovered) album's links show. */
   const [showAllLinks, setShowAllLinks] = useState(false);
   /** Dims every album that is not by an artist from the Spotify liked songs. */
@@ -164,55 +145,6 @@ export function Galaxy({
     [],
   );
 
-  useLayoutEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    const observer = new ResizeObserver(() => setSize({width: container.clientWidth, height: container.clientHeight}));
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, []);
-
-  // Pan with a drag, zoom with the wheel or a pinch.
-  useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    const behavior = zoom<SVGSVGElement, unknown>()
-      .scaleExtent([0.12, 8])
-      .on('zoom', (event: {transform: ZoomTransform}) => {
-        transformRef.current = event.transform;
-        sceneRef.current?.setAttribute('transform', event.transform.toString());
-        setHover(null);
-      });
-    select(svg).call(behavior).on('dblclick.zoom', null);
-    zoomRef.current = behavior;
-    return () => {
-      select(svg).on('.zoom', null);
-    };
-  }, []);
-
-  const moveTo = (target: ZoomTransform, duration = 650) => {
-    const svg = svgRef.current;
-    const behavior = zoomRef.current;
-    if (!svg || !behavior) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (duration <= 0 || reduced) {
-      behavior.transform(select(svg), target);
-      return;
-    }
-    const start = transformRef.current;
-    const started = performance.now();
-    const frame = (now: number) => {
-      const progress = Math.min(1, (now - started) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const scale = start.k + (target.k - start.k) * eased;
-      const x = start.x + (target.x - start.x) * eased;
-      const y = start.y + (target.y - start.y) * eased;
-      behavior.transform(select(svg), zoomIdentity.translate(x, y).scale(scale));
-      if (progress < 1) requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
-  };
-
   // Fit the whole galaxy on screen when it first appears or its stars change (and nothing is selected).
   const fitted = useRef<string>('');
   useEffect(() => {
@@ -224,7 +156,7 @@ export function Galaxy({
     const scale = Math.min(size.width, size.height) / (extent * 2);
     const target = zoomIdentity.translate(size.width / 2, size.height / 2).scale(scale);
     moveTo(target, 0);
-  }, [size, layout, selectedId, firstYear, lastYear]);
+  }, [size, layout, selectedId, firstYear, lastYear, moveTo]);
 
   // Travel to the selected star, keeping it clear of the album panel.
   useEffect(() => {
@@ -235,7 +167,7 @@ export function Galaxy({
     const focusY = panelOpen && !wide ? size.height * 0.28 : size.height / 2;
     const scale = Math.max(transformRef.current.k, 1.6);
     moveTo(zoomIdentity.translate(focusX - (star.x ?? 0) * scale, focusY - (star.y ?? 0) * scale).scale(scale));
-  }, [selectedId, layout, panelOpen, size.width, size.height]);
+  }, [selectedId, layout, panelOpen, size.width, size.height, transformRef, moveTo]);
 
   const decades: number[] = [];
   for (let year = Math.ceil(firstYear / 10) * 10; year <= lastYear; year += 10) decades.push(year);

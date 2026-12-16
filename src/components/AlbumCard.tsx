@@ -9,6 +9,10 @@ interface AlbumCardProps {
   likes: AlbumLikes | undefined;
   selected: boolean;
   dimmed: boolean;
+  /** On the wishlist. */
+  wished: boolean;
+  /** What it is owned on ("vinyl"), or null. */
+  owned: string | null;
   onSelect: (id: string) => void;
 }
 
@@ -18,7 +22,15 @@ function heartTitle(album: Album, likes: AlbumLikes) {
   return `You like ${likes.artistLikes} ${likes.artistLikes === 1 ? 'song' : 'songs'} by ${album.artist}`;
 }
 
-export const AlbumCard = memo(function AlbumCard({album, likes, selected, dimmed, onSelect}: AlbumCardProps) {
+export const AlbumCard = memo(function AlbumCard({
+  album,
+  likes,
+  selected,
+  dimmed,
+  wished,
+  owned,
+  onSelect,
+}: AlbumCardProps) {
   const cover = album.spotify?.coverSmall;
   return (
     <button
@@ -27,7 +39,7 @@ export const AlbumCard = memo(function AlbumCard({album, likes, selected, dimmed
       data-album={album.id}
       style={cssVars({'--scene': SCENES[album.scene].color})}
       onClick={() => onSelect(album.id)}
-      aria-label={`${album.title} by ${album.artist}, ${album.year}`}
+      aria-label={`${album.title} by ${album.artist}, ${album.year}${wished ? ', on your wishlist' : ''}${owned ? `, you own it on ${owned}` : ''}`}
     >
       <span className="card-art">
         <span className="vinyl" aria-hidden="true" />
@@ -38,6 +50,16 @@ export const AlbumCard = memo(function AlbumCard({album, likes, selected, dimmed
             <span className="sleeve-blank">{album.title}</span>
           )}
         </span>
+        {(wished || owned) && (
+          <span className="marks" aria-hidden="true">
+            {wished && <span title="On your wishlist">★</span>}
+            {owned && (
+              <span className="is-owned" title={`You own it on ${owned}`}>
+                ✓
+              </span>
+            )}
+          </span>
+        )}
         {likes && (
           <span className={`heart${likes.songs.length ? ' has-songs' : ''}`} title={heartTitle(album, likes)}>
             ♥{likes.songs.length > 0 && <b>{likes.songs.length}</b>}

@@ -1,5 +1,5 @@
 import type {Album} from '../../src/types';
-import {similarArtists} from './lastfm.js';
+import {similarArtists} from './deezer.js';
 import {artistCountry} from './musicbrainz.js';
 import {normalize, slug, tidy} from './names.js';
 import {detectScene, fetchTags, mergeTags} from './scene.js';

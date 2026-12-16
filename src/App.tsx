@@ -7,10 +7,13 @@ import {ThemePicker} from './components/ThemePicker';
 import {Galaxy} from './components/Galaxy';
 import {GenresView} from './components/GenresView';
 import {Timeline, type TimelineHandle} from './components/Timeline';
+import {WishlistView} from './components/WishlistView';
 import {countryName, flag} from './countries';
 import {genreLabel} from './genres';
 import {matchLikes} from './likes';
+import {useCollection} from './owned';
 import {SCENES, SCENE_ORDER} from './scenes';
+import type {Format} from './shops';
 import {
   cachedLikedTracks,
   completeLogin,
@@ -24,6 +27,7 @@ import {
 } from './spotify';
 import {cssVars} from './style';
 import type {Album, SceneKey} from './types';
+import {useWishlist, wishKey} from './wishlist';
 
 const DECADES = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
 const FIRST_YEAR = 1955;
@@ -46,7 +50,7 @@ function toggled<T>(set: ReadonlySet<T>, value: T): ReadonlySet<T> {
   return next;
 }
 
-type View = 'timeline' | 'galaxy' | 'genres';
+type View = 'timeline' | 'galaxy' | 'genres' | 'wishlist';
 
 function readStored(key: string) {
   try {
@@ -102,7 +106,14 @@ export default function App() {
   const [suggestQuery, setSuggestQuery] = useState('');
   const [view, setView] = useState<View>(() => {
     const stored = readStored('retrospin.view');
-    return stored === 'galaxy' || stored === 'genres' ? stored : 'timeline';
+    return stored === 'galaxy' || stored === 'genres' || stored === 'wishlist' ? stored : 'timeline';
+  });
+  const wishlist = useWishlist(owner);
+  const collection = useCollection(owner);
+  const {ownedOn} = collection;
+  const [format, setFormat] = useState<Format>(() => {
+    const stored = readStored('retrospin.format');
+    return stored === 'cd' || stored === 'any' ? stored : 'vinyl';
   });
   const [genre, setGenre] = useState<string | null>(() => readStored('retrospin.genre'));
   const [galaxyLinks, setGalaxyLinks] = useState<GalaxyLink[] | null>(null);
@@ -115,6 +126,10 @@ export default function App() {
   const changeGenre = (next: string | null) => {
     setGenre(next);
     writeStored('retrospin.genre', next);
+  };
+  const changeFormat = (next: Format) => {
+    setFormat(next);
+    writeStored('retrospin.format', next);
   };
   /** From a genre tag in the album panel: show that genre in the Genres view. */
   const openGenre = (next: string) => {
@@ -199,6 +214,21 @@ export default function App() {
     setOwner(false);
     setMineOnly(false);
   };
+
+  const wishedIds = useMemo(() => {
+    const keys = new Set(wishlist.wishes.map(wish => wish.key));
+    return new Set(allAlbums.filter(album => keys.has(wishKey(album.artist, album.title))).map(album => album.id));
+  }, [allAlbums, wishlist.wishes]);
+  const ownedAlbums = useMemo(
+    () =>
+      new Map(
+        allAlbums.flatMap(album => {
+          const owned = ownedOn(album.artist, album.title);
+          return owned ? [[album.id, owned] as const] : [];
+        }),
+      ),
+    [allAlbums, ownedOn],
+  );
 
   const years = useMemo(() => {
     const albumYears = allAlbums.map(album => album.year);
@@ -412,6 +442,7 @@ export default function App() {
           <input
             className="search"
             type="search"
+            hidden={view === 'wishlist'}
             placeholder="Search artist or album"
             aria-label="Search artist or album"
             value={query}
@@ -425,6 +456,7 @@ export default function App() {
           <button
             type="button"
             className="toggle filters-button"
+            hidden={view === 'wishlist'}
             aria-expanded={filtersOpen}
             onClick={() => setFiltersOpen(open => !open)}
           >
@@ -460,6 +492,16 @@ export default function App() {
             >
               <span aria-hidden="true">≡</span>
               <span className="wide-label"> Genres</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === 'wishlist'}
+              aria-label="Wishlist"
+              title="Wishlist"
+              onClick={() => changeView('wishlist')}
+            >
+              <span aria-hidden="true">★</span>
+              <span className="wide-label"> Wishlist</span>
             </button>
           </div>
         </div>
@@ -514,7 +556,7 @@ export default function App() {
         </div>
       </header>
 
-      <div className="scenes" role="group" aria-label="Filter by scene">
+      <div className="scenes" role="group" aria-label="Filter by scene" hidden={view === 'wishlist'}>
         <button
           type="button"
           className="chip chip-all"
@@ -543,7 +585,7 @@ export default function App() {
         </span>
       </div>
 
-      <div className="scenes countries" role="group" aria-label="Filter by country">
+      <div className="scenes countries" role="group" aria-label="Filter by country" hidden={view === 'wishlist'}>
         <button
           type="button"
           className="chip chip-all"
@@ -584,6 +626,8 @@ export default function App() {
         firstYear={years.first}
         lastYear={years.last}
         likes={likes}
+        wished={wishedIds}
+        owned={ownedAlbums}
         lit={highlighted}
         selectedId={selectedId}
         onSelect={setSelectedId}
@@ -706,6 +750,22 @@ export default function App() {
         />
       )}
 
+      {view === 'wishlist' && loadState === 'ready' && (
+        <WishlistView
+          allAlbums={allAlbums}
+          likes={likes}
+          wishlist={wishlist}
+          collection={collection}
+          owner={owner}
+          format={format}
+          onFormat={changeFormat}
+          selectedId={selectedId}
+          onOpen={setSelectedId}
+          onSuggest={openSuggest}
+          onConnect={loginAvailable ? () => void startLogin() : null}
+        />
+      )}
+
       {selected && (
         <AlbumPanel
           album={selected}
@@ -729,6 +789,10 @@ export default function App() {
           allAlbums={allAlbums}
           owner={owner}
           lit={lit?.seedId === selected.id}
+          wishlist={wishlist}
+          format={format}
+          onFormat={changeFormat}
+          owned={ownedAlbums.get(selected.id) ?? null}
           onGenre={openGenre}
           onJump={jumpTo}
           onSuggest={openSuggest}

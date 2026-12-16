@@ -1,5 +1,5 @@
 import {currentAccessToken} from './spotify';
-import type {Album, SceneKey} from './types';
+import type {Album, Offer, Owned, SceneKey, Wish} from './types';
 
 // Query values use encodeURIComponent (spaces as %20): a "+" for a space does not survive every proxy.
 async function request<T>(path: string, init: RequestInit = {}, withLogin = false): Promise<T> {
@@ -67,8 +67,13 @@ export interface SimilarArtist {
   match: number;
 }
 
-export async function fetchSimilarArtists(artist: string) {
-  return (await request<{artists: SimilarArtist[]}>(`/api/similar?artist=${encodeURIComponent(artist)}`)).artists;
+const listOf = (name: string, values: string[]) =>
+  values.map(value => `${name}=${encodeURIComponent(value)}`).join('&');
+
+/** The artists similar to each of these, by artist. One with no answer is left out. */
+export async function fetchSimilarArtists(artists: string[]) {
+  return (await request<{similar: Record<string, SimilarArtist[]>}>(`/api/similar?${listOf('artist', artists)}`))
+    .similar;
 }
 
 export interface TopAlbum {
@@ -77,17 +82,29 @@ export interface TopAlbum {
   image: string | null;
 }
 
-export async function fetchTopAlbum(artist: string) {
-  return (await request<{album: TopAlbum | null}>(`/api/top-album?artist=${encodeURIComponent(artist)}`)).album;
+/** The artist's best-liked album. `near` names artists it sounds like, to tell apart two with the same name. */
+export async function fetchTopAlbum(artist: string, near: string[]) {
+  const query = [listOf('artist', [artist]), listOf('near', near)].filter(Boolean).join('&');
+  return (await request<{album: TopAlbum | null}>(`/api/top-album?${query}`)).album;
 }
 
-export interface GenreDetails {
-  summary: string | null;
-  albums: TopAlbum[];
+/** The owner's Discogs collection, or null while the site has no Discogs key. */
+export async function fetchOwned(refresh: boolean) {
+  return (await request<{records: Owned[] | null}>(`/api/discogs${refresh ? '?refresh=1' : ''}`, {}, true)).records;
 }
 
-export function fetchGenre(tag: string) {
-  return request<GenreDetails>(`/api/genre?tag=${encodeURIComponent(tag)}`);
+export async function fetchOffer(artist: string, title: string, format: string) {
+  const query = [listOf('artist', [artist]), listOf('title', [title]), listOf('format', [format])].join('&');
+  return (await request<{offer: Offer | null}>(`/api/discogs?${query}`)).offer;
+}
+
+export async function fetchWishlist() {
+  return (await request<{wishes: Wish[]}>('/api/wishlist', {}, true)).wishes;
+}
+
+export async function changeWishlist(change: {add?: Wish[]; remove?: string[]}) {
+  const init = {method: 'POST', body: JSON.stringify(change)};
+  return (await request<{wishes: Wish[]}>('/api/wishlist', init, true)).wishes;
 }
 
 /** [album id, album id, strength 0-1, kind] */

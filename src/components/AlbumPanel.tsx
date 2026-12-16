@@ -3,9 +3,14 @@ import {countryName, flag} from '../countries';
 import {albumGenres, genreLabel} from '../genres';
 import type {AlbumLikes} from '../likes';
 import {SCENES} from '../scenes';
+import type {Format} from '../shops';
 import {cssVars} from '../style';
 import type {Album} from '../types';
+import {albumWish, type Wishlist} from '../wishlist';
 import {ExploreSection} from './ExploreSection';
+import {FormatSwitch} from './FormatSwitch';
+import {ShopLinks} from './ShopLinks';
+import {WishButton} from './WishlistView';
 
 interface AlbumPanelProps {
   album: Album;
@@ -21,6 +26,12 @@ interface AlbumPanelProps {
   allAlbums: Album[];
   owner: boolean;
   lit: boolean;
+  wishlist: Wishlist;
+  /** The format to look for when buying it used. */
+  format: Format;
+  onFormat: (format: Format) => void;
+  /** What it is owned on ("vinyl"), or null. */
+  owned: string | null;
   onGenre: (genre: string) => void;
   onJump: (id: string) => void;
   onSuggest: (query: string) => void;
@@ -61,6 +72,10 @@ export function AlbumPanel({
   allAlbums,
   owner,
   lit,
+  wishlist,
+  format,
+  onFormat,
+  owned,
   onGenre,
   onJump,
   onSuggest,
@@ -95,7 +110,10 @@ export function AlbumPanel({
     const onClick = (event: MouseEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
-      if (panelRef.current?.contains(target) || target.closest('.card, .galaxy-star, .genre-album, .dialog-backdrop')) {
+      if (
+        panelRef.current?.contains(target) ||
+        target.closest('.card, .galaxy-star, .genre-album, .wish-cover, .dialog-backdrop')
+      ) {
         return;
       }
       onCloseRef.current();
@@ -223,6 +241,13 @@ export function AlbumPanel({
             )}
           </>
         )}
+        <div className="panel-wish">
+          {owned && <p className="owned-note">✓ You own it on {owned}</p>}
+          <WishButton wishlist={wishlist} wish={albumWish(album)} />
+          <p className="explore-label">Find it used</p>
+          <FormatSwitch format={format} onFormat={onFormat} />
+          <ShopLinks artist={album.artist} title={album.title} format={format} />
+        </div>
         <ExploreSection
           key={album.id}
           album={album}

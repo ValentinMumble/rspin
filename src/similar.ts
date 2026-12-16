@@ -1,0 +1,206 @@
+import {useEffect, useMemo, useState} from 'react';
+import {fetchSimilarArtists, fetchTopAlbum, type SimilarArtist, type TopAlbum} from './api';
+import {normalize} from './likes';
+import type {Album} from './types';
+import {wishKey} from './wishlist';
+
+// Answers stay for the visit, so coming back to a record or a genre shows its similar ones at once.
+const similarCache = new Map<string, SimilarArtist[]>();
+const topAlbumCache = new Map<string, TopAlbum | null>();
+/** Artists asked for in one request (the server takes 60). */
+const BATCH = 40;
+
+/** Names an album answers to: "The Velvet Underground & Nico" also counts for each of its two artists. */
+export function artistKeys(artist: string) {
+  const keys = new Set([normalize(artist)]);
+  if (artist.includes(' & ')) for (const part of artist.split(' & ')) keys.add(normalize(part));
+  return keys;
+}
+
+export function albumsByArtist(albums: Album[]) {
+  const index = new Map<string, Album[]>();
+  for (const album of albums) {
+    for (const key of artistKeys(album.artist)) index.set(key, [...(index.get(key) ?? []), album]);
+  }
+  return index;
+}
+
+export async function loadSimilar(artists: string[]) {
+  const missing = [...new Set(artists)].filter(artist => !similarCache.has(artist));
+  const batches = Array.from({length: Math.ceil(missing.length / BATCH)}, (_, index) =>
+    missing.slice(index * BATCH, (index + 1) * BATCH),
+  );
+  for (const answer of await Promise.all(batches.map(fetchSimilarArtists))) {
+    for (const [artist, similar] of Object.entries(answer)) similarCache.set(artist, similar);
+  }
+  return new Map(artists.map(artist => [artist, similarCache.get(artist) ?? []]));
+}
+
+export async function loadTopAlbum(artist: string, near: string[]) {
+  const known = topAlbumCache.get(artist);
+  if (known !== undefined) return known;
+  try {
+    const album = await fetchTopAlbum(artist, near);
+    topAlbumCache.set(artist, album);
+    return album;
+  } catch {
+    return null;
+  }
+}
+
+const never = () => false;
+
+/** Runs the work for each item, a few at a time: one burst of requests and Deezer asks to wait. */
+async function inTurns<T>(items: T[], work: (item: T) => Promise<void>) {
+  const queue = [...items];
+  const worker = async () => {
+    for (let item = queue.shift(); item !== undefined; item = queue.shift()) await work(item);
+  };
+  await Promise.all(Array.from({length: 4}, worker));
+}
+
+/** A record suggestions start from: a wish, or an album of a genre. */
+export interface Seed {
+  key: string;
+  artist: string;
+  year: number | null;
+}
+
+export interface Suggestion {
+  key: string;
+  artist: string;
+  title: string;
+  year: number | null;
+  cover: string | null;
+  /** The album on the timeline, or null when it is not there yet. */
+  album: Album | null;
+  /** From 0 to 1: how well it goes with the seeds, next to the other suggestions. */
+  score: number;
+  /** The seeds it sounds like, the closest first. */
+  from: string[];
+}
+
+interface Ranked {
+  key: string;
+  name: string;
+  score: number;
+  from: string[];
+}
+
+/** Artists similar to the seeds' artists, those close to several of them first. */
+function rankArtists(seeds: Seed[], similar: ReadonlyMap<string, SimilarArtist[]>): Ranked[] {
+  const own = new Set(seeds.flatMap(seed => [...artistKeys(seed.artist)]));
+  const found = new Map<string, {name: string; score: number; from: Map<string, number>}>();
+  // Several records by one artist count once, or that artist would pick everything.
+  const artists = new Map<string, Seed[]>();
+  for (const seed of seeds) artists.set(seed.artist, [...(artists.get(seed.artist) ?? []), seed]);
+  for (const [artist, records] of artists) {
+    for (const {name, match} of similar.get(artist) ?? []) {
+      const key = normalize(name);
+      if (own.has(key)) continue;
+      const entry = found.get(key) ?? {name, score: 0, from: new Map<string, number>()};
+      entry.score += match;
+      for (const record of records) entry.from.set(record.key, match);
+      found.set(key, entry);
+    }
+  }
+  return [...found.entries()]
+    .map(([key, {name, score, from}]) => ({
+      key,
+      name,
+      score,
+      from: [...from.entries()].sort((first, second) => second[1] - first[1]).map(([seedKey]) => seedKey),
+    }))
+    .sort((first, second) => second.score - first.score);
+}
+
+/**
+ * Records that go with the seeds: `known` from the timeline and `missing` that are not on it (the best-liked album of
+ * each similar artist). Null until the first ones are in; the missing ones follow.
+ */
+export function useSuggestions(
+  seeds: Seed[],
+  allAlbums: Album[],
+  sizes: {known: number; missing: number},
+  /** Records not worth suggesting: the ones already owned. */
+  skip: (artist: string, title: string) => boolean = never,
+) {
+  const seedsId = seeds.map(seed => seed.key).join('\n');
+  const [answer, setAnswer] = useState<{id: string; similar: ReadonlyMap<string, SimilarArtist[]>} | null>(null);
+  const [tops, setTops] = useState<{id: string; albums: ReadonlyMap<string, TopAlbum>} | null>(null);
+  const [failure, setFailure] = useState<{id: string; error: string} | null>(null);
+  const byArtist = useMemo(() => albumsByArtist(allAlbums), [allAlbums]);
+
+  useEffect(() => {
+    if (seeds.length === 0) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const similar = await loadSimilar(seeds.map(seed => seed.artist));
+        if (cancelled) return;
+        setAnswer({id: seedsId, similar});
+        const nameOf = new Map(seeds.map(seed => [seed.key, seed.artist]));
+        const artists = rankArtists(seeds, similar)
+          .filter(artist => !byArtist.has(artist.key))
+          .slice(0, sizes.missing === 0 ? 0 : sizes.missing + 4);
+        const albums = new Map<string, TopAlbum>();
+        await inTurns(artists, async artist => {
+          if (cancelled) return;
+          const near = artist.from.slice(0, 3).map(key => nameOf.get(key) ?? '');
+          const album = await loadTopAlbum(artist.name, near.filter(Boolean));
+          if (album) albums.set(artist.key, album);
+        });
+        if (!cancelled) setTops({id: seedsId, albums});
+      } catch (problem) {
+        if (!cancelled) setFailure({id: seedsId, error: problem instanceof Error ? problem.message : String(problem)});
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+    // The seeds are told apart by their keys: a new array of the same records changes nothing.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [seedsId, byArtist, sizes.missing]);
+
+  const suggestions = useMemo(() => {
+    if (seeds.length === 0) return [];
+    if (answer?.id !== seedsId) return null;
+    const ranked = rankArtists(seeds, answer.similar);
+    const best = ranked[0]?.score ?? 1;
+    const seedKeys = new Set(seeds.map(seed => seed.key));
+    const yearOf = new Map(seeds.map(seed => [seed.key, seed.year]));
+    const known: Suggestion[] = [];
+    const missing: Suggestion[] = [];
+    for (const {key, score, from} of ranked) {
+      const records = byArtist.get(key);
+      const shared = {score: score / best, from};
+      if (records && known.length < sizes.known) {
+        // That artist's record closest in time to the seed it sounds like most.
+        const year = yearOf.get(from[0]) ?? records[0].year;
+        const album = [...records]
+          .filter(item => !seedKeys.has(wishKey(item.artist, item.title)) && !skip(item.artist, item.title))
+          .sort((first, second) => Math.abs(first.year - year) - Math.abs(second.year - year))[0];
+        if (album && !known.some(item => item.album === album)) {
+          const {artist, title} = album;
+          const cover = album.spotify?.coverSmall ?? null;
+          known.push({key: wishKey(artist, title), artist, title, year: album.year, cover, album, ...shared});
+        }
+      }
+      const top = !records && tops?.id === seedsId ? tops.albums.get(key) : undefined;
+      if (top && missing.length < sizes.missing && !skip(top.artist, top.title)) {
+        const {artist, title, image} = top;
+        missing.push({key: wishKey(artist, title), artist, title, year: null, cover: image, album: null, ...shared});
+      }
+    }
+    return [...known, ...missing].sort((first, second) => second.score - first.score);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [seedsId, answer, tops, byArtist, sizes.known, sizes.missing, skip]);
+
+  return {
+    suggestions,
+    /** The records that are not on the timeline are still being looked up. */
+    searching: seeds.length > 0 && sizes.missing > 0 && tops?.id !== seedsId && failure?.id !== seedsId,
+    error: failure?.id === seedsId ? failure.error : null,
+  };
+}

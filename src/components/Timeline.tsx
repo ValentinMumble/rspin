@@ -36,6 +36,10 @@ interface TimelineProps {
   firstYear: number;
   lastYear: number;
   likes: LikesByAlbum | null;
+  /** The albums on the wishlist. */
+  wished: ReadonlySet<string>;
+  /** What each owned album is owned on. */
+  owned: ReadonlyMap<string, string>;
   selectedId: string | null;
   onSelect: (id: string) => void;
   onCenterYearChange: (year: number) => void;
@@ -99,11 +103,21 @@ interface YearBlocksProps {
   layout: Layout;
   lit: ReadonlySet<string> | null;
   likes: LikesByAlbum | null;
+  wished: ReadonlySet<string>;
+  owned: ReadonlyMap<string, string>;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
 
-const YearBlocks = memo(function YearBlocks({layout, lit, likes, selectedId, onSelect}: YearBlocksProps) {
+const YearBlocks = memo(function YearBlocks({
+  layout,
+  lit,
+  likes,
+  wished,
+  owned,
+  selectedId,
+  onSelect,
+}: YearBlocksProps) {
   return (
     <div className="years">
       {layout.blocks.map((block, index) => {
@@ -128,6 +142,8 @@ const YearBlocks = memo(function YearBlocks({layout, lit, likes, selectedId, onS
                     likes={likes?.get(album.id)}
                     selected={album.id === selectedId}
                     dimmed={lit !== null && !lit.has(album.id)}
+                    wished={wished.has(album.id)}
+                    owned={owned.get(album.id) ?? null}
                     onSelect={onSelect}
                   />
                 ))}
@@ -152,6 +168,8 @@ export function Timeline({
   firstYear,
   lastYear,
   likes,
+  wished,
+  owned,
   selectedId,
   onSelect,
   onCenterYearChange,
@@ -344,7 +362,15 @@ export function Timeline({
             {intro}
             {albums.length === 0 && <div className="empty">{empty}</div>}
           </div>
-          <YearBlocks layout={layout} lit={lit} likes={likes} selectedId={selectedId} onSelect={onSelect} />
+          <YearBlocks
+            layout={layout}
+            lit={lit}
+            likes={likes}
+            wished={wished}
+            owned={owned}
+            selectedId={selectedId}
+            onSelect={onSelect}
+          />
           <div className="outro" style={{width: layout.outroWidth}}>
             {outro}
           </div>

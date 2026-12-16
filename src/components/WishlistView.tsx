@@ -1,0 +1,383 @@
+import {useCallback, useMemo, useState} from 'react';
+import {searchAlbums, type SearchResult} from '../api';
+import {normalize, tidy, type LikesByAlbum} from '../likes';
+import type {Collection} from '../owned';
+import type {Format} from '../shops';
+import {useSuggestions, type Suggestion} from '../similar';
+import type {Album, Wish} from '../types';
+import {albumWish, wishKey, wishOf, type Wishlist} from '../wishlist';
+import {FormatSwitch} from './FormatSwitch';
+import {ShopLinks} from './ShopLinks';
+import {WishlistMap} from './WishlistMap';
+
+interface WishlistViewProps {
+  allAlbums: Album[];
+  likes: LikesByAlbum | null;
+  wishlist: Wishlist;
+  /** The owner's records, from Discogs. */
+  collection: Collection;
+  /** The site owner adds albums to the timeline; visitors suggest them. */
+  owner: boolean;
+  format: Format;
+  onFormat: (format: Format) => void;
+  selectedId: string | null;
+  onOpen: (id: string) => void;
+  onSuggest: (query: string) => void;
+  /** Connects Spotify, when the visitor has not. */
+  onConnect: (() => void) | null;
+}
+
+type Tab = 'records' | 'similar' | 'pick' | 'owned';
+
+const SIZES = {known: 18, missing: 12};
+
+export function WishlistView(props: WishlistViewProps) {
+  const {allAlbums, wishlist, collection, owner, format, onFormat} = props;
+  const {wishes} = wishlist;
+  const [tab, setTab] = useState<Tab>(() => (wishes.length ? 'records' : 'pick'));
+  const years = wishes.flatMap(wish => wish.year ?? []);
+  const byKey = useMemo(
+    () => new Map(allAlbums.map(album => [wishKey(album.artist, album.title), album] as const)),
+    [allAlbums],
+  );
+  const tabs: [Tab, string][] = [
+    ['records', 'Records'],
+    ['similar', 'Similar'],
+    ['pick', 'Pick'],
+    ...(owner || collection.records ? ([['owned', 'Owned']] as [Tab, string][]) : []),
+  ];
+
+  return (
+    <section className="wishlist" aria-labelledby="wishlist-title">
+      <header className="wishlist-head">
+        <h2 id="wishlist-title">Wishlist</h2>
+        <p>
+          {wishes.length === 0
+            ? 'No record yet'
+            : `${wishes.length} ${wishes.length === 1 ? 'record' : 'records'}${
+                years.length > 1 ? `, ${Math.min(...years)} to ${Math.max(...years)}` : ''
+              }`}
+          {wishlist.error && <span className="notice"> {wishlist.error}</span>}
+        </p>
+        <div className="view-switch wishlist-tabs" role="group" aria-label="Wishlist view">
+          {tabs.map(([key, label]) => (
+            <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {tab !== 'owned' && <FormatSwitch format={format} onFormat={onFormat} />}
+      </header>
+
+      {tab === 'pick' && <Picker {...props} />}
+      {tab === 'owned' && <OwnedWall {...props} byKey={byKey} />}
+      {(tab === 'records' || tab === 'similar') && wishes.length === 0 && (
+        <div className="wishlist-empty">
+          <p>Pick a few records you love: they land here, with links to find a used copy of each.</p>
+          <button type="button" className="go" onClick={() => setTab('pick')}>
+            Pick records
+          </button>
+        </div>
+      )}
+      {tab === 'records' && wishes.length > 0 && <Wall {...props} byKey={byKey} />}
+      {tab === 'similar' && wishes.length > 0 && <Similar {...props} byKey={byKey} />}
+    </section>
+  );
+}
+
+type WithIndex = WishlistViewProps & {byKey: ReadonlyMap<string, Album>};
+
+/** Every wish at a glance, each with its shops. */
+function Wall({wishlist, collection, owner, format, selectedId, byKey, onOpen, onSuggest}: WithIndex) {
+  return (
+    <ul className="wish-wall">
+      {wishlist.wishes.map(wish => {
+        const album = byKey.get(wish.key);
+        const {artist, title, year} = wish;
+        const owned = collection.ownedOn(artist, title);
+        return (
+          <li key={wish.key}>
+            <button
+              type="button"
+              className={`wish-cover${album && album.id === selectedId ? ' is-selected' : ''}`}
+              title={album ? `Open ${title}` : `${title} is not on the timeline: ${owner ? 'add' : 'suggest'} it`}
+              onClick={() => (album ? onOpen(album.id) : onSuggest(`${artist} ${title}`))}
+            >
+              <Cover src={wish.cover} title={title} />
+            </button>
+            <button
+              type="button"
+              className="wish-remove"
+              aria-label={`Take ${title} off your wishlist`}
+              title="Take off your wishlist"
+              onClick={() => wishlist.toggle(wish)}
+            >
+              ×
+            </button>
+            <span className="genre-album-title">{title}</span>
+            <span className="genre-album-meta">{[artist, year].filter(Boolean).join(' · ')}</span>
+            {owned && <span className="owned-note">✓ You own it on {owned}</span>}
+            <ShopLinks artist={artist} title={title} format={format} />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The wishlist as a map with similar records around it, and the same records in a row, the best match first. */
+function Similar({allAlbums, wishlist, collection, owner, format, byKey, onOpen, onSuggest}: WithIndex) {
+  const {wishes} = wishlist;
+  const [pickedKey, setPickedKey] = useState<string | null>(null);
+  const {ownedOn} = collection;
+  const owns = useCallback((artist: string, title: string) => ownedOn(artist, title) !== null, [ownedOn]);
+  const {suggestions, searching, error} = useSuggestions(wishes, allAlbums, SIZES, owns);
+  const picked: Wish | Suggestion | null =
+    wishes.find(wish => wish.key === pickedKey) ?? suggestions?.find(item => item.key === pickedKey) ?? null;
+  const album = picked ? byKey.get(picked.key) : undefined;
+  const titleOf = new Map(wishes.map(wish => [wish.key, wish.title]));
+  const like = picked && 'from' in picked ? picked.from.slice(0, 3).map(key => titleOf.get(key)) : [];
+
+  return (
+    <div className="wish-similar">
+      <div className="wish-stage">
+        <WishlistMap wishes={wishes} suggestions={suggestions ?? NONE} pickedKey={pickedKey} onPick={setPickedKey} />
+        {picked && (
+          <div className="wish-card">
+            <Cover src={picked.cover} title={picked.title} />
+            <div>
+              <b>{picked.title}</b>
+              <span className="result-meta">{[picked.artist, picked.year].filter(Boolean).join(' · ')}</span>
+              {like.length > 0 && <span className="result-meta">If you like {like.filter(Boolean).join(', ')}</span>}
+              <div className="wish-card-actions">
+                <WishButton wishlist={wishlist} wish={wishOf(picked)} />
+                {album ? (
+                  <button type="button" className="toggle" onClick={() => onOpen(album.id)}>
+                    Listen
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="toggle"
+                    onClick={() => onSuggest(`${picked.artist} ${picked.title}`)}
+                    title={owner ? 'Add it to the timeline' : 'Suggest it for the timeline'}
+                  >
+                    {owner ? 'Add to timeline' : 'Suggest'}
+                  </button>
+                )}
+              </div>
+              <ShopLinks artist={picked.artist} title={picked.title} format={format} />
+            </div>
+            <button type="button" className="round" aria-label="Close" onClick={() => setPickedKey(null)}>
+              ×
+            </button>
+          </div>
+        )}
+      </div>
+      <p className="wish-map-hint">
+        {error
+          ? `No similar records: ${error}`
+          : suggestions === null || searching
+            ? 'Finding similar records…'
+            : 'Squares are your wishes, circles go with them. A dashed circle is not on the timeline yet.'}
+      </p>
+      {suggestions && suggestions.length > 0 && (
+        <ul className="wish-strip" aria-label="Similar records, the best match first">
+          {suggestions.map(item => (
+            <li key={item.key}>
+              <button
+                type="button"
+                className="wish-strip-item"
+                aria-pressed={item.key === pickedKey}
+                onClick={() => setPickedKey(item.key)}
+              >
+                <Cover src={item.cover} title={item.title} />
+                <span className="genre-album-title">{item.title}</span>
+                <span className="genre-album-meta">{item.artist}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const NONE: Suggestion[] = [];
+
+/** The records already owned, from Discogs. */
+function OwnedWall({collection, selectedId, byKey, onOpen}: WithIndex) {
+  const {records, ownedOn, reading, error, refresh} = collection;
+  if (!records) {
+    return (
+      <div className="wishlist-empty">
+        <p>
+          {reading
+            ? 'Reading your collection…'
+            : (error ?? 'Discogs is not connected yet: the site needs your personal key, in DISCOGS_TOKEN.')}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="picker">
+      <div className="picker-find">
+        <p className="field-hint">
+          {records.length} records in your Discogs collection.{error && ` ${error}`}
+        </p>
+        <button type="button" className="toggle" onClick={refresh} disabled={reading}>
+          {reading ? 'Reading…' : 'Read it again'}
+        </button>
+      </div>
+      <ul className="pick-grid">
+        {records.map(({key, artist, title, year, cover}) => {
+          const album = byKey.get(key);
+          return (
+            <li key={key}>
+              <button
+                type="button"
+                className={`pick wish-cover${album && album.id === selectedId ? ' is-selected' : ''}`}
+                disabled={!album}
+                title={album ? `Open ${title}` : `${title} is not on the timeline`}
+                onClick={() => album && onOpen(album.id)}
+              >
+                <Cover src={album?.spotify?.coverSmall ?? cover} title={title} />
+                <span className="genre-album-title">{title}</span>
+                <span className="genre-album-meta">{[artist, year].filter(Boolean).join(' · ')}</span>
+                <span className="owned-note">✓ {ownedOn(artist, title)}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** Records to tick: the ones you like on Spotify first, or any by name, on the timeline or not. */
+function Picker({allAlbums, likes, wishlist, collection, onConnect}: WishlistViewProps) {
+  const [find, setFind] = useState('');
+  const [found, setFound] = useState<{query: string; results: SearchResult[]; error: string | null} | null>(null);
+  const [searching, setSearching] = useState(false);
+  const needle = normalize(find);
+
+  const records = useMemo(() => {
+    const songs = (album: Album) => likes?.get(album.id)?.songs.length ?? 0;
+    const artist = (album: Album) => likes?.get(album.id)?.artistLikes ?? 0;
+    const listed = needle
+      ? allAlbums.filter(album => normalize(`${album.artist} ${album.title}`).includes(needle))
+      : allAlbums;
+    return [...listed].sort((first, second) => songs(second) - songs(first) || artist(second) - artist(first));
+  }, [allAlbums, likes, needle]);
+
+  const known = new Set(records.map(album => wishKey(album.artist, album.title)));
+  const elsewhere = (found?.query === needle ? found.results : [])
+    .map(({artist, title, year, cover}) => wishOf({artist, title: tidy(title) || title, year, cover}))
+    .filter((wish, index, list) => !known.has(wish.key) && list.findIndex(item => item.key === wish.key) === index);
+
+  const search = async () => {
+    if (!needle || searching) return;
+    setSearching(true);
+    try {
+      setFound({query: needle, results: await searchAlbums(find.trim()), error: null});
+    } catch (problem) {
+      setFound({query: needle, results: [], error: problem instanceof Error ? problem.message : String(problem)});
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const tile = (wish: Wish, songs = 0) => {
+    const on = wishlist.has(wish.key);
+    const owned = collection.ownedOn(wish.artist, wish.title);
+    return (
+      <li key={wish.key}>
+        <button type="button" className="pick" aria-pressed={on} onClick={() => wishlist.toggle(wish)}>
+          <Cover src={wish.cover} title={wish.title} />
+          <span className="pick-mark" aria-hidden="true">
+            {on ? '★' : '☆'}
+          </span>
+          {songs > 0 && (
+            <span className="genre-album-heart" title={`${songs} of your liked songs`}>
+              ♥<b>{songs}</b>
+            </span>
+          )}
+          <span className="genre-album-title">{wish.title}</span>
+          <span className="genre-album-meta">{[wish.artist, wish.year].filter(Boolean).join(' · ')}</span>
+          {owned && <span className="owned-note">✓ You own it on {owned}</span>}
+        </button>
+      </li>
+    );
+  };
+
+  return (
+    <div className="picker">
+      <form
+        className="picker-find"
+        onSubmit={event => {
+          event.preventDefault();
+          void search();
+        }}
+      >
+        <input
+          className="search"
+          type="search"
+          placeholder="Find any record"
+          aria-label="Find any record"
+          value={find}
+          onChange={event => setFind(event.target.value)}
+        />
+        {needle && (
+          <button type="submit" className="toggle" disabled={searching}>
+            {searching ? 'Searching…' : 'Search all of Spotify'}
+          </button>
+        )}
+        <p className="field-hint">
+          {likes ? (
+            'Tap the records you want. The ones with the most songs you like come first.'
+          ) : onConnect ? (
+            <>
+              Tap the records you want.{' '}
+              <button type="button" className="link" onClick={onConnect}>
+                Connect Spotify
+              </button>{' '}
+              to see the ones you like first.
+            </>
+          ) : (
+            'Tap the records you want.'
+          )}
+        </p>
+      </form>
+      {elsewhere.length > 0 && <p className="explore-label">On the timeline</p>}
+      {records.length === 0 && <p className="field-hint">No record on the timeline matches.</p>}
+      <ul className="pick-grid">{records.map(album => tile(albumWish(album), likes?.get(album.id)?.songs.length))}</ul>
+      {found?.query === needle && found.error && <p className="field-hint">{found.error}</p>}
+      {elsewhere.length > 0 && (
+        <>
+          <p className="explore-label">Elsewhere on Spotify</p>
+          <ul className="pick-grid">{elsewhere.map(wish => tile(wish))}</ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Cover({src, title}: {src: string | null; title: string}) {
+  return src ? (
+    <img src={src} alt="" loading="lazy" decoding="async" />
+  ) : (
+    <span className="wish-blank" aria-hidden="true">
+      {title}
+    </span>
+  );
+}
+
+/** Puts a record on the wishlist, or takes it off. */
+export function WishButton({wishlist, wish}: {wishlist: Wishlist; wish: Wish}) {
+  const on = wishlist.has(wish.key);
+  return (
+    <button type="button" className="toggle wish-button" aria-pressed={on} onClick={() => wishlist.toggle(wish)}>
+      <span aria-hidden="true">{on ? '★' : '☆'}</span> {on ? 'On your wishlist' : 'Add to wishlist'}
+    </button>
+  );
+}

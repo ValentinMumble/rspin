@@ -10,11 +10,17 @@ your liked songs. The Galaxy view links similar records, and the Genres view ran
 (or the most liked ones) and explores one: its records, the genres around it, and its popular albums that are not on
 the timeline yet.
 
+The Wishlist view keeps the records you want to own: tick them from your liked songs or search any record, then
+- **Records:** see them all, each with a search on Discogs (sellers in France), Momox, Vinted and Leboncoin,
+  for vinyl or CD, and Discogs' lowest price worldwide.
+- **Similar:** see the records that go with them on a map, and add those too.
+- **Owned:** the owner's Discogs collection. Owned records are marked everywhere and never suggested.
+
 ![The timeline around 1979](docs/screenshots/timeline.webp)
 
-| An album | The galaxy | A genre |
-| --- | --- | --- |
-| ![NEU!'s first album, with its note, genres and Spotify player](docs/screenshots/album.webp) | ![Every record on rings by year, similar records close together](docs/screenshots/galaxy.webp) | ![The krautrock page of the Genres view](docs/screenshots/genres.webp) |
+| An album | The galaxy | A genre | The wishlist |
+| --- | --- | --- | --- |
+| ![NEU!'s first album, with its note, genres and Spotify player](docs/screenshots/album.webp) | ![Every record on rings by year, similar records close together](docs/screenshots/galaxy.webp) | ![The krautrock page of the Genres view](docs/screenshots/genres.webp) | ![Wished records with similar ones around them](docs/screenshots/wishlist.webp) |
 
 ## How it works
 
@@ -26,6 +32,9 @@ the timeline yet.
   [Last.fm](https://www.last.fm), which give the scene and the genres. Suggestions wait for review.
 - The site owner (the Spotify account in `ADMIN_SPOTIFY_USER_ID`) sees a Review button to approve or reject them,
   and can correct the scene or year. The owner's own suggestions go live at once.
+- Similar artists come from [Deezer](https://developers.deezer.com/api) (and from Last.fm for the first 440 albums,
+  fetched before it closed its free API on 1 December 2026), and so do the best-liked albums of artists not here yet.
+- The wishlist stays in your browser. The owner's is also in Redis, so every device has it.
 - "Connect Spotify" logs in from the browser (authorization code flow with PKCE, no server, no secret) and marks
   the albums by artists from your liked songs. The login and the liked songs stay in your browser.
 
@@ -33,12 +42,11 @@ the timeline yet.
 
 ```bash
 npm install
-npm start
+npm run dev
 ```
 
-`npm start` runs `vercel dev` on http://127.0.0.1:5190, with the API (Spotify does not accept `localhost` as a
-login address). It needs the Vercel project linked (`vercel link`) and its variables pulled
-(`vercel env pull .env.local`). `npm run dev` runs Vite alone, without the API, so no albums load.
+`npm run dev` serves the site and its API on http://127.0.0.1:5190 (Spotify does not accept `localhost` as a login
+address), with the variables of `.env.local` (`vercel env pull .env.local`). It reads and writes the live store.
 
 ## Environment variables
 
@@ -46,7 +54,8 @@ login address). It needs the Vercel project linked (`vercel link`) and its varia
 | --- | --- | --- |
 | `VITE_SPOTIFY_CLIENT_ID` | page | Spotify app client ID, for the login button |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | API, data scripts | Spotify app access for search and album details |
-| `LASTFM_API_KEY` | API, data scripts | Last.fm tags (scene and genres), similar artists, top albums |
+| `LASTFM_API_KEY` | API, data scripts | Last.fm tags (scene and genres). A key needs Last.fm Pro since December 2026 |
+| `DISCOGS_TOKEN` | API | The owner's personal key (Discogs, Settings, Developers), for the records they own and used prices. Optional |
 | `ADMIN_SPOTIFY_USER_ID` | API | Spotify user id of the site owner, who reviews suggestions |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | API, seed script | Added by Vercel when the Upstash Redis store is connected |
 

@@ -15,6 +15,37 @@ export type SceneKey =
   | 'britpop'
   | 'indie';
 
+/** A record on the wishlist, whether the timeline has it or not. */
+export interface Wish {
+  /** Artist and title, normalized: one wish per record (see wishKey in src/wishlist.ts). */
+  key: string;
+  artist: string;
+  title: string;
+  year: number | null;
+  cover: string | null;
+  addedAt: string;
+}
+
+export type Medium = 'vinyl' | 'cd' | 'other';
+
+/** A record of the owner's Discogs collection. */
+export interface Owned {
+  key: string;
+  artist: string;
+  title: string;
+  year: number | null;
+  cover: string | null;
+  mediums: Medium[];
+}
+
+/** The cheapest used copy of a record on Discogs, before shipping. */
+export interface Offer {
+  euros: number;
+  /** Copies for sale, among its most common pressings. */
+  copies: number;
+  url: string;
+}
+
 export interface Album {
   id: string;
   year: number;

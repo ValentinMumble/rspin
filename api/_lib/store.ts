@@ -8,8 +8,14 @@ export const ALBUMS = 'retrospin:albums';
 export const SPOTIFY_IDS = 'retrospin:spotify-ids';
 /** Suggestions waiting for review, by Spotify album id. */
 export const PENDING = 'retrospin:pending';
-/** Last.fm's similar artists of each artist on the timeline, as [name, match] pairs, for the galaxy links. */
+/** Similar artists of each artist on the timeline (Last.fm's, then Deezer's), as [name, match] pairs. */
 export const SIMILAR = 'retrospin:similar';
+/** The owner's wishlist, by record (see wishKey in src/wishlist.ts). */
+export const WISHLIST = 'retrospin:wishlist';
+/** The owner's Discogs collection, as last read. */
+export const OWNED = 'retrospin:discogs-owned';
+/** A record's cheapest used copy on Discogs, kept for a day. */
+export const offerKey = (record: string) => `retrospin:offer:${record}`;
 
 export interface Suggestion extends Album {
   suggestedAt: string;
