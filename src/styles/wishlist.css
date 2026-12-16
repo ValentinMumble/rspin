@@ -25,26 +25,17 @@
   font-weight: 700;
 }
 
-/* Owned on vinyl: a black record with its label. */
+/* Owned on vinyl: a black record with its label. These discs are pictures: Safari takes long to draw 160 gradients. */
 .marks .is-vinyl {
-  background: radial-gradient(
-    circle,
-    #0b0b0b 0 1.2px,
-    #ff5a3c 1.6px 4.4px,
-    #111 4.8px 6.2px,
-    #4a4a4a 6.6px 7px,
-    #111 7.4px 8.4px,
-    #4a4a4a 8.8px 9.2px,
-    #111 9.6px
-  );
+  background: #111
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cg fill='none' stroke='%234a4a4a' stroke-width='.8'%3E%3Ccircle cx='11' cy='11' r='9'/%3E%3Ccircle cx='11' cy='11' r='6.8'/%3E%3C/g%3E%3Ccircle cx='11' cy='11' r='4.6' fill='%23ff5a3c'/%3E%3Ccircle cx='11' cy='11' r='1.4' fill='%230b0b0b'/%3E%3C/svg%3E")
+    center / 100%;
   box-shadow: 0 0 0 1.5px var(--ink);
 }
 
 /* Owned on CD: a silver disc, its rainbow and its hole. */
 .marks .is-cd {
-  background:
-    radial-gradient(circle, #14161c 0 2.2px, #f4f6f9 2.6px 4.6px, transparent 5px),
-    conic-gradient(from 20deg, #e9edf2, #9fd4ff, #cdb4ff, #f2f4f7, #ffd9a3, #a9efcb, #e9edf2);
+  background: #e9edf2 url('./cd.webp') center / 100%;
   box-shadow: 0 0 0 1.5px var(--ink);
 }
 
@@ -74,10 +65,6 @@
   margin: 6px 0 -4px;
 }
 
-.pick:disabled {
-  cursor: default;
-}
-
 .shops {
   display: flex;
   flex-wrap: wrap;
@@ -95,6 +82,7 @@
 
 .shops-price {
   flex-basis: 100%;
+  min-height: 1lh;
   color: var(--muted);
   font-size: 12px;
 }
@@ -201,6 +189,80 @@
   cursor: pointer;
 }
 
+/* A small square, the slider, a larger square. */
+.cover-size {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+}
+
+.cover-size::before,
+.cover-size::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid;
+  border-radius: 2px;
+}
+
+.cover-size::after {
+  width: 14px;
+  height: 14px;
+}
+
+.cover-size input {
+  appearance: none;
+  width: 96px;
+  height: 28px;
+  margin: 0;
+  background: linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat;
+  cursor: pointer;
+}
+
+.cover-size input::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.cover-size input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.cover-larger {
+  display: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg-raised);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.cover-larger[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.cover-larger svg {
+  width: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
 .wishlist-empty {
   display: grid;
   place-content: center;
@@ -221,9 +283,13 @@
   line-height: 1.55;
 }
 
+/* One scale for the three walls: a size on the slider is the same size everywhere. */
 .wish-wall,
 .pick-grid {
+  --wish-gap: 32px;
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(116px + 244px * var(--larger)), 1fr));
+  column-gap: var(--wish-gap);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -231,10 +297,8 @@
 
 .wish-wall {
   flex: 1;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  --wish-gap: 32px;
   align-content: start;
-  gap: 48px var(--wish-gap);
+  row-gap: 48px;
   min-height: 0;
   padding: 8px 20px max(28px, env(safe-area-inset-bottom));
   /* A section that goes on to the next row draws its line to the edge of the screen. */
@@ -251,6 +315,11 @@
 
 .wish-wall .shops {
   margin-top: 2px;
+}
+
+/* Not on the timeline: a quieter title. */
+.genre-album-title.is-elsewhere {
+  color: var(--muted);
 }
 
 /* A section's heading, on a line that runs over all its records. */
@@ -399,15 +468,13 @@
 }
 
 .pick-grid {
-  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
-  gap: 16px 12px;
+  row-gap: 22px;
   margin-bottom: 18px;
 }
 
 /* The collection: sorted in sections, as the wishlist. */
 .owned-grid {
-  --wish-gap: 18px;
-  gap: 36px var(--wish-gap);
+  row-gap: 36px;
 }
 
 .owned-grid li {
@@ -611,6 +678,8 @@
   flex: none;
   display: flex;
   gap: 12px;
+  /* Its height with covers in it, for when they are on their way. */
+  min-height: calc(140px + max(14px, env(safe-area-inset-bottom)));
   margin: 0;
   padding: 10px 20px max(14px, env(safe-area-inset-bottom));
   overflow-x: auto;
@@ -655,19 +724,39 @@
     order: 1;
   }
 
+  .cover-size {
+    display: none;
+  }
+
+  .cover-larger {
+    display: grid;
+    order: 2;
+  }
+
   .wishlist-order {
-    padding: 5px 26px 5px 12px;
+    /* What the tabs and the button leave of the line. */
+    flex: 1 1 80px;
+    min-width: 0;
+    max-width: 116px;
+    padding: 5px 20px 5px 10px;
+    background-position-x: right 8px;
     font-size: 13px;
+    text-overflow: ellipsis;
   }
 
   .wishlist-head .view-switch button {
-    padding: 5px 8px;
+    padding: 5px 6.5px;
     font-size: 13px;
   }
 
+  /* Two records across, or one when they are larger. */
+  .wish-wall,
+  .pick-grid {
+    --wish-gap: 18px;
+    grid-template-columns: repeat(auto-fill, minmax(calc(120px + (50vw - 120px) * var(--larger)), 1fr));
+  }
+
   .wish-wall {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    --wish-gap: 20px;
     row-gap: 40px;
     padding-inline: 16px;
   }
@@ -680,10 +769,6 @@
 
   .picker-find .search {
     flex: 1 1 100%;
-  }
-
-  .pick-grid {
-    grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
   }
 
   .wish-card {

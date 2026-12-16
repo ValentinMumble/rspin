@@ -24,6 +24,7 @@ export interface Wish {
   year: number | null;
   cover: string | null;
   addedAt: string;
+  added?: AddedOn;
   /** What it is wished on. Either vinyl or CD when it is not there. */
   mediums?: Medium[];
   /** Its pressings on the owner's Discogs wantlist, by Discogs' ids. */
@@ -31,6 +32,9 @@ export interface Wish {
 }
 
 export type Medium = 'vinyl' | 'cd' | 'other';
+
+/** When a record was added on each format: the CD may come years after the vinyl. */
+export type AddedOn = Partial<Record<Medium, string>>;
 
 /** A record of the owner's Discogs collection. */
 export interface Owned {
@@ -40,8 +44,9 @@ export interface Owned {
   year: number | null;
   cover: string | null;
   mediums: Medium[];
-  /** When it joined the collection. */
+  /** When its first copy joined the collection. */
   addedAt: string | null;
+  added?: AddedOn;
 }
 
 /** The cheapest used copy of a record on Discogs, before shipping. */

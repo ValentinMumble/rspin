@@ -1,5 +1,5 @@
 /** The owner's collection and wantlist, and used prices, on Discogs, with their personal key (DISCOGS_TOKEN). */
-import type {Medium, Offer, Owned, Wish} from '../../src/types';
+import type {AddedOn, Medium, Offer, Owned, Wish} from '../../src/types';
 import {env, HttpError} from './http.js';
 import {normalize, tidy} from './names.js';
 
@@ -80,6 +80,12 @@ const firstDay = (days: (string | null | undefined)[]) =>
     .sort()
     .at(0) ?? null;
 
+/** The day of the first copy on each format. */
+const addedOn = (known: AddedOn | undefined, mediums: Medium[], added: string | undefined): AddedOn => ({
+  ...known,
+  ...Object.fromEntries(mediums.map(medium => [medium, firstDay([known?.[medium], added]) ?? undefined])),
+});
+
 /** Discogs lists these as formats, next to what is in the box. */
 const PACKAGING = /^(box set|all media)$/i;
 
@@ -106,6 +112,7 @@ export function ownedFrom(pages: CollectionPage[]): Owned[] {
       cover: known?.cover ?? record.cover_image ?? null,
       mediums: [...new Set([...(known?.mediums ?? []), ...mediumsOf(record)])],
       addedAt: firstDay([known?.addedAt, added]),
+      added: addedOn(known?.added, mediumsOf(record), added),
     });
   }
   return [...owned.values()].map(record => ({...record, year: Number.isFinite(record.year) ? record.year : null}));
@@ -135,6 +142,7 @@ function wishesFrom(wants: Want[]): Wish[] {
       year: Math.min(known?.year ?? Infinity, record.year || Infinity),
       cover: known?.cover ?? record.cover_image ?? null,
       addedAt: firstDay([known?.addedAt, added]) ?? new Date().toISOString(),
+      added: addedOn(known?.added, [medium], added),
       pressings: [...(known?.pressings ?? []), {id, medium}],
     });
   }

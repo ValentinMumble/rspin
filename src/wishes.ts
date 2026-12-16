@@ -1,5 +1,6 @@
 import {normalize} from './likes';
-import type {Album, Medium, Wish} from './types';
+import type {Format} from './shops';
+import type {AddedOn, Album, Medium, Wish} from './types';
 
 /*
  * What a wishlist is made of, apart from where it is kept (wishlist.ts): finding a record on it, adding one, taking one
@@ -58,14 +59,18 @@ export const ORDERS: Record<Order, Sorting> = {
   },
 };
 
+const alphabet = new Intl.Collator(undefined, {numeric: true});
+
 /** As on a record shelf: "The Velvet Underground" goes under V. */
 const byName = (first: string, second: string) =>
-  (normalize(first) || first).localeCompare(normalize(second) || second, undefined, {numeric: true});
+  alphabet.compare(normalize(first) || first, normalize(second) || second);
 
 export function initial(name: string) {
   const letter = (normalize(name) || name).charAt(0).toUpperCase();
   return /\d/.test(letter) ? '0-9' : letter;
 }
+
+const month = new Intl.DateTimeFormat('en-GB', {month: 'long', year: 'numeric'});
 
 /** "Today", "Yesterday", "Last 7 days", then the month. */
 function dayName(date: Date) {
@@ -75,7 +80,7 @@ function dayName(date: Date) {
   const daysAgo = Math.ceil((midnight.getTime() - date.getTime()) / (24 * 60 * 60 * 1000));
   if (daysAgo === 1) return 'Yesterday';
   if (daysAgo < 7) return 'Last 7 days';
-  return date.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'});
+  return month.format(date);
 }
 
 /** "The Stooges" made what "Iggy and the Stooges" did: Discogs may credit a record a little differently. */
@@ -104,11 +109,28 @@ export function wishedOn({pressings = [], mediums = []}: Wish): Medium[] {
   return on.size ? [...on] : ['vinyl', 'cd'];
 }
 
+const daysOf = (wish: Wish): AddedOn =>
+  Object.fromEntries(wishedOn(wish).map(medium => [medium, wish.added?.[medium] ?? wish.addedAt]));
+
+/** A record with the day it was added on this format, or the last day it was added on any. */
+export function addedOn<T extends {addedAt: string | null; added?: AddedOn}>(record: T, format: Format): T {
+  const days = format === 'any' ? Object.values(record.added ?? {}) : [record.added?.[format]];
+  return {
+    ...record,
+    addedAt:
+      days
+        .filter(day => day !== undefined)
+        .sort()
+        .at(-1) ?? record.addedAt,
+  };
+}
+
 /** A record already wished for, wished on something more. */
 export const joined = (known: Wish | undefined, added: Wish): Wish =>
   known
     ? {
         ...known,
+        added: {...daysOf(added), ...daysOf(known)},
         mediums: [...new Set([...(known.mediums ?? []), ...(added.mediums ?? [])])],
         pressings: [...(known.pressings ?? []), ...(added.pressings ?? [])],
       }
@@ -117,7 +139,9 @@ export const joined = (known: Wish | undefined, added: Wish): Wish =>
 /** A record no longer wished on this, or at all with no medium. Null when nothing is left. */
 export function without(wish: Wish, medium: Medium | null): Wish | null {
   const mediums = wishedOn(wish).filter(one => medium !== null && one !== medium);
-  return mediums.length ? {...wish, mediums, pressings: wish.pressings?.filter(one => one.medium !== medium)} : null;
+  if (mediums.length === 0) return null;
+  const left = {...wish, mediums, pressings: wish.pressings?.filter(one => one.medium !== medium)};
+  return {...left, added: daysOf(left)};
 }
 
 /** A change made on Discogs. */
@@ -133,7 +157,8 @@ export function changed(wishes: Wish[], {on, wish}: Sent): Wish[] {
   const ids = new Set(wish.pressings?.map(({id}) => id));
   const left = wishes
     .map(item => ({...item, pressings: item.pressings?.filter(({id}) => !ids.has(id))}))
-    .filter(item => item.pressings?.length !== 0);
+    .filter(item => item.pressings?.length !== 0)
+    .map(item => ({...item, added: daysOf(item)}));
   if (!on) return left;
   const known = finderOf(left)(wish.key);
   return [...left.filter(item => item !== known), joined(known, wish)];

@@ -81,9 +81,10 @@ export function WishlistSimilar({
             ? 'Finding similar records…'
             : 'Squares are your wishes, circles go with them. A dashed circle is not on the timeline yet.'}
       </p>
-      {suggestions && suggestions.length > 0 && (
+      {/* There while the records are looked for, so the map keeps its size. */}
+      {(searching || (suggestions && suggestions.length > 0)) && (
         <ul className="wish-strip" aria-label="Similar records, the best match first">
-          {suggestions.map(item => (
+          {suggestions?.map(item => (
             <li key={item.key}>
               <button
                 type="button"

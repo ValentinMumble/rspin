@@ -1,4 +1,6 @@
+import {sharpCover} from '../sizes';
 import type {Wish} from '../types';
+import {useInSteps} from '../useInSteps';
 import {ORDERS, wishedOn, type Order} from '../wishes';
 import type {Format} from '../shops';
 import {ArtistLink} from './ArtistPanel';
@@ -7,7 +9,7 @@ import {MarkedCover} from './Marks';
 import {SectionTop} from './SectionTop';
 import {ShopLinks} from './ShopLinks';
 import {WishButtons} from './WishButtons';
-import type {WithIndex} from './WishlistView';
+import type {WithIndex, WithSize} from './WishlistView';
 
 /** Every wish at a glance, each with its shops. */
 export function WishlistWall({
@@ -17,16 +19,18 @@ export function WishlistWall({
   collection,
   owner,
   format,
+  large,
   selectedId,
   byKey,
   onOpen,
   onArtist,
   onSuggest,
-}: WithIndex & {wishes: Wish[]; order: Order}) {
+}: WithIndex & WithSize & {wishes: Wish[]; order: Order}) {
   const sections = wishes.map(ORDERS[order].section);
+  const drawn = useInSteps(wishes);
   return (
     <ul className="wish-wall">
-      {wishes.map((wish, index) => {
+      {drawn.map((wish, index) => {
         const album = byKey.get(wish.key);
         const {artist, title, year} = wish;
         const owned = collection.ownedOn(artist, title);
@@ -42,7 +46,7 @@ export function WishlistWall({
               onClick={() => (album ? onOpen(album.id) : onSuggest(`${artist} ${title}`))}
             >
               <MarkedCover owned={collection.mediumsOf(artist, title)}>
-                <Cover src={wish.cover} title={title} />
+                <Cover src={large ? sharpCover(wish.cover, album) : wish.cover} title={title} />
               </MarkedCover>
             </button>
             <button
@@ -54,7 +58,7 @@ export function WishlistWall({
             >
               ×
             </button>
-            <span className="genre-album-title">{title}</span>
+            <span className={`genre-album-title${album ? '' : ' is-elsewhere'}`}>{title}</span>
             <span className="genre-album-meta">
               <ArtistLink artist={artist} title={title} onArtist={onArtist} />
               {year && ` · ${year}`}

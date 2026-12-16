@@ -3,7 +3,35 @@ import {fetchOffer} from './api';
 import type {Format} from './shops';
 import type {Offer} from './types';
 
-const known = new Map<string, Offer | null>();
+const KEY = 'retrospin.offers';
+/** How long a price is shown before it is asked for again. */
+const FRESH = 12 * 60 * 60 * 1000;
+
+type Kept = Record<string, {offer: Offer | null; at: number}>;
+
+/** The prices of the last visits. */
+function load(): Kept {
+  try {
+    const kept = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Kept;
+    return Object.fromEntries(Object.entries(kept).filter(([, {at}]) => Date.now() - at < FRESH));
+  } catch {
+    return {};
+  }
+}
+
+const kept = load();
+const known = new Map(Object.entries(kept).map(([key, {offer}]) => [key, offer]));
+
+function keep(key: string, offer: Offer | null) {
+  known.set(key, offer);
+  kept[key] = {offer, at: Date.now()};
+  try {
+    localStorage.setItem(KEY, JSON.stringify(kept));
+  } catch {
+    // Storage blocked: the prices last for the visit.
+  }
+}
+
 /** Discogs takes 60 requests a minute and a price needs 4: two records at a time, and a pause when it is busy. */
 const AT_ONCE = 2;
 const PAUSE = 20_000;
@@ -44,7 +72,7 @@ export function useOffer(artist: string, title: string, format: Format) {
     let tries = 0;
     const ask = async () => {
       try {
-        if (!known.has(key)) known.set(key, await fetchOffer(artist, title, format));
+        if (!known.has(key)) keep(key, await fetchOffer(artist, title, format));
         if (wanted) setAnswered(key);
       } catch {
         tries += 1;

@@ -17,6 +17,8 @@ The Wishlist view keeps the records you want to own: tick them from your liked s
 - **Owned:** the owner's Discogs collection, sorted the same way and filtered by vinyl or CD. Owned records carry a small
   vinyl or CD on their cover everywhere and are never suggested.
 
+A slider (a button on phones) makes the covers larger.
+
 ![The timeline around 1979](docs/screenshots/timeline.webp)
 
 | An album | The galaxy | A genre | The wishlist |
@@ -39,6 +41,7 @@ The Wishlist view keeps the records you want to own: tick them from your liked s
 - The wishlist stays in your browser, each record on vinyl, on CD or on both. The owner's is their Discogs wantlist: a
   star adds the record's most common pressing in that format.
 - A service worker keeps the app, its fonts and the last albums on your device: it opens at once, even offline.
+  Discogs prices stay half a day.
 - "Connect Spotify" logs in from the browser (authorization code flow with PKCE, no server, no secret) and marks
   the albums by artists from your liked songs. The login and the liked songs stay in your browser.
 

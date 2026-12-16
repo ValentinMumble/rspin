@@ -32,14 +32,17 @@ export function ShopLinks({artist, title, format}: ShopLinksProps) {
           </a>
         );
       })}
-      {offer && (
-        <span
-          className="shops-price"
-          title={`Discogs: ${offer.copies} copies from ${exact.format(offer.euros)} worldwide, before shipping`}
-        >
-          from {(offer.euros < 1 ? exact : round).format(offer.euros)} worldwide
-        </span>
-      )}
+      {/* There from the start, or every row would move as its prices come in. */}
+      <span
+        className="shops-price"
+        title={
+          offer
+            ? `Discogs: ${offer.copies} copies from ${exact.format(offer.euros)} worldwide, before shipping`
+            : undefined
+        }
+      >
+        {offer && `from ${(offer.euros < 1 ? exact : round).format(offer.euros)} worldwide`}
+      </span>
     </div>
   );
 }

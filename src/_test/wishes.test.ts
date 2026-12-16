@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {Wish} from '../types';
-import {changed, finderOf, joined, ORDERS, wishedOn, wishKey, wishOf, without} from '../wishes';
+import {addedOn, changed, finderOf, joined, ORDERS, wishedOn, wishKey, wishOf, without} from '../wishes';
 
 const wish = (artist: string, title: string, rest: Partial<Wish> = {}): Wish => ({
   ...wishOf({artist, title, year: 1970, cover: null}),
@@ -48,6 +48,25 @@ describe('vinyl and CD', () => {
     expect(changed([both], added)[0].pressings?.map(({id}) => id)).toEqual([1, 2]);
     expect(changed([both], {...added, on: false})[0].pressings).toEqual([{id: 1, medium: 'vinyl'}]);
     expect(changed([both], {at: 0, on: false, wish: both})).toEqual([]);
+  });
+});
+
+describe('the day it was added', () => {
+  const vinyl = wish('CAN', 'Tago Mago', {mediums: ['vinyl'], addedAt: '2025-07-02'});
+  const both = joined(vinyl, wish('CAN', 'Tago Mago', {mediums: ['cd'], addedAt: '2026-12-16'}));
+
+  it('is the one of the format that shows, or the last one', () => {
+    expect(addedOn(both, 'vinyl').addedAt).toBe('2025-07-02');
+    expect(addedOn(both, 'cd').addedAt).toBe('2026-12-16');
+    expect(addedOn(both, 'any').addedAt).toBe('2026-12-16');
+  });
+
+  it('goes with the format that is taken off', () => {
+    expect(addedOn(without(both, 'cd')!, 'any').addedAt).toBe('2025-07-02');
+  });
+
+  it("is the record's only day when it was kept before each format had its own", () => {
+    expect(addedOn(wish('CAN', 'Tago Mago', {addedAt: '2025-07-02'}), 'cd').addedAt).toBe('2025-07-02');
   });
 });
 

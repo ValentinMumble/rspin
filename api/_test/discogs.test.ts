@@ -21,6 +21,7 @@ describe('reading the wantlist', () => {
         key: 'can|tago mago',
         year: 1971,
         addedAt: '2026-11-20T10:00:00.000Z',
+        added: {cd: '2026-12-01T10:00:00.000Z', vinyl: '2026-11-20T10:00:00.000Z'},
         pressings: [
           {id: 1, medium: 'cd'},
           {id: 2, medium: 'vinyl'},

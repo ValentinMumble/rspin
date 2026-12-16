@@ -3,14 +3,24 @@ import {searchAlbums, type SearchResult} from '../api';
 import {messageOf} from '../errors';
 import {normalize, tidy} from '../likes';
 import {mediumNames} from '../owned';
+import {sharpCover} from '../sizes';
 import type {Album, Wish} from '../types';
+import {useInSteps} from '../useInSteps';
 import {albumWish, wishKey, wishOf} from '../wishes';
 import {Cover} from './Cover';
 import {MarkedCover} from './Marks';
-import type {WishlistViewProps} from './WishlistView';
+import type {WishlistViewProps, WithSize} from './WishlistView';
 
 /** Records to tick: the ones you like on Spotify first, or any by name, on the timeline or not. */
-export function WishlistPicker({allAlbums, likes, wishlist, collection, format, onConnect}: WishlistViewProps) {
+export function WishlistPicker({
+  allAlbums,
+  likes,
+  wishlist,
+  collection,
+  format,
+  large,
+  onConnect,
+}: WishlistViewProps & WithSize) {
   const medium = format === 'any' ? undefined : format;
   const want = `Tap the records you want${medium ? ` on ${mediumNames([medium])}` : ''}.`;
   const [find, setFind] = useState('');
@@ -26,6 +36,8 @@ export function WishlistPicker({allAlbums, likes, wishlist, collection, format, 
       : allAlbums;
     return [...listed].sort((first, second) => songs(second) - songs(first) || artist(second) - artist(first));
   }, [allAlbums, likes, needle]);
+
+  const drawn = useInSteps(records);
 
   const known = new Set(records.map(album => wishKey(album.artist, album.title)));
   const elsewhere = (found?.query === needle ? found.results : [])
@@ -44,7 +56,8 @@ export function WishlistPicker({allAlbums, likes, wishlist, collection, format, 
     }
   };
 
-  const tile = (wish: Wish, songs = 0) => {
+  const tile = (wish: Wish, album?: Album) => {
+    const songs = (album && likes?.get(album.id)?.songs.length) ?? 0;
     const on = medium ? wishlist.mediumsOf(wish.key).includes(medium) : wishlist.has(wish.key);
     const owned = collection.ownedOn(wish.artist, wish.title);
     return (
@@ -57,7 +70,7 @@ export function WishlistPicker({allAlbums, likes, wishlist, collection, format, 
           onClick={() => wishlist.toggle(wish, medium)}
         >
           <MarkedCover owned={collection.mediumsOf(wish.artist, wish.title)}>
-            <Cover src={wish.cover} title={wish.title} />
+            <Cover src={large ? sharpCover(wish.cover, album) : wish.cover} title={wish.title} />
           </MarkedCover>
           <span className="pick-mark" aria-hidden="true">
             {on ? '★' : '☆'}
@@ -114,7 +127,7 @@ export function WishlistPicker({allAlbums, likes, wishlist, collection, format, 
       </form>
       {elsewhere.length > 0 && <p className="explore-label">On the timeline</p>}
       {records.length === 0 && <p className="field-hint">No record on the timeline matches.</p>}
-      <ul className="pick-grid">{records.map(album => tile(albumWish(album), likes?.get(album.id)?.songs.length))}</ul>
+      <ul className="pick-grid">{drawn.map(album => tile(albumWish(album), album))}</ul>
       {found?.query === needle && found.error && <p className="field-hint">{found.error}</p>}
       {elsewhere.length > 0 && (
         <>

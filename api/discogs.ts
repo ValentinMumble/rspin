@@ -32,8 +32,8 @@ async function owned(request: Request, refresh: boolean) {
   if (!process.env.DISCOGS_TOKEN) return json({records: null, readAt: null});
   const store = redis();
   const kept = await store.get<{records: Owned[]; readAt: string}>(OWNED);
-  // A collection kept before its days were read is read again.
-  const complete = kept?.records.every(record => 'addedAt' in record);
+  // A collection kept before each format had its day is read again.
+  const complete = kept?.records.every(record => 'added' in record);
   if (kept && complete && !refresh && Date.now() - Date.parse(kept.readAt) < DAY) return json(kept);
   const fresh = {records: await collection(), readAt: new Date().toISOString()};
   await store.set(OWNED, fresh);

@@ -36,8 +36,17 @@ interface Line extends SimulationLinkDatum<Dot> {
 }
 
 const WISH_SIZE = 88;
+/** Steps to find a place for every record: more of them take longer and do not part the records better. */
+const STEPS = 150;
 /** Room around a cover, for the titles. */
 const LABEL = 24;
+
+/** Before the map knows its size. */
+const EMPTY: {dots: Dot[]; lines: Line[]; bounds: Record<'left' | 'right' | 'top' | 'bottom', number>} = {
+  dots: [],
+  lines: [],
+  bounds: {left: 0, right: 0, top: 0, bottom: 0},
+};
 
 const shorten = (text: string) => (text.length > 20 ? `${text.slice(0, 19).trimEnd()}…` : text);
 
@@ -45,9 +54,10 @@ const shorten = (text: string) => (text.length > 20 ? `${text.slice(0, 19).trimE
 export function WishlistMap({wishes, suggestions, pickedKey, onPick}: WishlistMapProps) {
   const {containerRef, svgRef, sceneRef, size, moveTo} = useZoom();
   // The screen's shape, rounded so a small resize does not move every record.
-  const shape = size.height ? Math.min(3, Math.max(0.5, Math.round((size.width / size.height) * 2) / 2)) : 2;
+  const shape = size.height ? Math.min(3, Math.max(0.5, Math.round((size.width / size.height) * 2) / 2)) : null;
 
   const layout = useMemo(() => {
+    if (shape === null) return EMPTY;
     const start = (key: string, radius: number) => {
       const angle = seeded(key) * Math.PI * 2;
       return {x: Math.cos(angle) * radius, y: Math.sin(angle) * radius};
@@ -80,6 +90,7 @@ export function WishlistMap({wishes, suggestions, pickedKey, onPick}: WishlistMa
       });
     }
     const simulation = forceSimulation(dots)
+      .alphaDecay(1 - 0.001 ** (1 / STEPS))
       .force(
         'link',
         forceLink<Dot, Line>(lines)
@@ -96,7 +107,7 @@ export function WishlistMap({wishes, suggestions, pickedKey, onPick}: WishlistMa
       .force('y', forceY<Dot>(0).strength(0.07 * shape))
       .force('collide', forceCollide<Dot>(dot => dot.size / 2 + LABEL).iterations(2))
       .stop();
-    simulation.tick(300);
+    simulation.tick(STEPS);
     const edge = (side: (dot: Dot) => number, pick: (...values: number[]) => number) => pick(...dots.map(side));
     const bounds = {
       left: edge(dot => (dot.x ?? 0) - dot.size / 2, Math.min),

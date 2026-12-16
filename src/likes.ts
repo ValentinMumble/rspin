@@ -23,9 +23,14 @@ export function tidy(name: string) {
     .trim();
 }
 
+/** The names already done: the same artists and titles come back thousands of times. */
+const normalized = new Map<string, string>();
+
 /** Comparable form of a name: tidied, no accents, no punctuation, no leading "the". */
 export function normalize(text: string) {
-  return tidy(text)
+  const known = normalized.get(text);
+  if (known !== undefined) return known;
+  const name = tidy(text)
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
@@ -33,6 +38,8 @@ export function normalize(text: string) {
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
     .replace(/^the /, '');
+  normalized.set(text, name);
+  return name;
 }
 
 /**
