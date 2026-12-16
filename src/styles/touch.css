@@ -1,0 +1,44 @@
+/* Touch screens: bigger targets, swipe hint instead of keys */
+
+@media (pointer: coarse) {
+  .chip {
+    padding: 6px 12px;
+  }
+
+  .hint-keys {
+    display: none;
+  }
+
+  .hint-touch {
+    display: inline;
+  }
+}
+
+@media (max-width: 760px) {
+  .minimap {
+    height: 48px;
+    margin-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  .minimap-bars {
+    height: 32px;
+  }
+
+  .minimap-window {
+    height: 38px;
+  }
+
+  .minimap-labels span {
+    top: 36px;
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

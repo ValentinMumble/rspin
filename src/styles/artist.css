@@ -1,0 +1,35 @@
+/* An artist's albums, in the panel */
+
+.artist .kicker {
+  margin: 0;
+}
+
+.artist-albums {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 18px 14px;
+  margin: 18px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.artist-albums li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wish-cover.is-missing img,
+.wish-cover.is-missing .wish-blank {
+  opacity: 0.45;
+  transition:
+    opacity 0.25s,
+    transform 0.25s var(--ease);
+}
+
+.wish-cover.is-missing:hover img,
+.wish-cover.is-missing:hover .wish-blank {
+  opacity: 1;
+}

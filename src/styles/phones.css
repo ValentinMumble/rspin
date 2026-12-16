@@ -1,0 +1,159 @@
+/* Tablets and narrow windows: the search goes under the name, the decades under it. */
+
+@media (max-width: 1100px) {
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .actions {
+    order: 1;
+    margin-left: auto;
+  }
+
+  .finder {
+    order: 2;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .decades {
+    order: 3;
+    width: 100%;
+    margin: 0;
+  }
+}
+
+/* Phones */
+
+@media (max-width: 760px) {
+  .topbar {
+    gap: 10px;
+    padding: 10px 16px 8px;
+  }
+
+  .brand {
+    font-size: 19px;
+  }
+
+  .actions {
+    gap: 6px;
+  }
+
+  .actions .toggle,
+  .connect,
+  .account {
+    padding: 7px 11px;
+  }
+
+  .wide-label {
+    display: none;
+  }
+
+  /* The search and the views share a line, or have one each on the narrowest phones. */
+  .finder {
+    flex: 1 1 calc(100% - 170px);
+    min-width: 176px;
+  }
+
+  /* Its room stays, for the views to stay where they are. */
+  .finder[hidden] {
+    display: flex;
+    visibility: hidden;
+  }
+
+  .topbar > .view-switch {
+    order: 3;
+    margin-left: auto;
+  }
+
+  .decades {
+    order: 4;
+  }
+
+  .finder .search {
+    text-overflow: ellipsis;
+  }
+
+  /* Typing takes the room of the views. */
+  .topbar:has(.search:focus) > .view-switch {
+    display: none;
+  }
+
+  .finder .filters-button {
+    display: inline-flex;
+  }
+
+  .scenes {
+    display: none;
+  }
+
+  .app.filters-open .scenes {
+    display: flex;
+  }
+
+  .intro h1,
+  .outro h2 {
+    margin: 6px 0 12px;
+    font-size: clamp(34px, 10vw, 46px);
+  }
+
+  .intro p,
+  .outro p {
+    font-size: 14px;
+  }
+
+  .search {
+    width: auto;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .scenes,
+  .app.filters-open .scenes {
+    padding: 0 16px 8px;
+  }
+
+  .result-count {
+    display: none;
+  }
+
+  .intro,
+  .outro {
+    padding-left: 16px;
+    padding-right: 24px;
+  }
+
+  .minimap {
+    margin: 4px 16px 10px;
+  }
+
+  .panel-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 19;
+    background: rgba(0, 0, 0, 0.55);
+  }
+
+  .panel {
+    inset: 10vh 0 0 0;
+    width: 100%;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 16px 16px 0 0;
+    animation-name: slide-up;
+  }
+
+  .panel-cover {
+    width: 62%;
+    margin: 0 auto;
+  }
+
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(40px);
+    }
+  }
+}

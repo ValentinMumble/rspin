@@ -1,0 +1,278 @@
+/* Dialogs: suggest an album, review suggestions */
+
+.count-badge {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--heart);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: start center;
+  padding: 10vh 16px 16px;
+  background: rgba(0, 0, 0, 0.6);
+  animation: fade-in 0.2s ease;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.dialog {
+  width: min(560px, 100%);
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg-panel);
+  box-shadow: 0 30px 80px -30px var(--shadow);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.dialog-search {
+  width: 100%;
+}
+
+.dialog-error {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  color: var(--heart);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.dialog-actions .go {
+  margin-top: 0;
+}
+
+.go:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+.text-button {
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.text-button:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.results,
+.reviews {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.result:hover:not(:disabled) {
+  background: var(--bg-raised);
+}
+
+.result:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.result img,
+.result-blank {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 3px;
+  background: var(--bg-raised);
+  object-fit: cover;
+}
+
+.result-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.result-title,
+.result-meta {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.result-title {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.result-meta {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.result-status {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.suggest-picked,
+.suggest-done,
+.review {
+  display: flex;
+  gap: 14px;
+}
+
+.suggest-picked img,
+.suggest-done img,
+.review img {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.suggest-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.suggest-title span {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.suggest-done p {
+  margin: 0 0 6px;
+}
+
+.suggest-facts {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.field input,
+.field textarea,
+.review-fields select,
+.review-fields input {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.field input {
+  width: 110px;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field input:focus,
+.field textarea:focus,
+.review-fields select:focus,
+.review-fields input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.field-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.review {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.review-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.review-note {
+  margin: 6px 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.review-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.review-fields input {
+  width: 84px;
+}
+
+.review-fields .go {
+  margin-top: 0;
+  padding: 7px 14px;
+}

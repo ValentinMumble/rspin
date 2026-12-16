@@ -38,3 +38,6 @@ export async function keep(key: string, value: unknown) {
     // No IndexedDB (private window): Rspin only opens online.
   }
 }
+
+/** The fresh answer says the same as the kept one: nothing to draw again. */
+export const same = (first: unknown, second: unknown) => JSON.stringify(first) === JSON.stringify(second);

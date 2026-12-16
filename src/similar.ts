@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useState} from 'react';
 import {fetchSimilarArtists, fetchTopAlbum, type SimilarArtist, type TopAlbum} from './api';
+import {messageOf} from './errors';
 import {normalize} from './likes';
 import type {Album} from './types';
 import {wishKey} from './wishes';
@@ -152,7 +153,7 @@ export function useSuggestions(
         });
         if (!cancelled) setTops({id: seedsId, albums});
       } catch (problem) {
-        if (!cancelled) setFailure({id: seedsId, error: problem instanceof Error ? problem.message : String(problem)});
+        if (!cancelled) setFailure({id: seedsId, error: messageOf(problem)});
       }
     };
     void load();

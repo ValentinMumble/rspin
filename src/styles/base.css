@@ -1,0 +1,211 @@
+:root {
+  color-scheme: dark;
+  --bg: #0e0c0a;
+  --bg-raised: #1a1612;
+  --bg-panel: #16130f;
+  --ink: #f4ede1;
+  --muted: #a3988a;
+  --faint: #6b6258;
+  --line: #2f2923;
+  --heart: #ff4f6d;
+  --accent: #f2c14e;
+  --on-scene: #0e0c0a;
+  --era-mix: white;
+  --glow-1: rgba(242, 193, 78, 0.09);
+  --glow-2: rgba(255, 79, 109, 0.06);
+  --shadow: rgba(0, 0, 0, 0.85);
+  --edge: rgba(255, 255, 255, 0.05);
+  --overlay: rgba(14, 12, 10, 0.78);
+  --window: rgba(244, 237, 225, 0.06);
+  --scene-text: 100%;
+  --font-display: 'Anton', Impact, 'Arial Narrow', sans-serif;
+  --font-body: 'Inter Variable', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Themes: a color palette and a font pairing, chosen apart (src/themes.ts). Vinyl colors and Poster type
+   are the defaults above; the others override the same variables. All palettes are dark. */
+
+:root[data-palette='espresso'] {
+  --bg: #15110e;
+  --bg-raised: #221b16;
+  --bg-panel: #1b1612;
+  --ink: #f1e8d8;
+  --muted: #b6a58e;
+  --faint: #7b6b58;
+  --line: #372c23;
+  --heart: #ff6b81;
+  --accent: #e0533d;
+  --on-scene: #15110e;
+  --glow-1: rgba(224, 83, 61, 0.1);
+  --glow-2: rgba(241, 232, 216, 0.05);
+  --overlay: rgba(21, 17, 14, 0.8);
+  --window: rgba(241, 232, 216, 0.06);
+}
+
+:root[data-palette='sunset'] {
+  --bg: #22130c;
+  --bg-raised: #321e12;
+  --bg-panel: #2a1810;
+  --ink: #fbe8cf;
+  --muted: #caa27f;
+  --faint: #8b6a50;
+  --line: #4a2f1e;
+  --heart: #e8553f;
+  --accent: #f29e4c;
+  --on-scene: #22130c;
+  --glow-1: rgba(242, 158, 76, 0.14);
+  --glow-2: rgba(232, 85, 63, 0.1);
+  --overlay: rgba(34, 19, 12, 0.8);
+  --window: rgba(251, 232, 207, 0.07);
+}
+
+:root[data-palette='neon'] {
+  --bg: #0b0820;
+  --bg-raised: #17123d;
+  --bg-panel: #120e31;
+  --ink: #f4f1ff;
+  --muted: #a69fd6;
+  --faint: #6a63a3;
+  --line: #2b2563;
+  --heart: #ff3cac;
+  --accent: #2de2e6;
+  --on-scene: #0b0820;
+  --glow-1: rgba(45, 226, 230, 0.12);
+  --glow-2: rgba(255, 60, 172, 0.12);
+  --overlay: rgba(11, 8, 32, 0.8);
+  --window: rgba(45, 226, 230, 0.08);
+}
+
+:root[data-palette='zine'] {
+  --bg: #0b0b0b;
+  --bg-raised: #181818;
+  --bg-panel: #121212;
+  --ink: #f4f4f4;
+  --muted: #a9a9a9;
+  --faint: #6b6b6b;
+  --line: #2d2d2d;
+  --heart: #ff2e88;
+  --accent: #f5e663;
+  --on-scene: #0b0b0b;
+  --glow-1: rgba(255, 46, 136, 0.1);
+  --glow-2: rgba(245, 230, 99, 0.06);
+  --overlay: rgba(11, 11, 11, 0.82);
+  --window: rgba(244, 244, 244, 0.07);
+}
+
+:root[data-palette='forest'] {
+  --bg: #0c1410;
+  --bg-raised: #16221c;
+  --bg-panel: #111b16;
+  --ink: #e8f1ea;
+  --muted: #9cb3a3;
+  --faint: #5f7466;
+  --line: #233429;
+  --heart: #ff6f61;
+  --accent: #7ee0a1;
+  --on-scene: #0c1410;
+  --glow-1: rgba(126, 224, 161, 0.1);
+  --glow-2: rgba(255, 111, 97, 0.07);
+  --overlay: rgba(12, 20, 16, 0.8);
+  --window: rgba(232, 241, 234, 0.06);
+}
+
+:root[data-palette='midnight'] {
+  --bg: #0a0f1c;
+  --bg-raised: #141c30;
+  --bg-panel: #0f1627;
+  --ink: #eef2fb;
+  --muted: #9aa7c4;
+  --faint: #5c6884;
+  --line: #1f2a43;
+  --heart: #ff5c8a;
+  --accent: #5b9dff;
+  --on-scene: #0a0f1c;
+  --glow-1: rgba(91, 157, 255, 0.13);
+  --glow-2: rgba(255, 92, 138, 0.08);
+  --overlay: rgba(10, 15, 28, 0.8);
+  --window: rgba(91, 157, 255, 0.08);
+}
+
+:root[data-font='serif'] {
+  --font-display: 'DM Serif Display', Georgia, serif;
+  --font-body: 'Source Serif 4 Variable', Georgia, serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, Menlo, monospace;
+}
+
+:root[data-font='groovy'] {
+  --font-display: 'Shrikhand', 'Cooper Black', serif;
+  --font-body: 'Work Sans Variable', system-ui, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, Menlo, monospace;
+}
+
+:root[data-font='retro'] {
+  --font-display: 'Audiowide', 'Arial Black', sans-serif;
+  --font-body: 'Space Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Space Mono', ui-monospace, Menlo, monospace;
+}
+
+:root[data-font='typewriter'] {
+  --font-display: 'Rubik Mono One', 'Arial Black', sans-serif;
+  --font-body: 'Courier Prime', 'Courier New', monospace;
+  --font-mono: 'Courier Prime', 'Courier New', monospace;
+}
+
+:root[data-font='editorial'] {
+  --font-display: 'Playfair Display Variable', Georgia, serif;
+  --font-body: 'Karla Variable', system-ui, sans-serif;
+  --font-mono: 'Fira Code Variable', ui-monospace, Menlo, monospace;
+}
+
+:root[data-font='signage'] {
+  --font-display: 'Bungee', 'Arial Black', sans-serif;
+  --font-body: 'Rubik Variable', system-ui, sans-serif;
+  --font-mono: 'Roboto Mono Variable', ui-monospace, Menlo, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(1100px 520px at 12% -12%, var(--glow-1), transparent 60%),
+    radial-gradient(900px 600px at 100% 120%, var(--glow-2), transparent 60%), var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  text-align: center;
+  color: var(--ink);
+}
+
+.app {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}

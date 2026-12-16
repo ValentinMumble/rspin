@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {fetchOwned} from './api';
+import {messageOf} from './errors';
 import {artistKeys} from './similar';
 import {normalize} from './likes';
 import type {Medium, Owned} from './types';
@@ -53,7 +54,7 @@ export function useCollection(owner: boolean): Collection {
       save(fresh);
       setError(null);
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : String(problem));
+      setError(messageOf(problem));
     } finally {
       setReading(false);
     }

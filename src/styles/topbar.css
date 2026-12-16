@@ -1,0 +1,227 @@
+/* Top bar */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.brand-disc {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--bg) 0 8%, var(--accent) 9% 30%, transparent 31%),
+    repeating-radial-gradient(circle, #0b0b0b 0 1.5px, #2a241d 1.5px 3px);
+  animation: spin 6s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.decades {
+  display: flex;
+  gap: 2px;
+  margin: 0 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.decade {
+  flex: none;
+  padding: 6px 11px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+
+.decade:hover {
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.decade.is-current {
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+/* The views stay beside the name, and the actions at the other end, whatever is between them. */
+.decades[hidden] + .finder,
+.finder[hidden] + .actions {
+  margin-left: auto;
+}
+
+.finder,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.finder[hidden],
+.finder .filters-button {
+  display: none;
+}
+
+.filters-button[aria-expanded='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.hint-touch {
+  display: none;
+}
+
+.search {
+  width: 220px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.search:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-raised);
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toggle span {
+  color: var(--heart);
+}
+
+.toggle[aria-pressed='true'] {
+  border-color: var(--heart);
+  background: var(--heart);
+  color: #fff;
+}
+
+.toggle[aria-pressed='true'] span {
+  color: #fff;
+}
+
+/* Scene filters */
+
+.scenes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 20px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--scene);
+}
+
+.chip:hover {
+  color: var(--ink);
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--scene);
+  background: var(--scene);
+  color: var(--on-scene);
+  font-weight: 600;
+}
+
+.chip[aria-pressed='true']::before {
+  background: var(--on-scene);
+}
+
+.countries {
+  margin-top: -4px;
+}
+
+.chip-country {
+  --scene: var(--accent);
+}
+
+.chip-country::before {
+  display: none;
+}
+
+.chip-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.chip-all {
+  --scene: var(--ink);
+}
+
+.chip-all::before {
+  display: none;
+}
+
+.result-count {
+  flex: none;
+  margin-left: auto;
+  padding-left: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--faint);
+}

@@ -1,8 +1,8 @@
 import {useMemo, useState} from 'react';
 import type {LikesByAlbum} from '../likes';
 import type {Collection} from '../owned';
-import {WANTS_FROM_FRANCE, type Format} from '../shops';
-import {readStored, writeStored} from '../stored';
+import {FORMATS, WANTS_FROM_FRANCE, type Format} from '../shops';
+import {oneOf, useStored} from '../stored';
 import type {Album} from '../types';
 import {ORDERS, wishedOn, wishKey, type Order} from '../wishes';
 import type {Wishlist} from '../wishlist';
@@ -36,6 +36,9 @@ export type WithIndex = WishlistViewProps & {byKey: ReadonlyMap<string, Album>};
 
 type Tab = 'records' | 'similar' | 'pick' | 'owned';
 
+const ORDER_KEYS = Object.keys(ORDERS) as Order[];
+const FORMAT_KEYS = FORMATS.map(({key}) => key);
+
 export function WishlistView(props: WishlistViewProps) {
   const {allAlbums, wishlist, collection, owner, format, onFormat} = props;
   const {wishes} = wishlist;
@@ -43,11 +46,11 @@ export function WishlistView(props: WishlistViewProps) {
   const [hadRecords] = useState(wishes.length > 0);
   const [picked, setTab] = useState<Tab | null>(null);
   const tab = picked ?? (hadRecords || wishlist.onDiscogs ? 'records' : 'pick');
-  const [order, setOrder] = useOrder('retrospin.wishlist-order', 'added');
-  const [ownedOrder, setOwnedOrder] = useOrder('retrospin.owned-order', 'artist');
+  const [order, setOrder] = useStored('retrospin.wishlist-order', oneOf(ORDER_KEYS, 'added'));
+  const [ownedOrder, setOwnedOrder] = useStored('retrospin.owned-order', oneOf(ORDER_KEYS, 'artist'));
   /** Which records show. Apart from the format new ones are wished on. */
-  const [wishedFormat, setWishedFormat] = useShown('retrospin.wished-format');
-  const [ownedFormat, setOwnedFormat] = useShown('retrospin.owned-format');
+  const [wishedFormat, setWishedFormat] = useStored('retrospin.wished-format', oneOf(FORMAT_KEYS, 'any'));
+  const [ownedFormat, setOwnedFormat] = useStored('retrospin.owned-format', oneOf(FORMAT_KEYS, 'any'));
   const shown = useMemo(
     () =>
       wishes
@@ -136,32 +139,6 @@ function countOf(records: {year: number | null}[]) {
   const years = records.flatMap(({year}) => year ?? []);
   const span = years.length > 1 ? `, ${Math.min(...years)} to ${Math.max(...years)}` : '';
   return `${records.length} ${records.length === 1 ? 'record' : 'records'}${span}`;
-}
-
-/** A sort order, remembered in this browser. */
-function useOrder(key: string, first: Order) {
-  const [order, setOrder] = useState<Order>(() => {
-    const stored = readStored(key);
-    return stored && stored in ORDERS ? (stored as Order) : first;
-  });
-  const change = (next: Order) => {
-    setOrder(next);
-    writeStored(key, next);
-  };
-  return [order, change] as const;
-}
-
-/** The format of the records that show, remembered in this browser. All of them at first. */
-function useShown(key: string) {
-  const [format, setFormat] = useState<Format>(() => {
-    const stored = readStored(key);
-    return stored === 'vinyl' || stored === 'cd' ? stored : 'any';
-  });
-  const change = (next: Format) => {
-    setFormat(next);
-    writeStored(key, next);
-  };
-  return [format, change] as const;
 }
 
 function OrderMenu({order, onOrder}: {order: Order; onOrder: (order: Order) => void}) {

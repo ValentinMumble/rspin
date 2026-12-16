@@ -1,5 +1,6 @@
 import {useMemo, useState} from 'react';
 import {searchAlbums, type SearchResult} from '../api';
+import {messageOf} from '../errors';
 import {normalize, tidy} from '../likes';
 import {mediumNames} from '../owned';
 import type {Album, Wish} from '../types';
@@ -37,7 +38,7 @@ export function WishlistPicker({allAlbums, likes, wishlist, collection, format, 
     try {
       setFound({query: needle, results: await searchAlbums(find.trim()), error: null});
     } catch (problem) {
-      setFound({query: needle, results: [], error: problem instanceof Error ? problem.message : String(problem)});
+      setFound({query: needle, results: [], error: messageOf(problem)});
     } finally {
       setSearching(false);
     }

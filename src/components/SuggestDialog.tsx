@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {searchAlbums, suggestAlbum, type SearchResult} from '../api';
+import {messageOf} from '../errors';
 import {countryName, flag} from '../countries';
 import {SCENES} from '../scenes';
 import type {Album} from '../types';
@@ -47,7 +48,7 @@ export function SuggestDialog({owner, initialQuery = '', onClose, onPublished}: 
           setError(null);
         }
       } catch (problem) {
-        if (!cancelled) setError(problem instanceof Error ? problem.message : String(problem));
+        if (!cancelled) setError(messageOf(problem));
       } finally {
         if (!cancelled) setSearching(false);
       }
@@ -76,7 +77,7 @@ export function SuggestDialog({owner, initialQuery = '', onClose, onPublished}: 
       setDone(answer);
       if (answer.status === 'published') onPublished(answer.album);
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : String(problem));
+      setError(messageOf(problem));
     } finally {
       setSending(false);
     }

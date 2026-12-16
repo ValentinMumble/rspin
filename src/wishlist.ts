@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {addWant, fetchWishlist, removeWants} from './api';
+import {messageOf} from './errors';
 import type {Format} from './shops';
 import type {Album, Medium, Wish} from './types';
 import {albumWish, changed, finder, finderOf, joined, ORDERS, wishedOn, wishKey, without, type Sent} from './wishes';
@@ -95,7 +96,7 @@ export function useWishlist(owner: boolean, allAlbums: Album[], format: Format):
           }
           setError(null);
         } catch (problem) {
-          const text = `Discogs did not ${on ? 'add' : 'remove'} ${wish.title}: ${message(problem)}`;
+          const text = `Discogs did not ${on ? 'add' : 'remove'} ${wish.title}: ${messageOf(problem)}`;
           setError({key: wish.key, text});
         } finally {
           setChanges(current => current.filter(item => item !== change));
@@ -124,7 +125,7 @@ export function useWishlist(owner: boolean, allAlbums: Album[], format: Format):
       } catch (problem) {
         if (cancelled) return;
         setAway(true);
-        setError({key: null, text: `Your Discogs wantlist was not read: ${message(problem)}`});
+        setError({key: null, text: `Your Discogs wantlist was not read: ${messageOf(problem)}`});
       }
     };
     // First in the queue: a star tapped meanwhile waits for it.
@@ -176,5 +177,3 @@ export function useWishlist(owner: boolean, allAlbums: Album[], format: Format):
 
   return {wishes, has: key => find(key) !== undefined, mediumsOf, toggle, onDiscogs, error};
 }
-
-const message = (problem: unknown) => (problem instanceof Error ? problem.message : String(problem));

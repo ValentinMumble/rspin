@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useState} from 'react';
 import {fetchArtist} from '../api';
+import {messageOf} from '../errors';
 import {normalize, type LikesByAlbum} from '../likes';
 import {mediumNames} from '../owned';
 import {albumsByArtist, artistKeys} from '../similar';
@@ -86,7 +87,7 @@ export function ArtistPanel({
         cache.set(cacheKey, albums);
         if (!cancelled) setRecords(albums);
       } catch (problem) {
-        if (!cancelled) setError(problem instanceof Error ? problem.message : String(problem));
+        if (!cancelled) setError(messageOf(problem));
       }
     };
     void load();

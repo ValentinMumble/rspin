@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react';
 import {fetchSuggestions, reviewSuggestion, type Suggestion} from '../api';
+import {messageOf} from '../errors';
 import {countryName, flag} from '../countries';
 import {SCENES, SCENE_ORDER} from '../scenes';
 import type {Album, SceneKey} from '../types';
@@ -22,7 +23,7 @@ export function ReviewDialog({onClose, onPublished, onCountChange}: ReviewDialog
       try {
         setSuggestions(await fetchSuggestions());
       } catch (problem) {
-        setError(problem instanceof Error ? problem.message : String(problem));
+        setError(messageOf(problem));
       }
     };
     void load();
@@ -48,7 +49,7 @@ export function ReviewDialog({onClose, onPublished, onCountChange}: ReviewDialog
       if (answer.album) onPublished(answer.album);
       setSuggestions(current => current?.filter(item => item.spotify?.id !== spotifyId) ?? null);
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : String(problem));
+      setError(messageOf(problem));
     } finally {
       setBusy(null);
     }

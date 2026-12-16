@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useState} from 'react';
 import type {SimilarArtist, TopAlbum} from '../api';
+import {messageOf} from '../errors';
 import {normalize} from '../likes';
 import {albumsByArtist, artistKeys, loadSimilar, loadTopAlbum} from '../similar';
 import type {Album} from '../types';
@@ -30,7 +31,7 @@ export function ExploreSection({album, allAlbums, owner, lit, onJump, onSuggest,
         const similar = await loadSimilar([album.artist]);
         if (!cancelled) setSimilar(similar.get(album.artist) ?? []);
       } catch (problem) {
-        if (!cancelled) setError(problem instanceof Error ? problem.message : String(problem));
+        if (!cancelled) setError(messageOf(problem));
       }
     };
     void load();
