@@ -72,7 +72,7 @@
 }
 
 .shops a {
-  padding: 3px 8px;
+  padding: 3px 7px;
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--muted);

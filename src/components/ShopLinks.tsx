@@ -11,13 +11,13 @@ const exact = new Intl.NumberFormat('en-IE', {style: 'currency', currency: 'EUR'
 const round = new Intl.NumberFormat('en-IE', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
 
 /**
- * One link per shop, each on its search for a used copy of this record. Discogs' lowest price is the world's, not
+ * One link per shop, each on its search for this record. Discogs' lowest price is the world's, not
  * France's like the link: it cannot be asked for one country, so it stands apart from the link.
  */
 export function ShopLinks({artist, title, format}: ShopLinksProps) {
   const offer = useOffer(artist, title, format);
   return (
-    <div className="shops" role="group" aria-label={`Find a used copy of ${title}`}>
+    <div className="shops" role="group" aria-label={`Find a copy of ${title}`}>
       {SHOPS.map(({name, url}) => {
         const discogs = name === 'Discogs';
         return (

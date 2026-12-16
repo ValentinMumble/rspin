@@ -12,7 +12,7 @@ around it, and its popular albums that are not on the timeline yet.
 
 The Wishlist view keeps the records you want to own: tick them from your liked songs or search any record, then
 - **Records:** see them all, grouped by date added, decade, name or artist, each with a search on Discogs (sellers in
-  France), Momox, Vinted and Leboncoin, for vinyl or CD, and Discogs' lowest price worldwide.
+  France), Leboncoin, Momox, Vinted and Fnac, for vinyl or CD, and Discogs' lowest price worldwide.
 - **Similar:** see the records that go with them on a map, and add those too.
 - **Owned:** the owner's Discogs collection, sorted the same way and filtered by vinyl or CD. Owned records carry a small
   vinyl or CD on their cover everywhere and are never suggested.

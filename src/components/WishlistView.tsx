@@ -134,7 +134,7 @@ export function WishlistView(props: WishlistViewProps) {
       {tab === 'owned' && <OwnedWall {...props} large={large} order={ownedOrder} format={ownedFormat} byKey={byKey} />}
       {(tab === 'records' || tab === 'similar') && wishes.length === 0 && (
         <div className="wishlist-empty">
-          <p>Pick a few records you love: they land here, with links to find a used copy of each.</p>
+          <p>Pick a few records you love: they land here, with links to find a copy of each.</p>
           <button type="button" className="go" onClick={() => setTab('pick')}>
             Pick records
           </button>
