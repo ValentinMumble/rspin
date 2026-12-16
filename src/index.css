@@ -284,6 +284,12 @@ kbd {
   font-weight: 600;
 }
 
+/* The views stay beside the name, and the actions at the other end, whatever is between them. */
+.decades[hidden] + .finder,
+.finder[hidden] + .actions {
+  margin-left: auto;
+}
+
 .finder,
 .actions {
   display: flex;
@@ -291,6 +297,7 @@ kbd {
   gap: 8px;
 }
 
+.finder[hidden],
 .finder .filters-button {
   display: none;
 }
@@ -1165,7 +1172,7 @@ kbd {
   color: var(--faint);
 }
 
-/* Tablets and narrow windows: the search and the views go under the name, the decades under them. */
+/* Tablets and narrow windows: the search goes under the name, the decades under it. */
 
 @media (max-width: 1100px) {
   .topbar {
@@ -1173,12 +1180,9 @@ kbd {
     row-gap: 10px;
   }
 
-  .brand {
-    flex: 1;
-  }
-
   .actions {
     order: 1;
+    margin-left: auto;
   }
 
   .finder {
@@ -1220,18 +1224,33 @@ kbd {
     display: none;
   }
 
+  /* The search and the views share a line, or have one each on the narrowest phones. */
   .finder {
-    flex-wrap: wrap;
+    flex: 1 1 calc(100% - 170px);
+    min-width: 176px;
   }
 
-  /* Short of room for all three: the views go under the search on the narrowest phones. */
+  /* Its room stays, for the views to stay where they are. */
+  .finder[hidden] {
+    display: flex;
+    visibility: hidden;
+  }
+
+  .topbar > .view-switch {
+    order: 3;
+    margin-left: auto;
+  }
+
+  .decades {
+    order: 4;
+  }
+
   .finder .search {
-    min-width: 100px;
     text-overflow: ellipsis;
   }
 
   /* Typing takes the room of the views. */
-  .finder:has(.search:focus) .view-switch {
+  .topbar:has(.search:focus) > .view-switch {
     display: none;
   }
 
@@ -1447,9 +1466,7 @@ button.explore-item:hover {
 .timeline[hidden],
 .decades[hidden],
 .scenes[hidden],
-.app.filters-open .scenes[hidden],
-.finder .search[hidden],
-.finder .filters-button[hidden] {
+.app.filters-open .scenes[hidden] {
   display: none;
 }
 
@@ -2500,7 +2517,7 @@ button.explore-item:hover {
 /* Four views: only the one on screen keeps its name when the bar is short of room. */
 
 @media (max-width: 1560px) {
-  .finder .view-switch button:not([aria-pressed='true']) .wide-label {
+  .topbar > .view-switch button:not([aria-pressed='true']) .wide-label {
     display: none;
   }
 }
@@ -3154,7 +3171,7 @@ button.explore-item:hover {
   /* The title and the format on one line, the tabs under them. */
   .wishlist-head p {
     flex: 1;
-    min-width: 0;
+    min-width: 72px;
   }
 
   .wishlist-tabs,

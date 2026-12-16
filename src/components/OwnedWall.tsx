@@ -40,7 +40,7 @@ export function OwnedWall({
       <div className="picker-find">
         <p className="field-hint">
           {format === 'any'
-            ? `${records.length} records in your Discogs collection.`
+            ? 'Your Discogs collection.'
             : `${sorted.length} of your ${records.length} records are on ${format === 'cd' ? 'CD' : 'vinyl'}.`}
           {error && ` ${error}`}
         </p>

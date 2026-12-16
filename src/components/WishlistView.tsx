@@ -55,7 +55,6 @@ export function WishlistView(props: WishlistViewProps) {
         .sort(ORDERS[order].compare),
     [wishes, wishedFormat, order],
   );
-  const years = wishes.flatMap(wish => wish.year ?? []);
   const byKey = useMemo(
     () => new Map(allAlbums.map(album => [wishKey(album.artist, album.title), album] as const)),
     [allAlbums],
@@ -70,14 +69,10 @@ export function WishlistView(props: WishlistViewProps) {
   return (
     <section className="wishlist" aria-labelledby="wishlist-title">
       <header className="wishlist-head">
-        <h2 id="wishlist-title">Wishlist</h2>
+        <h2 id="wishlist-title">{tab === 'owned' ? 'Owned' : 'Wishlist'}</h2>
         <p>
-          {wishes.length === 0
-            ? 'No record yet'
-            : `${wishes.length} ${wishes.length === 1 ? 'record' : 'records'}${
-                years.length > 1 ? `, ${Math.min(...years)} to ${Math.max(...years)}` : ''
-              }`}
-          {wishlist.onDiscogs && wishes.length > 0 && (
+          {tab === 'owned' ? collection.records && countOf(collection.records) : countOf(wishes)}
+          {tab !== 'owned' && wishlist.onDiscogs && wishes.length > 0 && (
             <>
               {' · '}
               <a
@@ -133,6 +128,14 @@ export function WishlistView(props: WishlistViewProps) {
       {tab === 'similar' && wishes.length > 0 && <WishlistSimilar {...props} byKey={byKey} />}
     </section>
   );
+}
+
+/** "12 records, 1967 to 1994" */
+function countOf(records: {year: number | null}[]) {
+  if (records.length === 0) return 'No record yet';
+  const years = records.flatMap(({year}) => year ?? []);
+  const span = years.length > 1 ? `, ${Math.min(...years)} to ${Math.max(...years)}` : '';
+  return `${records.length} ${records.length === 1 ? 'record' : 'records'}${span}`;
 }
 
 /** A sort order, remembered in this browser. */

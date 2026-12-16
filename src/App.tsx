@@ -221,6 +221,7 @@ export default function App() {
   );
 
   const disconnect = () => {
+    if (!window.confirm('Disconnect Spotify from Rspin?')) return;
     logout();
     setLikedTracks(null);
     setAccount(null);
@@ -445,6 +446,48 @@ export default function App() {
           <span className="brand-disc" aria-hidden="true" />
           Rspin
         </button>
+        <div className="view-switch" role="group" aria-label="View">
+          <button
+            type="button"
+            aria-pressed={view === 'timeline'}
+            aria-label="Timeline"
+            title="Timeline"
+            onClick={() => changeView('timeline')}
+          >
+            <span aria-hidden="true">↔</span>
+            <span className="wide-label"> Timeline</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === 'galaxy'}
+            aria-label="Galaxy"
+            title="Galaxy"
+            onClick={() => changeView('galaxy')}
+          >
+            <span aria-hidden="true">✦</span>
+            <span className="wide-label"> Galaxy</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === 'genres'}
+            aria-label="Genres"
+            title="Genres"
+            onClick={() => changeView('genres')}
+          >
+            <span aria-hidden="true">≡</span>
+            <span className="wide-label"> Genres</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === 'wishlist'}
+            aria-label="Wishlist"
+            title="Wishlist"
+            onClick={() => changeView('wishlist')}
+          >
+            <span aria-hidden="true">★</span>
+            <span className="wide-label"> Wishlist</span>
+          </button>
+        </div>
         <nav className="decades" aria-label="Jump to a decade" hidden={view !== 'timeline'}>
           {DECADES.map(decade => (
             <button
@@ -458,11 +501,10 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <div className="finder">
+        <div className="finder" hidden={view === 'wishlist'}>
           <input
             className="search"
             type="search"
-            hidden={view === 'wishlist'}
             placeholder="Search artist or album"
             aria-label="Search artist or album"
             value={query}
@@ -476,54 +518,11 @@ export default function App() {
           <button
             type="button"
             className="toggle filters-button"
-            hidden={view === 'wishlist'}
             aria-expanded={filtersOpen}
             onClick={() => setFiltersOpen(open => !open)}
           >
             Filters{activeFilterCount > 0 && <b className="count-badge">{activeFilterCount}</b>}
           </button>
-          <div className="view-switch" role="group" aria-label="View">
-            <button
-              type="button"
-              aria-pressed={view === 'timeline'}
-              aria-label="Timeline"
-              title="Timeline"
-              onClick={() => changeView('timeline')}
-            >
-              <span aria-hidden="true">↔</span>
-              <span className="wide-label"> Timeline</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={view === 'galaxy'}
-              aria-label="Galaxy"
-              title="Galaxy"
-              onClick={() => changeView('galaxy')}
-            >
-              <span aria-hidden="true">✦</span>
-              <span className="wide-label"> Galaxy</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={view === 'genres'}
-              aria-label="Genres"
-              title="Genres"
-              onClick={() => changeView('genres')}
-            >
-              <span aria-hidden="true">≡</span>
-              <span className="wide-label"> Genres</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={view === 'wishlist'}
-              aria-label="Wishlist"
-              title="Wishlist"
-              onClick={() => changeView('wishlist')}
-            >
-              <span aria-hidden="true">★</span>
-              <span className="wide-label"> Wishlist</span>
-            </button>
-          </div>
         </div>
         <div className="actions">
           <button

@@ -37,7 +37,7 @@ export function ShopLinks({artist, title, format}: ShopLinksProps) {
           className="shops-price"
           title={`Discogs: ${offer.copies} copies from ${exact.format(offer.euros)} worldwide, before shipping`}
         >
-          from {round.format(offer.euros)} worldwide
+          from {(offer.euros < 1 ? exact : round).format(offer.euros)} worldwide
         </span>
       )}
     </div>
