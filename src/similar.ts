@@ -115,6 +115,39 @@ function rankArtists(seeds: Seed[], similar: ReadonlyMap<string, SimilarArtist[]
     .sort((first, second) => second.score - first.score);
 }
 
+/** Suggestions with the wish that brings them, or null for the ones no row is about. */
+export interface Because {
+  because: string | null;
+  records: Suggestion[];
+}
+
+/** The wishes a suggestion can be put under: the ones it sounds like most. */
+const closest = ({from}: Suggestion) => from.slice(0, 3);
+
+/**
+ * Suggestions in rows, each under a wish that brings at least `least` of them. Only the timeline's records choose the
+ * rows: the others come in later, and join them at the end without moving anything.
+ */
+export function becauseOf(suggestions: Suggestion[], most = 5, least = 3): Because[] {
+  const rows: {because: string; records: Suggestion[]}[] = [];
+  let left = suggestions.filter(({album}) => album !== null);
+  while (rows.length < most) {
+    const under = new Map<string, Suggestion[]>();
+    for (const item of left) for (const seed of closest(item)) under.set(seed, [...(under.get(seed) ?? []), item]);
+    const [largest] = [...under].sort((first, second) => second[1].length - first[1].length);
+    if (!largest || largest[1].length < least) break;
+    const [because, records] = largest;
+    rows.push({because, records});
+    left = left.filter(item => !records.includes(item));
+  }
+  for (const item of suggestions.filter(({album}) => album === null)) {
+    const row = rows.find(({because}) => closest(item).includes(because));
+    if (row) row.records.push(item);
+    else left.push(item);
+  }
+  return left.length ? [...rows, {because: null, records: left}] : rows;
+}
+
 /**
  * Records that go with the seeds: `known` from the timeline and `missing` that are not on it (the best-liked album of
  * each similar artist). Null until the first ones are in; the missing ones follow.

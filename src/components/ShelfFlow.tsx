@@ -22,8 +22,14 @@ export function ShelfFlow({
   onOpen,
   onSuggest,
   onArtist,
-  onVibe,
-}: WithRecords & {records: Owned[]; index: number; onIndex: (index: number) => void}) {
+  onGoesWith,
+}: WithRecords & {
+  records: Owned[];
+  index: number;
+  onIndex: (index: number) => void;
+  /** Shows the records that go with this one. */
+  onGoesWith: (key: string) => void;
+}) {
   const stage = useRef<HTMLDivElement>(null);
   const latest = useRef({index, count: records.length, onIndex});
   useLayoutEffect(() => {
@@ -149,7 +155,7 @@ export function ShelfFlow({
           <button type="button" className="go" onClick={() => open(front)}>
             {album ? 'Listen' : owner ? 'Add to timeline' : 'Suggest'}
           </button>
-          <button type="button" className="toggle" onClick={() => onVibe(front.key)}>
+          <button type="button" className="toggle" onClick={() => onGoesWith(front.key)}>
             Goes with it
           </button>
         </div>

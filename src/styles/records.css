@@ -373,6 +373,44 @@
   object-fit: cover;
 }
 
+.goes-with {
+  display: grid;
+  gap: 8px;
+}
+
+.goes-with .field-hint {
+  margin: 0;
+}
+
+.goes-with ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 72px));
+  gap: 8px;
+  /* Its height with covers in it, for when they are on their way. */
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goes-with button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.goes-with img,
+.goes-with .wish-blank {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  object-fit: cover;
+}
+
 .shelf-pick > span,
 .birthdays button > span {
   display: grid;
@@ -484,184 +522,83 @@
 .discover {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: 18px;
+  gap: 24px;
   min-height: 0;
   padding: 4px 20px max(28px, env(safe-area-inset-bottom));
   overflow: hidden auto;
 }
 
-.vibe,
-.complete-set,
-.discover-map {
-  display: grid;
-  align-content: start;
-  align-self: start;
-  gap: 14px;
-  padding: 18px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--bg-raised);
-}
-
-.vibe-body {
-  display: flex;
-  gap: 18px;
-  align-items: center;
-}
-
-.vibe-seed {
-  flex: none;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-
-.vibe-seed img,
-.vibe-seed .wish-blank {
-  display: block;
-  width: 150px;
-  height: 150px;
-  border-radius: 4px;
-  box-shadow: 0 14px 30px rgb(0 0 0 / 50%);
-  object-fit: cover;
-}
-
-.vibe-text {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-
-.vibe-text b {
-  font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 400;
-  line-height: 1.1;
-}
-
-.vibe-mates {
-  display: flex;
-  gap: 8px;
+.discover > .field-hint {
   margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-.vibe-mates button {
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
+.discover h3 b {
+  color: var(--ink);
+  font-weight: inherit;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
-.vibe-mates img,
-.vibe-mates .wish-blank {
-  display: block;
-  width: 56px;
-  height: 56px;
-  border-radius: 3px;
-  object-fit: cover;
-}
-
-.vibe .flow-actions {
-  justify-content: flex-start;
-}
-
-.complete-set > ul {
+.cover-row {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
+}
+
+.cover-row .field-hint {
   margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-.set-row {
-  display: grid;
-  gap: 8px;
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
-}
-
-.set-name {
-  display: grid;
-  gap: 2px;
-}
-
-.set-albums {
+/* To the edge of the page, so the covers slide out under it. */
+.cover-row ul {
   display: flex;
-  gap: 10px;
-  margin: 0;
-  padding: 0 0 4px;
+  gap: 16px;
+  margin: 0 -20px;
+  padding: 8px 20px 4px;
   overflow-x: auto;
   list-style: none;
+  scroll-padding-inline: 20px;
+  scrollbar-width: none;
 }
 
-.set-albums li {
-  display: grid;
+.cover-row li {
+  display: flex;
   flex: none;
-  gap: 4px;
-  width: 64px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: calc(148px * var(--larger));
+  min-width: 132px;
 }
 
-.set-albums .genre-album-meta {
-  overflow: hidden;
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.cover-row li > * {
+  max-width: 100%;
 }
 
-.set-albums button {
-  position: relative;
-  width: 64px;
-  height: 64px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  cursor: pointer;
-}
-
-.set-albums img,
-.set-albums .wish-blank {
-  display: block;
+.cover-row .wish-cover {
   width: 100%;
-  height: 100%;
-  border-radius: 4px;
-  object-fit: cover;
 }
 
-.set-albums .is-owned button {
-  box-shadow: 0 0 0 2px var(--accent);
+.cover-row .genre-album-title {
+  -webkit-line-clamp: 1;
 }
 
-.set-albums .is-wished button {
-  box-shadow: 0 0 0 2px var(--heart);
-}
-
-.set-albums .is-missing img,
-.set-albums .is-missing .wish-blank {
-  opacity: 0.35;
-  filter: grayscale(1);
-}
-
-.set-add {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  border: 2px dashed var(--faint);
-  border-radius: 4px;
-  color: var(--ink);
-  font-size: 24px;
+.cover-owned {
+  padding: 5px 0;
+  color: var(--faint);
+  font-size: 12.5px;
 }
 
 .discover-map {
-  grid-column: 1 / -1;
-  height: 560px;
-  grid-template-rows: auto minmax(0, 1fr);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--line);
+  height: max(460px, 100vh - 220px);
+  border-radius: 14px;
+  background: var(--bg-raised);
+  overflow: hidden;
 }
 
 .discover-map .wish-similar {
@@ -673,17 +610,14 @@
     grid-template: 'main' minmax(0, 1fr) 'jumps' auto / minmax(0, 1fr);
   }
 
-  .shelf .shelf-cards {
+  /* Its cards take the shelf's place. */
+  .shelf.is-tonight .shelf-main {
     display: none;
   }
 
-  /* They are cards among Discover's own there. */
-  .discover .shelf-cards {
-    display: contents;
-  }
-
-  .discover {
-    grid-template-columns: minmax(0, 1fr);
+  .shelf.is-tonight .shelf-cards {
+    grid-area: main;
+    padding: 4px 20px max(28px, env(safe-area-inset-bottom));
   }
 }
 
@@ -779,56 +713,21 @@
     padding-inline: 0;
   }
 
-  .vibe,
-  .complete-set,
-  .discover-map {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 16px;
-  }
-
-  .vibe-body {
-    align-items: flex-start;
-    gap: 14px;
-  }
-
-  .vibe-text {
-    flex: 1;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .vibe-text b {
-    font-size: 21px;
-  }
-
-  .vibe-mates li {
-    flex: 1;
-    max-width: 56px;
-  }
-
-  .vibe-mates img,
-  .vibe-mates .wish-blank {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1;
-  }
-
-  .vibe-mates button {
-    width: 100%;
-  }
-
   .spines {
     --spine-h: 170px;
     padding-inline: 16px;
   }
 
-  .discover {
+  .discover,
+  .shelf.is-tonight .shelf-cards {
     padding-inline: 16px;
   }
 
-  .vibe-seed img,
-  .vibe-seed .wish-blank {
-    width: 110px;
-    height: 110px;
+  .cover-row ul {
+    gap: 14px;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scroll-padding-inline: 16px;
   }
 
   .discover-map {

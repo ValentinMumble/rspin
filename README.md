@@ -12,13 +12,14 @@ around it, and its popular albums that are not on the timeline yet.
 
 The Records view has three parts:
 - **Shelf:** the owner's Discogs collection in Cover Flow, as spines or as a grid, with a letter bar to jump along it,
-  a record for tonight (calm or loud, picked again with the dice), the records whose birthday is this week and what
-  Discogs thinks the shelf is worth. Owned records carry a small vinyl or CD on their cover everywhere.
+  a record for tonight (calm or loud, picked again with the dice) with others to play after it, the records whose
+  birthday is this week and what Discogs thinks the shelf is worth. Owned records carry a small vinyl or CD on their
+  cover everywhere.
 - **Hunt:** the records you want, starred from your liked songs or found on Spotify as you type, each with a search on
   Discogs (sellers in France), Leboncoin, Momox, Vinted and Fnac, Discogs' lowest price worldwide, and a priority from
   one to five stars. Two sleeves mean it is wanted on vinyl and on CD.
-- **Discover:** a vibe of the day from your shelf with the records of yours that go with it, the albums left to get by
-  the artists you have most of, and the records around your hunt on a map.
+- **Discover:** the records to get next: the ones that go with your hunt, in rows or on a map, then the albums you miss
+  by the artists you have most of.
 
 On phones the views are on a dock at the bottom. A slider (a button on phones) makes the covers larger. The round
 colour button changes the look: a small music machine, a hi-fi, a blue record sleeve, a listening room, or plain

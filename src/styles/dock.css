@@ -94,6 +94,7 @@
   .picker,
   .discover,
   .shelf:not(:has(.shelf-jumps)) .shelf-main,
+  .shelf.is-tonight .shelf-cards,
   .genre-list,
   .genre-detail {
     padding-bottom: calc(var(--dock-room) + 16px);

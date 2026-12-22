@@ -1,7 +1,9 @@
 import {useEffect, useMemo, useState} from 'react';
 import {fetchCollectionValue} from '../api';
 import {mediumNames} from '../owned';
+import {normalize} from '../likes';
 import {birthdays, dayNumber, moodOf, MOODS, pickOne, whenIs, type Mood} from '../shelf';
+import {artistKeys, loadSimilar} from '../similar';
 import type {CollectionValue, Owned} from '../types';
 import {wishKey} from '../wishes';
 import {Cover} from './Cover';
@@ -9,8 +11,15 @@ import type {WithRecords} from './RecordsView';
 
 const euros = new Intl.NumberFormat('en-IE', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
 
-/** Beside the shelf: a record for tonight, the records whose birthday is this week, and what the shelf is worth. */
-export function ShelfCards(props: WithRecords & {records: Owned[]}) {
+interface TonightProps {
+  records: Owned[];
+  /** The record picked by hand, or null for the day's. */
+  pickedKey: string | null;
+  onPick: (key: string | null) => void;
+}
+
+/** Beside the shelf: a record for tonight with others that go with it, the records whose birthday is this week, and what the shelf is worth. */
+export function ShelfCards(props: WithRecords & TonightProps) {
   return (
     <aside className="shelf-cards" aria-label="From your shelf">
       <Tonight {...props} />
@@ -21,10 +30,9 @@ export function ShelfCards(props: WithRecords & {records: Owned[]}) {
 }
 
 /** A record to play tonight, picked again with the dice, calm or loud from its tags. */
-function Tonight({records, byKey, owner, onOpen, onSuggest}: WithRecords & {records: Owned[]}) {
+function Tonight({records, pickedKey, onPick, byKey, owner, onOpen, onSuggest}: WithRecords & TonightProps) {
   const [today] = useState(() => new Date());
   const [mood, setMood] = useState<Mood>('any');
-  const [pickedKey, setPickedKey] = useState<string | null>(null);
   const candidates = useMemo(
     () =>
       mood === 'any'
@@ -36,10 +44,15 @@ function Tonight({records, byKey, owner, onOpen, onSuggest}: WithRecords & {reco
     [records, byKey, mood],
   );
   const picked =
-    candidates.find(({key}) => key === pickedKey) ??
+    records.find(({key}) => key === pickedKey) ??
     candidates[(dayNumber(today) * 31) % Math.max(1, candidates.length)] ??
     null;
   const album = picked && byKey.get(picked.key);
+  const open = (record: Owned) => {
+    const known = byKey.get(record.key);
+    if (known) onOpen(known.id);
+    else onSuggest(`${record.artist} ${record.title}`);
+  };
 
   return (
     <section className="shelf-card">
@@ -51,7 +64,7 @@ function Tonight({records, byKey, owner, onOpen, onSuggest}: WithRecords & {reco
           aria-label="Pick another record"
           title="Pick another record"
           disabled={candidates.length < 2}
-          onClick={() => setPickedKey(pickOne(candidates, picked)?.key ?? null)}
+          onClick={() => onPick(pickOne(candidates, picked)?.key ?? null)}
         >
           <svg
             width="22"
@@ -73,7 +86,7 @@ function Tonight({records, byKey, owner, onOpen, onSuggest}: WithRecords & {reco
         <button
           type="button"
           className="shelf-pick"
-          onClick={() => (album ? onOpen(album.id) : onSuggest(`${picked.artist} ${picked.title}`))}
+          onClick={() => open(picked)}
           title={album ? `Open ${picked.title}` : `${owner ? 'Add' : 'Suggest'} ${picked.title}`}
         >
           <Cover src={album?.spotify?.cover ?? picked.cover} title={picked.title} />
@@ -97,14 +110,65 @@ function Tonight({records, byKey, owner, onOpen, onSuggest}: WithRecords & {reco
             aria-pressed={mood === key}
             onClick={() => {
               setMood(key);
-              setPickedKey(null);
+              onPick(null);
             }}
           >
             {label}
           </button>
         ))}
       </div>
+      {picked && <GoesWith seed={picked} records={records} byKey={byKey} onOpen={open} />}
     </section>
+  );
+}
+
+/** Up to four of your records to play after this one: by similar artists, then of the same scene. */
+function GoesWith({
+  seed,
+  records,
+  byKey,
+  onOpen,
+}: Pick<WithRecords, 'byKey'> & {seed: Owned; records: Owned[]; onOpen: (record: Owned) => void}) {
+  const [found, setFound] = useState<{seed: string; records: Owned[]} | null>(null);
+  useEffect(() => {
+    let wanted = true;
+    const find = async () => {
+      const similar = (await loadSimilar([seed.artist])).get(seed.artist) ?? [];
+      const rank = new Map(similar.map(({name}, index) => [normalize(name), index]));
+      const rankOf = (artist: string) => Math.min(...[...artistKeys(artist)].map(key => rank.get(key) ?? Infinity));
+      const others = records.filter(record => record.key !== seed.key);
+      const close = others
+        .filter(record => Number.isFinite(rankOf(record.artist)))
+        .sort((first, second) => rankOf(first.artist) - rankOf(second.artist));
+      // Too few by similar artists: the ones of the same scene, the closest years first.
+      const scene = byKey.get(seed.key)?.scene;
+      const apart = (record: Owned) => Math.abs((record.year ?? 0) - (seed.year ?? 0));
+      const near = others
+        .filter(record => !close.includes(record) && scene && byKey.get(record.key)?.scene === scene)
+        .sort((first, second) => apart(first) - apart(second));
+      if (wanted) setFound({seed: seed.key, records: [...close, ...near].slice(0, 4)});
+    };
+    find().catch(() => wanted && setFound({seed: seed.key, records: []}));
+    return () => {
+      wanted = false;
+    };
+  }, [seed, records, byKey]);
+
+  const mates = found?.seed === seed.key ? found.records : null;
+  if (mates?.length === 0) return null;
+  return (
+    <div className="goes-with">
+      <span className="field-hint">Then, from your shelf</span>
+      <ul>
+        {mates?.map(record => (
+          <li key={record.key}>
+            <button type="button" onClick={() => onOpen(record)} title={`${record.title}, ${record.artist}`}>
+              <Cover src={byKey.get(record.key)?.spotify?.coverSmall ?? record.cover} title={record.title} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

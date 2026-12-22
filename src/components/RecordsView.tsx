@@ -1,4 +1,4 @@
-import {useMemo, useState, type CSSProperties} from 'react';
+import {useMemo, type CSSProperties} from 'react';
 import type {LikesByAlbum} from '../likes';
 import type {Collection} from '../owned';
 import type {Format} from '../shops';
@@ -41,21 +41,18 @@ export type WithRecords = WithIndex & {
   size: string;
   onSize: (size: string) => void;
   large: boolean;
-  /** Discover, starting from this record (a wish key). */
-  onVibe: (key: string) => void;
 };
 
 const SECTIONS = ['shelf', 'hunt', 'discover'] as const;
 type Section = (typeof SECTIONS)[number];
 
-/** Shelf: the records you own. Hunt: the ones you want. Discover: what goes with them. */
+/** Shelf: the records you own. Hunt: the ones you want. Discover: the ones to get next. */
 export function RecordsView(props: WishlistViewProps) {
   const {allAlbums, wishlist, collection, owner} = props;
   const hasShelf = owner || collection.records !== null;
   const [picked, setSection] = useStored<Section>('retrospin.records-section', oneOf(SECTIONS, 'shelf'));
   const section = picked === 'shelf' && !hasShelf ? 'hunt' : picked;
   const [size, setSize] = useStored('retrospin.cover-size', oneOf(SIZES, USUAL));
-  const [vibe, setVibe] = useState<string | null>(null);
   const byKey = useMemo(
     () => new Map(allAlbums.map(album => [wishKey(album.artist, album.title), album] as const)),
     [allAlbums],
@@ -66,10 +63,6 @@ export function RecordsView(props: WishlistViewProps) {
     size,
     onSize: setSize,
     large: largerBy(size) >= SHARP_FROM,
-    onVibe: key => {
-      setVibe(key);
-      setSection('discover');
-    },
   };
   const counts: Record<Section, number | null> = {
     shelf: collection.records?.length ?? null,
@@ -91,7 +84,7 @@ export function RecordsView(props: WishlistViewProps) {
       <div className="records-main">
         {section === 'shelf' && <Shelf {...shared} />}
         {section === 'hunt' && <Hunt {...shared} />}
-        {section === 'discover' && <Discover {...shared} vibe={vibe} />}
+        {section === 'discover' && <Discover {...shared} />}
       </div>
     </section>
   );

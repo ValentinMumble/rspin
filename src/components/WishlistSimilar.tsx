@@ -1,5 +1,5 @@
-import {useCallback, useState} from 'react';
-import {useSuggestions, type Suggestion} from '../similar';
+import {useState} from 'react';
+import type {Suggestion} from '../similar';
 import type {Wish} from '../types';
 import {wishOf} from '../wishes';
 import {ArtistLink} from './ArtistPanel';
@@ -9,26 +9,23 @@ import {WishButtons} from './WishButtons';
 import {WishlistMap} from './WishlistMap';
 import type {WithIndex} from './RecordsView';
 
-const SIZES = {known: 18, missing: 12};
 const NONE: Suggestion[] = [];
 
 /** The wishlist as a map with similar records around it, and the same records in a row, the best match first. */
 export function WishlistSimilar({
-  allAlbums,
   wishlist,
-  collection,
+  wishes,
+  suggestions,
+  searching,
+  error,
   owner,
   format,
   byKey,
   onOpen,
   onArtist,
   onSuggest,
-}: WithIndex) {
-  const {wishes} = wishlist;
+}: WithIndex & {wishes: Wish[]; suggestions: Suggestion[] | null; searching: boolean; error: string | null}) {
   const [pickedKey, setPickedKey] = useState<string | null>(null);
-  const {ownedOn} = collection;
-  const owns = useCallback((artist: string, title: string) => ownedOn(artist, title) !== null, [ownedOn]);
-  const {suggestions, searching, error} = useSuggestions(wishes, allAlbums, SIZES, owns);
   const picked: Wish | Suggestion | null =
     wishes.find(wish => wish.key === pickedKey) ?? suggestions?.find(item => item.key === pickedKey) ?? null;
   const album = picked ? byKey.get(picked.key) : undefined;

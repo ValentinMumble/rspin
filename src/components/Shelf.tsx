@@ -1,6 +1,7 @@
 import {useMemo, useRef, useState} from 'react';
 import {FORMATS} from '../shops';
 import {oneOf, useStored} from '../stored';
+import {useMedia} from '../useMedia';
 import {addedOn, countOf, initial, ORDERS, SHELF_ORDERS} from '../wishes';
 import {CoverSize} from './CoverSize';
 import {FormatSwitch} from './FormatSwitch';
@@ -15,6 +16,8 @@ const DISPLAYS = [
   {key: 'flow', label: 'Flow'},
   {key: 'spines', label: 'Spines'},
   {key: 'grid', label: 'Grid'},
+  /** The cards beside the shelf, where there is no room beside it. */
+  {key: 'tonight', label: 'Tonight'},
 ] as const;
 type Display = (typeof DISPLAYS)[number]['key'];
 
@@ -24,16 +27,20 @@ const FORMAT_KEYS = FORMATS.map(({key}) => key);
 export function Shelf(props: WithRecords) {
   const {collection, byKey, size, onSize} = props;
   const {records, reading, news, error, refresh} = collection;
-  const [display, setDisplay] = useStored<Display>(
+  const narrow = useMedia('(max-width: 1100px)');
+  const [kept, setDisplay] = useStored<Display>(
     'retrospin.shelf-display',
     oneOf(
       DISPLAYS.map(({key}) => key),
       'flow',
     ),
   );
+  const display = kept === 'tonight' && !narrow ? 'flow' : kept;
   const [order, setOrder] = useStored('retrospin.owned-order', oneOf(SHELF_ORDERS, 'artist'));
   const [format, setFormat] = useStored('retrospin.owned-format', oneOf(FORMAT_KEYS, 'any'));
   const [frontKey, setFrontKey] = useState<string | null>(null);
+  /** The record picked for tonight, when it is not the day's. */
+  const [tonight, setTonight] = useState<string | null>(null);
   const main = useRef<HTMLDivElement>(null);
   /** The letter under a finger sliding along the letters. */
   const slidTo = useRef<string | null>(null);
@@ -106,7 +113,7 @@ export function Shelf(props: WithRecords) {
             {reading ? 'Reading…' : 'Read it again'}
           </button>
           <div className="view-switch" role="group" aria-label="Show the shelf as">
-            {DISPLAYS.map(({key, label}) => (
+            {DISPLAYS.filter(({key}) => narrow || key !== 'tonight').map(({key, label}) => (
               <button key={key} type="button" aria-pressed={display === key} onClick={() => setDisplay(key)}>
                 {key === 'flow' && <span className="head-more">Cover </span>}
                 {label}
@@ -114,20 +121,33 @@ export function Shelf(props: WithRecords) {
             ))}
           </div>
           {display === 'grid' && <CoverSize size={size} onSize={onSize} />}
-          <OrderMenu order={order} orders={SHELF_ORDERS} onOrder={setOrder} />
-          <FormatSwitch label="Show" format={format} onFormat={setFormat} />
+          {display !== 'tonight' && (
+            <>
+              <OrderMenu order={order} orders={SHELF_ORDERS} onOrder={setOrder} />
+              <FormatSwitch label="Show" format={format} onFormat={setFormat} />
+            </>
+          )}
         </div>
       </header>
 
-      <div className="shelf">
+      <div className={`shelf${display === 'tonight' ? ' is-tonight' : ''}`}>
         <div className="shelf-main" ref={main}>
           {display === 'flow' && (
-            <ShelfFlow {...props} records={sorted} index={index} onIndex={at => setFrontKey(sorted[at]?.key ?? null)} />
+            <ShelfFlow
+              {...props}
+              records={sorted}
+              index={index}
+              onIndex={at => setFrontKey(sorted[at]?.key ?? null)}
+              onGoesWith={key => {
+                setTonight(key);
+                if (narrow) setDisplay('tonight');
+              }}
+            />
           )}
           {display === 'spines' && <ShelfSpines {...props} records={sorted} sections={sections} />}
           {display === 'grid' && <OwnedWall {...props} records={sorted} sections={sections} />}
         </div>
-        {jumps.length > 1 && (
+        {display !== 'tonight' && jumps.length > 1 && (
           <nav
             className={`shelf-jumps${letters ? ' is-letters' : ''}`}
             aria-label="Jump to"
@@ -152,7 +172,9 @@ export function Shelf(props: WithRecords) {
             ))}
           </nav>
         )}
-        <ShelfCards {...props} records={records} />
+        {(!narrow || display === 'tonight') && (
+          <ShelfCards {...props} records={records} pickedKey={tonight} onPick={setTonight} />
+        )}
       </div>
     </>
   );
