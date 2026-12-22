@@ -519,28 +519,17 @@
   width: 100%;
 }
 
-.pick-mark {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--overlay);
-  color: var(--ink);
-  font-size: 14px;
+div.pick {
+  cursor: default;
 }
 
-.pick[aria-pressed='true'] .pick-mark {
-  background: var(--accent);
-  color: var(--on-scene);
-}
-
-.pick[aria-pressed='true'] img {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.picker .pick-grid li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
 }
 
 .wish-similar {
@@ -723,17 +712,6 @@
     padding: 10px 16px;
   }
 
-  /* The title and the format on one line, the tabs under them. */
-  .wishlist-head p {
-    flex: 1;
-    min-width: 72px;
-  }
-
-  .wishlist-tabs,
-  .wishlist-order {
-    order: 1;
-  }
-
   .cover-size {
     display: none;
   }
@@ -744,18 +722,12 @@
   }
 
   .wishlist-order {
-    /* What the tabs and the button leave of the line. */
-    flex: 1 1 80px;
-    min-width: 0;
-    max-width: 116px;
-    padding: 5px 20px 5px 10px;
-    background-position-x: right 8px;
+    padding-block: 5px;
     font-size: 13px;
-    text-overflow: ellipsis;
   }
 
   .wishlist-head .view-switch button {
-    padding: 5px 6.5px;
+    padding: 6px 10px;
     font-size: 13px;
   }
 

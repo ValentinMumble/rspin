@@ -59,6 +59,15 @@
   min-height: 0;
 }
 
+/* The controls of a part, in its head. */
+.head-controls {
+  display: contents;
+}
+
+.toggle .head-more {
+  color: inherit;
+}
+
 /* The shelf: the records, the jumps under them, the cards beside them. */
 .shelf {
   flex: 1;
@@ -664,8 +673,13 @@
     grid-template: 'main' minmax(0, 1fr) 'jumps' auto / minmax(0, 1fr);
   }
 
-  .shelf-cards {
+  .shelf .shelf-cards {
     display: none;
+  }
+
+  /* They are cards among Discover's own there. */
+  .discover .shelf-cards {
+    display: contents;
   }
 
   .discover {
@@ -682,23 +696,124 @@
   .records-menu {
     flex-direction: row;
     width: auto;
-    padding: 8px 12px 0;
+    padding: 4px 12px 0;
     border-right: 0;
-    overflow-x: auto;
-  }
-
-  .shelf-legend {
-    white-space: normal;
   }
 
   .records-menu button {
-    flex: none;
+    flex: 1;
+    justify-content: center;
     gap: 8px;
     min-height: 40px;
   }
 
+  /* The tab above says it already: only the controls stay, on one line that slides sideways. */
+  .wishlist-head h2,
+  .head-count,
+  .head-more,
+  .shelf-legend,
+  .wishlist-head p:not(:has(.notice, a)),
+  .wishlist-head:not(:has(button)) {
+    display: none;
+  }
+
+  .wishlist-head p {
+    flex: 1 0 100%;
+  }
+
+  .head-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .head-controls > * {
+    flex: none;
+  }
+
+  .head-refresh {
+    order: 3;
+  }
+
+  /* As large as the room between the controls and the letters allows. */
+  .flow {
+    gap: 12px;
+    min-height: 300px;
+    padding: 4px 0 8px;
+    container-type: size;
+  }
+
   .flow-stage {
-    --flow-size: clamp(150px, min(100vh - 575px, 66vw), 340px);
+    --flow-size: clamp(130px, min((100cqh - 142px) / 1.12, 74cqw), 380px);
+  }
+
+  .flow-caption b {
+    font-size: 22px;
+  }
+
+  .shelf-jumps {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .shelf-jumps button {
+    flex: none;
+    min-height: 34px;
+  }
+
+  .shelf-jumps.is-letters {
+    gap: 0;
+    padding-inline: 8px;
+    touch-action: none;
+  }
+
+  .shelf-jumps.is-letters button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 0;
+  }
+
+  .vibe,
+  .complete-set,
+  .discover-map {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+
+  .vibe-body {
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .vibe-text {
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vibe-text b {
+    font-size: 21px;
+  }
+
+  .vibe-mates li {
+    flex: 1;
+    max-width: 56px;
+  }
+
+  .vibe-mates img,
+  .vibe-mates .wish-blank {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .vibe-mates button {
+    width: 100%;
   }
 
   .spines {

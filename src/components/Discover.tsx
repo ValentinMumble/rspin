@@ -5,10 +5,12 @@ import {normalize} from '../likes';
 import {ofTheDay, pickOne} from '../shelf';
 import {artistKeys, loadSimilar} from '../similar';
 import type {ArtistRecord} from '../types';
+import {useMedia} from '../useMedia';
 import {wishKey, wishOf} from '../wishes';
 import {ArtistLink} from './ArtistPanel';
 import {Cover} from './Cover';
 import type {WithRecords} from './RecordsView';
+import {ShelfCards} from './ShelfCards';
 import {WishlistSimilar} from './WishlistSimilar';
 
 /** A record of the shelf or the hunt, as Discover shows it. */
@@ -22,7 +24,9 @@ interface Pick {
 
 /** Records with the ones that go with them: a vibe of the day, a map around the hunt, and the albums left to get. */
 export function Discover(props: WithRecords & {vibe: string | null}) {
-  const {wishlist} = props;
+  const {wishlist, collection} = props;
+  /** No room beside the shelf: its cards come here. */
+  const narrow = useMedia('(max-width: 1100px)');
   return (
     <>
       <header className="wishlist-head">
@@ -31,6 +35,7 @@ export function Discover(props: WithRecords & {vibe: string | null}) {
       </header>
       <div className="discover">
         <Vibe {...props} />
+        {narrow && collection.records && <ShelfCards {...props} records={collection.records} />}
         <CompleteSet {...props} />
         {wishlist.wishes.length > 0 && (
           <section className="discover-map" aria-labelledby="discover-map-title">

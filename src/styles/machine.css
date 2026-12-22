@@ -433,6 +433,21 @@
     padding-inline: 8px;
   }
 
+  /* All the letters on one line: the keys are too narrow for a light, so the letter lights up. */
+  [data-palette='machine'] .shelf-jumps.is-letters button {
+    min-width: 0;
+    border-inline-width: 1px;
+    font-size: 12px;
+  }
+
+  [data-palette='machine'] .shelf-jumps.is-letters button::before {
+    display: none;
+  }
+
+  [data-palette='machine'] .shelf-jumps.is-letters button[aria-current='true'] {
+    color: var(--accent);
+  }
+
   /* The bars are taller than their room here: the screen goes up with them. */
   [data-palette='machine'] .minimap {
     box-shadow:

@@ -1,6 +1,14 @@
 /* Touch screens: bigger targets, swipe hint instead of keys */
 
 @media (pointer: coarse) {
+  /* Safari zooms the page into any field with smaller text. */
+  input,
+  textarea,
+  select,
+  .app .wishlist-order {
+    font-size: 16px;
+  }
+
   .chip {
     padding: 6px 12px;
   }

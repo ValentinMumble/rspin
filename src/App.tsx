@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {AlbumPanel} from './components/AlbumPanel';
 import {ArtistPanel} from './components/ArtistPanel';
+import {Dock} from './components/Dock';
 import {Filters} from './components/Filters';
 import {Galaxy} from './components/Galaxy';
 import {GenresView} from './components/GenresView';
@@ -233,6 +234,7 @@ export default function App() {
         onSuggest={() => openSuggest()}
         onReview={() => setDialog('review')}
       />
+      <Dock view={view} onView={changeView} />
       <Filters
         filters={filters}
         hidden={view === 'wishlist'}

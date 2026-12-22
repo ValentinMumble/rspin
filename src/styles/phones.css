@@ -50,34 +50,8 @@
     display: none;
   }
 
-  /* The search and the views share a line, or have one each on the narrowest phones. */
-  .finder {
-    flex: 1 1 calc(100% - 170px);
-    min-width: 176px;
-  }
-
-  /* Its room stays, for the views to stay where they are. */
-  .finder[hidden] {
-    display: flex;
-    visibility: hidden;
-  }
-
-  .topbar > .view-switch {
-    order: 3;
-    margin-left: auto;
-  }
-
-  .decades {
-    order: 4;
-  }
-
   .finder .search {
     text-overflow: ellipsis;
-  }
-
-  /* Typing takes the room of the views. */
-  .topbar:has(.search:focus) > .view-switch {
-    display: none;
   }
 
   .finder .filters-button {

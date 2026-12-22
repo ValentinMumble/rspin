@@ -54,6 +54,9 @@
     .wish-section h3,
     .shelf-value,
     .spine-divider,
+    .genre-ranking h2,
+    .genre-detail h2,
+    .panel h2,
     .year.is-decade .year-label
   ) {
   letter-spacing: -0.025em;
@@ -327,8 +330,15 @@
   border-radius: 8px;
 }
 
-[data-palette='room'] :is(.theme-menu, .picker-find, .wishlist-order) {
+[data-palette='room'] :is(.theme-menu, .wishlist-order) {
   background-color: var(--bg-panel);
+}
+
+/* The records go under it out of focus, on the page's own light. */
+[data-palette='room'] .picker-find {
+  background: none;
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
 }
 
 [data-palette='room'] .decade-ghost {

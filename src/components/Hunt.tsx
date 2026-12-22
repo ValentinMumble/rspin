@@ -14,10 +14,16 @@ const FORMAT_KEYS = FORMATS.map(({key}) => key);
 
 /** The records you want: each with its shops, its price and how much you want it, and a search to add more. */
 export function Hunt(props: WithRecords) {
-  const {wishlist, format, onFormat, size, onSize, large} = props;
+  const {wishlist, size, onSize, large} = props;
   const {wishes} = wishlist;
   /** A visitor with no record yet starts on the search. Discogs' list comes a little later than the page. */
   const [adding, setAdding] = useState(wishes.length === 0 && !wishlist.onDiscogs);
+  /** Add was tapped: the search takes the typing. Not when the page opens on it, which would bring up a keyboard. */
+  const [asked, setAsked] = useState(false);
+  const add = (next: boolean) => {
+    setAsked(true);
+    setAdding(next);
+  };
   const [order, setOrder] = useStored('retrospin.wishlist-order', oneOf(ORDER_KEYS, 'added'));
   /** Which records show. Apart from the format new ones are wished on. */
   const [shownFormat, setShownFormat] = useStored('retrospin.wished-format', oneOf(FORMAT_KEYS, 'any'));
@@ -36,39 +42,45 @@ export function Hunt(props: WithRecords) {
       <header className="wishlist-head">
         <h2>Hunt</h2>
         <p>
-          {countOf(wishes)}
+          <span className="head-count">
+            {countOf(wishes)}
+            {fromDiscogs && wishes.length > 0 && ' · '}
+          </span>
           {fromDiscogs && wishes.length > 0 && (
-            <>
-              {' · '}
-              <a
-                href={WANTS_FROM_FRANCE}
-                target="_blank"
-                rel="noreferrer"
-                title="Your Discogs wantlist: every copy for sale in France"
-              >
-                For sale from France
-              </a>
-            </>
+            <a
+              href={WANTS_FROM_FRANCE}
+              target="_blank"
+              rel="noreferrer"
+              title="Your Discogs wantlist: every copy for sale in France"
+            >
+              For sale from France
+            </a>
           )}
           {wishlist.error && <span className="notice"> {wishlist.error.text}</span>}
         </p>
-        <button type="button" className="toggle records-add" aria-pressed={adding} onClick={() => setAdding(!adding)}>
-          {adding ? 'Done adding' : '+ Add records'}
-        </button>
-        <CoverSize size={size} onSize={onSize} />
-        {!adding && wishes.length > 1 && <OrderMenu order={order} orders={ORDER_KEYS} onOrder={setOrder} />}
-        {adding ? (
-          <FormatSwitch label="Wish for them on" format={format} onFormat={onFormat} />
-        ) : (
-          wishes.length > 0 && <FormatSwitch label="Show" format={shownFormat} onFormat={setShownFormat} />
-        )}
+        <div className="head-controls">
+          <button type="button" className="toggle records-add" aria-pressed={adding} onClick={() => add(!adding)}>
+            {adding ? (
+              <>
+                Done<span className="head-more"> adding</span>
+              </>
+            ) : (
+              <>
+                + Add<span className="head-more"> records</span>
+              </>
+            )}
+          </button>
+          <CoverSize size={size} onSize={onSize} />
+          {!adding && wishes.length > 1 && <OrderMenu order={order} orders={ORDER_KEYS} onOrder={setOrder} />}
+          {!adding && wishes.length > 0 && <FormatSwitch label="Show" format={shownFormat} onFormat={setShownFormat} />}
+        </div>
       </header>
 
-      {adding && <WishlistPicker {...props} large={large} />}
+      {adding && <WishlistPicker {...props} large={large} typing={asked} />}
       {!adding && wishes.length === 0 && (
         <div className="wishlist-empty">
           <p>Pick a few records you love: they land here, with links to find a copy of each.</p>
-          <button type="button" className="go" onClick={() => setAdding(true)}>
+          <button type="button" className="go" onClick={() => add(true)}>
             Pick records
           </button>
         </div>

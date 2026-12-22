@@ -12,7 +12,7 @@ import {ShelfFlow} from './ShelfFlow';
 import {ShelfSpines} from './ShelfSpines';
 
 const DISPLAYS = [
-  {key: 'flow', label: 'Cover Flow'},
+  {key: 'flow', label: 'Flow'},
   {key: 'spines', label: 'Spines'},
   {key: 'grid', label: 'Grid'},
 ] as const;
@@ -35,6 +35,8 @@ export function Shelf(props: WithRecords) {
   const [format, setFormat] = useStored('retrospin.owned-format', oneOf(FORMAT_KEYS, 'any'));
   const [frontKey, setFrontKey] = useState<string | null>(null);
   const main = useRef<HTMLDivElement>(null);
+  /** The letter under a finger sliding along the letters. */
+  const slidTo = useRef<string | null>(null);
 
   const sorted = useMemo(
     () =>
@@ -50,6 +52,8 @@ export function Shelf(props: WithRecords) {
     [sorted, order],
   );
   const jumps = [...new Set(sections)];
+  /** One letter each: they share one line, and a finger slides along them. */
+  const letters = jumps.every(section => section.length === 1);
   const found = sorted.findIndex(({key}) => key === frontKey);
   const index = found >= 0 ? found : 0;
 
@@ -78,9 +82,11 @@ export function Shelf(props: WithRecords) {
       <header className="wishlist-head">
         <h2>Shelf</h2>
         <p aria-live="polite">
-          {format === 'any'
-            ? countOf(records)
-            : `${sorted.length} of ${records.length} on ${format === 'cd' ? 'CD' : 'vinyl'}`}
+          <span className="head-count">
+            {format === 'any'
+              ? countOf(records)
+              : `${sorted.length} of ${records.length} on ${format === 'cd' ? 'CD' : 'vinyl'}`}
+          </span>
           {(error ?? news) && <span className="notice"> {error ?? news}</span>}
           {sorted.some(({key}) => !byKey.has(key)) && (
             <span className="shelf-legend">
@@ -89,19 +95,28 @@ export function Shelf(props: WithRecords) {
             </span>
           )}
         </p>
-        <button type="button" className="toggle" onClick={refresh} disabled={reading}>
-          {reading ? 'Reading…' : 'Read it again'}
-        </button>
-        <div className="view-switch" role="group" aria-label="Show the shelf as">
-          {DISPLAYS.map(({key, label}) => (
-            <button key={key} type="button" aria-pressed={display === key} onClick={() => setDisplay(key)}>
-              {label}
-            </button>
-          ))}
+        <div className="head-controls">
+          <button
+            type="button"
+            className="toggle head-refresh"
+            onClick={refresh}
+            disabled={reading}
+            title="Read your collection on Discogs now"
+          >
+            {reading ? 'Reading…' : 'Read it again'}
+          </button>
+          <div className="view-switch" role="group" aria-label="Show the shelf as">
+            {DISPLAYS.map(({key, label}) => (
+              <button key={key} type="button" aria-pressed={display === key} onClick={() => setDisplay(key)}>
+                {key === 'flow' && <span className="head-more">Cover </span>}
+                {label}
+              </button>
+            ))}
+          </div>
+          {display === 'grid' && <CoverSize size={size} onSize={onSize} />}
+          <OrderMenu order={order} orders={SHELF_ORDERS} onOrder={setOrder} />
+          <FormatSwitch label="Show" format={format} onFormat={setFormat} />
         </div>
-        {display === 'grid' && <CoverSize size={size} onSize={onSize} />}
-        <OrderMenu order={order} orders={SHELF_ORDERS} onOrder={setOrder} />
-        <FormatSwitch label="Show" format={format} onFormat={setFormat} />
       </header>
 
       <div className="shelf">
@@ -113,11 +128,22 @@ export function Shelf(props: WithRecords) {
           {display === 'grid' && <OwnedWall {...props} records={sorted} sections={sections} />}
         </div>
         {jumps.length > 1 && (
-          <nav className="shelf-jumps" aria-label="Jump to">
+          <nav
+            className={`shelf-jumps${letters ? ' is-letters' : ''}`}
+            aria-label="Jump to"
+            onPointerMove={event => {
+              if (!letters || event.pointerType !== 'touch') return;
+              const under = document.elementFromPoint(event.clientX, event.clientY);
+              const section = under?.closest<HTMLElement>('[data-section]')?.dataset.section;
+              if (section && section !== slidTo.current) jump(section);
+              slidTo.current = section ?? null;
+            }}
+          >
             {jumps.map(section => (
               <button
                 key={section}
                 type="button"
+                data-section={section}
                 aria-current={display === 'flow' && sections[index] === section ? 'true' : undefined}
                 onClick={() => jump(section)}
               >

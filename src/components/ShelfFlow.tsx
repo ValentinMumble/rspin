@@ -29,7 +29,7 @@ export function ShelfFlow({
   useLayoutEffect(() => {
     latest.current = {index, count: records.length, onIndex};
   });
-  const drag = useRef<{x: number; moved: boolean} | null>(null);
+  const drag = useRef({x: 0, held: false, moved: false});
 
   const go = (next: number) => {
     const {count, onIndex: move} = latest.current;
@@ -69,11 +69,11 @@ export function ShelfFlow({
   };
 
   const press = (event: PointerEvent) => {
-    drag.current = {x: event.clientX, moved: false};
+    drag.current = {x: event.clientX, held: true, moved: false};
   };
   const move = (event: PointerEvent) => {
     const held = drag.current;
-    if (!held) return;
+    if (!held.held) return;
     const steps = Math.trunc((held.x - event.clientX) / STEP);
     if (steps === 0) return;
     held.moved = true;
@@ -103,8 +103,9 @@ export function ShelfFlow({
         onKeyDown={keys}
         onPointerDown={press}
         onPointerMove={move}
-        onPointerUp={() => (drag.current = null)}
-        onPointerLeave={() => (drag.current = null)}
+        onPointerUp={() => (drag.current.held = false)}
+        onPointerCancel={() => (drag.current.held = false)}
+        onPointerLeave={() => (drag.current.held = false)}
       >
         {records.slice(Math.max(0, index - AROUND), index + AROUND + 1).map((record, position) => {
           const at = Math.max(0, index - AROUND) + position;
@@ -127,7 +128,7 @@ export function ShelfFlow({
               className={`flow-item${offset === 0 ? ' is-front' : ''}`}
               style={style}
               onClick={() => {
-                if (drag.current?.moved) return;
+                if (drag.current.moved) return;
                 if (offset === 0) open(record);
                 else go(at);
               }}
