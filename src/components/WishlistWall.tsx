@@ -1,3 +1,4 @@
+import {useBackdrop} from '../backdrop';
 import {sharpCover} from '../sizes';
 import type {Wish} from '../types';
 import {useInSteps} from '../useInSteps';
@@ -6,10 +7,11 @@ import type {Format} from '../shops';
 import {ArtistLink} from './ArtistPanel';
 import {Cover} from './Cover';
 import {MarkedCover} from './Marks';
+import {Priority} from './Priority';
 import {SectionTop} from './SectionTop';
 import {ShopLinks} from './ShopLinks';
 import {WishButtons} from './WishButtons';
-import type {WithIndex, WithSize} from './WishlistView';
+import type {WithIndex, WithSize} from './RecordsView';
 
 /** Every wish at a glance, each with its shops. */
 export function WishlistWall({
@@ -28,6 +30,7 @@ export function WishlistWall({
 }: WithIndex & WithSize & {wishes: Wish[]; order: Order}) {
   const sections = wishes.map(ORDERS[order].section);
   const drawn = useInSteps(wishes);
+  useBackdrop(wishes[0]?.cover);
   return (
     <ul className="wish-wall">
       {drawn.map((wish, index) => {
@@ -35,12 +38,15 @@ export function WishlistWall({
         const {artist, title, year} = wish;
         const owned = collection.ownedOn(artist, title);
         const action = album ? `Open ${title}` : `${title} is not on the timeline: ${owner ? 'add' : 'suggest'} it`;
+        const on = wishedOn(wish);
+        // Wanted on vinyl and on CD: two sleeves, one behind the other.
+        const stacked = on.includes('vinyl') && on.includes('cd');
         return (
           <li key={wish.key}>
             <SectionTop sections={sections} index={index} />
             <button
               type="button"
-              className={`wish-cover${album && album.id === selectedId ? ' is-selected' : ''}`}
+              className={`wish-cover${stacked ? ' is-stacked' : ''}${album && album.id === selectedId ? ' is-selected' : ''}`}
               title={action}
               aria-label={owned ? `${action}. You own it on ${owned}` : action}
               onClick={() => (album ? onOpen(album.id) : onSuggest(`${artist} ${title}`))}
@@ -64,6 +70,7 @@ export function WishlistWall({
               {year && ` · ${year}`}
             </span>
             <WishButtons wishlist={wishlist} wish={wish} small />
+            <Priority wishlist={wishlist} wish={wish} />
             <ShopLinks artist={artist} title={title} format={shopFormat(wish, format)} />
           </li>
         );

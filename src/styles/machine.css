@@ -1,0 +1,442 @@
+/*
+ * Small machine: the look HK, Chords and Flightdown share, after Teenage Engineering
+ * (papyrus/design/teenage-engineering.md). A nearly black case, square keys in black sockets with a light that turns
+ * orange, years and counts in red digits, thin lowercase Helvetica. The timeline is its sequencer: the years on a
+ * screen, an orange playhead in the middle.
+ */
+
+:root[data-font='machine'] {
+  --font-display: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-body: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-mono: 'Saira Variable', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+/* Thinned text is too thin here: the titles are light already. */
+[data-font='machine'] body {
+  -webkit-font-smoothing: auto;
+}
+
+[data-font='machine']
+  :is(.brand, .intro h1, .outro h2, .wishlist-head h2, .shelf-card h3, .discover h3, .wish-section h3, .shelf-value) {
+  font-weight: 300;
+  letter-spacing: -0.03em;
+}
+
+/* Lowercase for the machine's own words. A record or an artist keeps its capitals. */
+[data-font='machine']
+  :is(
+    .brand,
+    .intro h1,
+    .outro h2,
+    .wishlist-head h2,
+    .shelf-card h3,
+    .discover h3,
+    .view-switch button,
+    .records-menu button,
+    .toggle,
+    .go,
+    .connect,
+    .moods button
+  ) {
+  text-transform: lowercase;
+}
+
+[data-font='machine'] .brand {
+  font-size: 27px;
+  letter-spacing: -0.045em;
+}
+
+[data-font='machine'] :is(.intro h1, .outro h2) {
+  font-size: clamp(38px, 6.8vh, 66px);
+  line-height: 1;
+}
+
+[data-font='machine'] :is(.shelf-card h3, .discover h3) {
+  color: var(--ink);
+  font-size: 20px;
+}
+
+[data-font='machine'] .wish-section h3 {
+  font-size: 19px;
+}
+
+[data-font='machine'] :is(.flow-caption b, .vibe-text b) {
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+
+[data-font='machine'] :is(.card-title, .genre-album-title, .shelf-pick b, .birthdays b, .set-name b) {
+  font-weight: 500;
+}
+
+[data-font='machine'] .decade-ghost {
+  font-weight: 200;
+  letter-spacing: -0.06em;
+}
+
+[data-font='machine'] :is(.panel h2, .genre-ranking h2, .genre-detail h2, .dialog-head h2) {
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  text-transform: none;
+}
+
+/* Printed on the case: small squared capitals on a thin line. */
+[data-font='machine'] :is(.kicker, .era-label) {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+[data-font='machine'] .kicker {
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--muted);
+}
+
+:root[data-palette='machine'] {
+  --bg: #0b0b0c;
+  --bg-raised: color-mix(in srgb, var(--bg), #fff 5%);
+  --bg-panel: color-mix(in srgb, var(--bg), #fff 5%);
+  --ink: #f3f3f0;
+  --muted: #a6a7a9;
+  --faint: #7b7b80;
+  --line: #2f2f32;
+  --heart: #ff6a3d;
+  --accent: #ff4b12;
+  --on-scene: #111212;
+  --glow-1: transparent;
+  --glow-2: transparent;
+  --edge: rgb(255 255 255 / 9%);
+  --overlay: rgb(0 0 0 / 80%);
+  --window: rgb(255 255 255 / 9%);
+  --pill: 5px;
+  /* The machine's parts. */
+  --shine: rgb(255 255 255 / 13%);
+  --key: #2b2b2e;
+  --key-hi: color-mix(in srgb, var(--key), #fff 9%);
+  --cap: linear-gradient(165deg, var(--key-hi), var(--key)) padding-box;
+  --cap-edge: 0 1px 0 var(--shine), inset 0 1px 1px rgb(255 255 255 / 18%), inset -1px -2px 2px rgb(0 0 0 / 22%);
+  --cap-in: 0 1px 0 var(--shine), inset 0 2px 5px rgb(0 0 0 / 60%);
+  --led-off: #66666b;
+  --blue: #2a55b4;
+  --digit: #ff2217;
+  --screen: #040404;
+  --window-edge: 0 1px 0 var(--shine), 0 0 0 1px rgb(255 255 255 / 9%);
+  --section-edge:
+    0 0 0 1px color-mix(in srgb, var(--bg), #fff 10%), inset 0 0 0 5px color-mix(in srgb, var(--bg), #fff 2%);
+}
+
+/* Keys: a cap in a black socket, lit from the top left. */
+[data-palette='machine']
+  :is(
+    .toggle,
+    .go,
+    .connect,
+    .dice,
+    .chip,
+    .decade,
+    .wishlist-order,
+    .view-switch button,
+    .records-menu button,
+    .shelf-jumps button,
+    .moods button,
+    .light-up,
+    .cover-larger
+  ) {
+  position: relative;
+  border: 2px solid #000;
+  border-radius: 5px;
+  background: var(--cap);
+  box-shadow: var(--cap-edge);
+  color: var(--ink);
+  font-weight: 400;
+}
+
+[data-palette='machine']
+  :is(.toggle, .go, .connect, .moods button, .view-switch button, .decade, .shelf-jumps button):active {
+  box-shadow: var(--cap-in);
+}
+
+/* Chosen: deeper, its light on. */
+[data-palette='machine']
+  :is(
+    .toggle[aria-pressed='true'],
+    .decade.is-current,
+    .chip[aria-pressed='true'],
+    .view-switch button[aria-pressed='true'],
+    .records-menu button[aria-pressed='true'],
+    .shelf-jumps button[aria-current='true'],
+    .moods button[aria-pressed='true']
+  ) {
+  border-color: #000;
+  background: linear-gradient(165deg, var(--key), color-mix(in srgb, var(--key), #000 25%)) padding-box;
+  box-shadow: var(--cap-in);
+  color: var(--ink);
+  font-weight: 400;
+}
+
+[data-palette='machine']
+  :is(.view-switch button, .decade, .records-menu button, .shelf-jumps button, .moods button)::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--led-off);
+}
+
+[data-palette='machine']
+  :is(
+    .view-switch button[aria-pressed='true'],
+    .decade.is-current,
+    .records-menu button[aria-pressed='true'],
+    .shelf-jumps button[aria-current='true'],
+    .moods button[aria-pressed='true']
+  )::before {
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+}
+
+/* Keys side by side share one black bed. */
+[data-palette='machine'] :is(.view-switch, .decades, .moods, .shelf-jumps) {
+  gap: 0;
+}
+
+[data-palette='machine'] .view-switch {
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: #000;
+  box-shadow: 0 1px 0 var(--shine);
+}
+
+[data-palette='machine'] .view-switch button {
+  padding: 7px 13px;
+}
+
+[data-palette='machine'] .decade {
+  padding: 7px 13px;
+  font-family: var(--font-mono);
+}
+
+[data-palette='machine'] .moods button {
+  min-width: 62px;
+  min-height: 36px;
+}
+
+[data-palette='machine'] .shelf-jumps button {
+  min-width: 34px;
+  min-height: 34px;
+  font-family: var(--font-mono);
+}
+
+/* A scene's key keeps its own light. */
+[data-palette='machine'] .chip {
+  padding: 4px 10px;
+  color: var(--muted);
+}
+
+[data-palette='machine'] .chip::before,
+[data-palette='machine'] .chip[aria-pressed='true']::before {
+  width: 6px;
+  height: 6px;
+  background: var(--scene);
+}
+
+[data-palette='machine'] .chip[aria-pressed='true']::before {
+  box-shadow: 0 0 6px var(--scene);
+}
+
+[data-palette='machine'] .chip-all[aria-pressed='true']::before {
+  --scene: var(--accent);
+  display: block;
+}
+
+[data-palette='machine'] .toggle span {
+  color: inherit;
+}
+
+[data-palette='machine'] :is(.toggle, .wish-button)[aria-pressed='true'] span:first-child {
+  color: var(--accent);
+}
+
+[data-palette='machine'] .app .wishlist-order {
+  padding-block: 7px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23a6a7a9' stroke-width='1.5'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E")
+      no-repeat right 12px center,
+    var(--cap);
+}
+
+/* The blue key: the one that does the job. */
+[data-palette='machine'] .app .go {
+  background: linear-gradient(165deg, var(--blue), color-mix(in srgb, var(--blue), #000 40%)) padding-box;
+  color: #fff;
+}
+
+[data-palette='machine'] .search {
+  border-color: var(--line);
+  background: var(--screen);
+}
+
+[data-palette='machine'] .brand-disc {
+  width: 30px;
+  height: 30px;
+  border: 3px solid #1b1b1d;
+  box-shadow:
+    0 1px 0 var(--shine),
+    0 0 0 1px #000;
+}
+
+/* Red digits in a black window, the bars that are off showing faintly. */
+[data-palette='machine'] :is(.year-label, .records-count, .wish-section h3 span) {
+  position: relative;
+  display: inline-block;
+  padding: 5px 6px;
+  border-radius: 3px;
+  background: #000;
+  box-shadow: var(--window-edge);
+  color: var(--digit);
+  font-family: 'DSEG7 Classic', var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+[data-palette='machine'] :is(.year-label, .records-count)::before {
+  content: '8888';
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  opacity: 0.16;
+}
+
+[data-palette='machine'] .records-count {
+  min-width: calc(3ch + 12px);
+  text-align: right;
+}
+
+[data-palette='machine'] .records-count::before {
+  content: '888';
+}
+
+[data-palette='machine'] .records-menu button[aria-pressed='true'] .records-count {
+  color: var(--digit);
+}
+
+[data-palette='machine'] .year.is-decade .year-label {
+  color: var(--digit);
+  font-size: 14px;
+  line-height: 1;
+}
+
+[data-palette='machine'] .year.is-empty .year-label {
+  padding: 3px 4px;
+  font-size: 8px;
+  opacity: 0.55;
+}
+
+[data-palette='machine'] .year.is-empty .year-label::before {
+  top: 3px;
+  right: 4px;
+}
+
+/* The sequencer: the eras are its tracks, the playhead stays in the middle, the whole song is on the screen below. */
+[data-palette='machine'] .timeline {
+  position: relative;
+}
+
+[data-palette='machine'] .timeline::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 4;
+  width: 2px;
+  height: 96px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+[data-palette='machine'] .scroller {
+  background: linear-gradient(var(--screen), var(--screen)) no-repeat 0 0 / 100%
+    calc(var(--eras-h) + var(--axis-h) - 4px);
+}
+
+[data-palette='machine'] .era {
+  border: 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--era) 34%, #000);
+}
+
+[data-palette='machine'] .year-head {
+  border-top: 1px solid var(--muted);
+}
+
+[data-palette='machine'] .year-head::before {
+  width: 1px;
+  background: var(--muted);
+}
+
+[data-palette='machine'] .minimap {
+  margin-bottom: 14px;
+  border-radius: 8px;
+  background: var(--screen);
+  box-shadow:
+    0 0 0 8px var(--screen),
+    0 0 0 9px #343437;
+}
+
+[data-palette='machine'] .minimap-seg {
+  border-radius: 0;
+  opacity: 0.85;
+}
+
+[data-palette='machine'] .minimap-labels span {
+  color: var(--muted);
+}
+
+[data-palette='machine'] .minimap-window {
+  border-color: var(--accent);
+}
+
+/* Sections: screens set in the case. */
+[data-palette='machine'] :is(.shelf-card, .vibe, .complete-set, .discover-map) {
+  padding: 20px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg), #fff 5%);
+  box-shadow: var(--section-edge);
+}
+
+[data-palette='machine'] .records-menu button {
+  min-height: 48px;
+  padding: 0 10px 0 16px;
+}
+
+[data-palette='machine']
+  :is(.sleeve, .wish-cover img, .shelf-pick img, .birthdays img, .vibe-seed img, .vibe-mates img) {
+  border-radius: 2px;
+}
+
+[data-palette='machine'] .spine-divider {
+  color: var(--ink);
+  font-weight: 300;
+}
+
+@media (max-width: 760px) {
+  [data-palette='machine'] .view-switch button {
+    padding-inline: 8px;
+  }
+
+  /* The bars are taller than their room here: the screen goes up with them. */
+  [data-palette='machine'] .minimap {
+    box-shadow:
+      0 -8px 0 8px var(--screen),
+      0 -8px 0 9px #343437;
+  }
+}

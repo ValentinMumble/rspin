@@ -17,14 +17,14 @@ export const pressing = (id: number, artist: string, title: string, rest: Partia
 });
 
 /** A Discogs account in memory: its wantlist, and what can be found there. Only "owner-token" is the owner's. */
-export function fakeDiscogs(known: Pressing[], wanted: {id: number; added: string}[] = []) {
+export function fakeDiscogs(known: Pressing[], wanted: {id: number; added: string; rating?: number}[] = []) {
   const account = {wants: [...wanted], writes: [] as string[], busy: false};
-  const wantOf = ({id, added}: {id: number; added: string}) => {
+  const wantOf = ({id, added, rating = 0}: {id: number; added: string; rating?: number}) => {
     const item = known.find(one => one.id === id);
     if (!item) throw new Error(`No pressing ${id}`);
     const {title, year, artist, formats} = item;
     const record = {title, year, artists: [{name: artist}], formats: formats.map(name => ({name}))};
-    return {id, date_added: added, basic_information: record};
+    return {id, rating, date_added: added, basic_information: record};
   };
   const answer = (url: URL, method: string): Response => {
     if (url.pathname === '/oauth/identity') return Response.json({username: 'tester'});
@@ -40,8 +40,14 @@ export function fakeDiscogs(known: Pressing[], wanted: {id: number; added: strin
     }
     const id = Number(url.pathname.match(/^\/users\/tester\/wants\/(\d+)$/)?.[1]);
     if (id) {
-      account.writes.push(`${method} ${id}`);
+      const rating = url.searchParams.get('rating');
+      account.writes.push(`${method} ${id}${rating === null ? '' : ` rating ${rating}`}`);
       const listed = account.wants.some(item => item.id === id);
+      if (rating !== null) {
+        if (!listed) return Response.json({}, {status: 404});
+        account.wants = account.wants.map(item => (item.id === id ? {...item, rating: Number(rating)} : item));
+        return Response.json(wantOf(account.wants.find(item => item.id === id)!));
+      }
       if (method === 'DELETE') {
         account.wants = account.wants.filter(item => item.id !== id);
         return listed ? new Response(null, {status: 204}) : Response.json({}, {status: 404});

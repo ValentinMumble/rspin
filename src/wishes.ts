@@ -23,6 +23,8 @@ interface Sortable {
   title: string;
   year: number | null;
   addedAt: string | null;
+  /** How much it is wanted, 0 to 5: wishes only. */
+  rating?: number;
 }
 
 interface Sorting {
@@ -32,7 +34,7 @@ interface Sorting {
   section: (record: Sortable) => string;
 }
 
-export type Order = 'added' | 'released' | 'name' | 'artist';
+export type Order = 'added' | 'released' | 'name' | 'artist' | 'priority';
 
 /** Ways to sort the wishlist and the collection. Records with no known day or year come last. */
 export const ORDERS: Record<Order, Sorting> = {
@@ -57,7 +59,16 @@ export const ORDERS: Record<Order, Sorting> = {
       byName(first.artist, second.artist) || (first.year ?? Infinity) - (second.year ?? Infinity) || 0,
     section: record => record.artist,
   },
+  priority: {
+    label: 'Priority',
+    compare: (first, second) =>
+      (second.rating ?? 0) - (first.rating ?? 0) || (second.addedAt ?? '').localeCompare(first.addedAt ?? ''),
+    section: ({rating = 0}) => (rating ? `${'★'.repeat(rating)}` : 'No priority yet'),
+  },
 };
+
+/** The orders that make sense for records you own: they have no priority. */
+export const SHELF_ORDERS: Order[] = ['artist', 'name', 'released', 'added'];
 
 const alphabet = new Intl.Collator(undefined, {numeric: true});
 
@@ -162,4 +173,12 @@ export function changed(wishes: Wish[], {on, wish}: Sent): Wish[] {
   if (!on) return left;
   const known = finderOf(left)(wish.key);
   return [...left.filter(item => item !== known), joined(known, wish)];
+}
+
+/** "12 records, 1967 to 1994" */
+export function countOf(records: {year: number | null}[]) {
+  if (records.length === 0) return 'No record yet';
+  const years = records.flatMap(({year}) => year ?? []);
+  const span = years.length > 1 ? `, ${Math.min(...years)} to ${Math.max(...years)}` : '';
+  return `${records.length} ${records.length === 1 ? 'record' : 'records'}${span}`;
 }

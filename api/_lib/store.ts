@@ -13,6 +13,8 @@ export const PENDING = 'retrospin:pending';
 export const SIMILAR = 'retrospin:similar';
 /** The owner's Discogs collection, as last read. */
 export const OWNED = 'retrospin:discogs-owned';
+/** What the collection is worth, read again once a day. */
+export const OWNED_VALUE = 'retrospin:discogs-value';
 /** A record's cheapest used copy on Discogs, kept for a day. */
 export const offerKey = (record: string) => `retrospin:offer:${record}`;
 /** An artist's albums, kept for a month: `artist` is the name and the album it was asked from. */

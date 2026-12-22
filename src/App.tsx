@@ -10,7 +10,8 @@ import {SuggestDialog} from './components/SuggestDialog';
 import {Timeline, type TimelineHandle} from './components/Timeline';
 import {Intro, NoAlbum, Outro} from './components/TimelineTexts';
 import {TopBar} from './components/TopBar';
-import {WishlistView} from './components/WishlistView';
+import {RecordsView} from './components/RecordsView';
+import {useBackdrop} from './backdrop';
 import {genreLabel} from './genres';
 import {matchLikes} from './likes';
 import {useCollection} from './owned';
@@ -99,6 +100,8 @@ export default function App() {
 
   const selected = allAlbums.find(album => album.id === selectedId) ?? null;
   const selectedIndex = albums.findIndex(album => album.id === selectedId);
+  const middle = view === 'wishlist' ? null : albums.find(album => album.year === centerYear);
+  useBackdrop((selected ?? middle)?.spotify?.coverSmall);
   // An album's light-up belongs to it: opening another album or closing the panel ends it.
   const litIds = lit && (lit.seedId === null || lit.seedId === selectedId) ? lit.ids : null;
   const litGenre = lit?.genre ?? null;
@@ -311,7 +314,7 @@ export default function App() {
       )}
 
       {view === 'wishlist' && loadState === 'ready' && (
-        <WishlistView
+        <RecordsView
           allAlbums={allAlbums}
           likes={likes}
           wishlist={wishlist}

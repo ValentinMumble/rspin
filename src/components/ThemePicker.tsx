@@ -42,8 +42,8 @@ export function ThemePicker() {
       />
       {open && (
         <div className="theme-menu">
-          <p className="theme-section">Colors</p>
-          <div role="radiogroup" aria-label="Colors">
+          <p className="theme-section">Looks and colors</p>
+          <div role="radiogroup" aria-label="Looks and colors">
             {PALETTES.map(palette => (
               <button
                 key={palette.id}
@@ -51,7 +51,7 @@ export function ThemePicker() {
                 role="radio"
                 aria-checked={palette.id === theme.palette}
                 className="theme-option"
-                onClick={() => choose({palette: palette.id})}
+                onClick={() => choose({palette: palette.id, fonts: palette.fonts ?? theme.fonts})}
               >
                 <span className="theme-swatch" aria-hidden="true">
                   {palette.swatch.map(color => (

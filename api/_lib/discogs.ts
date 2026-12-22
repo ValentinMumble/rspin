@@ -1,5 +1,5 @@
 /** The owner's collection and wantlist, and used prices, on Discogs, with their personal key (DISCOGS_TOKEN). */
-import type {AddedOn, Medium, Offer, Owned, Wish} from '../../src/types';
+import type {AddedOn, CollectionValue, Medium, Offer, Owned, Wish} from '../../src/types';
 import {env, HttpError} from './http.js';
 import {normalize, tidy} from './names.js';
 
@@ -125,12 +125,14 @@ export async function collection(): Promise<Owned[]> {
 interface Want extends Listed {
   /** The pressing. */
   id: number;
+  /** Discogs' stars, 0 when none. */
+  rating?: number;
 }
 
 /** The records of a wantlist: one per artist and title, with all its pressings. */
 function wishesFrom(wants: Want[]): Wish[] {
   const wishes = new Map<string, Wish>();
-  for (const {id, date_added: added, basic_information: record} of wants) {
+  for (const {id, date_added: added, basic_information: record, rating = 0} of wants) {
     const {key, artist, title} = named(record);
     const known = wishes.get(key);
     const mediums = mediumsOf(record);
@@ -144,6 +146,7 @@ function wishesFrom(wants: Want[]): Wish[] {
       addedAt: firstDay([known?.addedAt, added]) ?? new Date().toISOString(),
       added: addedOn(known?.added, [medium], added),
       pressings: [...(known?.pressings ?? []), {id, medium}],
+      rating: Math.max(known?.rating ?? 0, rating),
     });
   }
   return [...wishes.values()].map(wish => ({...wish, year: Number.isFinite(wish.year) ? wish.year : null}));
@@ -168,6 +171,23 @@ export async function addWant(artist: string, title: string, format: 'Vinyl' | '
   const wants = await Promise.all(pressings.slice(0, WANTED).map(({id}) => discogs<Want>(`${route}/${id}`, 'PUT')));
   const wishes = wishesFrom(wants);
   return {...wishes[0], pressings: wishes.flatMap(wish => wish.pressings ?? [])};
+}
+
+/** Sets how much a record is wanted, on each of its pressings. */
+export async function rateWants(releases: number[], rating: number) {
+  const route = `users/${await username()}/wants`;
+  await Promise.all(releases.map(id => discogs<Want>(`${route}/${id}?rating=${rating}`, 'PUT')));
+}
+
+/** "€1,234.56" */
+const euros = (amount: string) => Number(amount.replace(/[^\d.]/g, '')) || 0;
+
+/** What the collection is worth, from Discogs' sold prices. */
+export async function collectionValue(): Promise<CollectionValue> {
+  const value = await discogs<Record<'minimum' | 'median' | 'maximum', string>>(
+    `users/${await username()}/collection/value?curr_abbr=EUR`,
+  );
+  return {minimum: euros(value.minimum), median: euros(value.median), maximum: euros(value.maximum)};
 }
 
 export async function removeWants(releases: number[]) {

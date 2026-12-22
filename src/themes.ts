@@ -6,6 +6,8 @@ export interface Palette {
   description: string;
   /** Background, accent and heart colors, for the picker. */
   swatch: [string, string, string];
+  /** The pairing a look is drawn with: a look changes the shapes too (src/styles/looks.css). */
+  fonts?: string;
 }
 
 export interface FontPairing {
@@ -17,6 +19,34 @@ export interface FontPairing {
 }
 
 export const PALETTES: Palette[] = [
+  {
+    id: 'machine',
+    name: 'Small machine',
+    description: 'After Teenage Engineering: keys, red digits, orange lights',
+    swatch: ['#0b0b0c', '#ff4b12', '#ff2217'],
+    fonts: 'machine',
+  },
+  {
+    id: 'hifi',
+    name: 'Hi-fi',
+    description: 'A lit tuner dial, blue glass and a red needle',
+    swatch: ['#0a0d10', '#7fd4ff', '#ff5a36'],
+    fonts: 'dial',
+  },
+  {
+    id: 'sleeve',
+    name: 'Blue sleeve',
+    description: 'Cobalt, orange and cream, flat and square',
+    swatch: ['#0f1c63', '#ff6a2b', '#f7efdd'],
+    fonts: 'sleeve',
+  },
+  {
+    id: 'room',
+    name: 'Listening room',
+    description: 'The page takes the colors of the record in front',
+    swatch: ['#101012', '#f5f5f2', '#ff5a78'],
+    fonts: 'room',
+  },
   {id: 'vinyl', name: 'Vinyl', description: 'Warm black and gold', swatch: ['#0e0c0a', '#f2c14e', '#ff4f6d']},
   {id: 'espresso', name: 'Espresso', description: 'Cream and oxblood', swatch: ['#15110e', '#e0533d', '#ff6b81']},
   {
@@ -94,6 +124,30 @@ export const FONT_PAIRINGS: FontPairing[] = [
     description: 'Bungee and Rubik',
     displayFont: "'Bungee', sans-serif",
   },
+  {
+    id: 'machine',
+    name: 'Printed',
+    description: 'Helvetica Neue and Saira',
+    displayFont: "'Helvetica Neue', Helvetica, sans-serif",
+  },
+  {
+    id: 'dial',
+    name: 'Dial',
+    description: 'Michroma and Archivo',
+    displayFont: "'Michroma', sans-serif",
+  },
+  {
+    id: 'sleeve',
+    name: 'Heavy',
+    description: 'Archivo, wide and black',
+    displayFont: "'Archivo Variable', sans-serif",
+  },
+  {
+    id: 'room',
+    name: 'Plain',
+    description: 'Schibsted Grotesk',
+    displayFont: "'Schibsted Grotesk Variable', sans-serif",
+  },
 ];
 
 export const DEFAULT_PALETTE = 'vinyl';
@@ -144,6 +198,10 @@ const FONT_FILES: Record<string, () => Promise<unknown>> = {
   typewriter: () => import('./fonts/typewriter.css'),
   editorial: () => import('./fonts/editorial.css'),
   signage: () => import('./fonts/signage.css'),
+  machine: () => import('./fonts/machine.css'),
+  dial: () => import('./fonts/dial.css'),
+  sleeve: () => import('./fonts/sleeve.css'),
+  room: () => import('./fonts/room.css'),
 };
 
 export async function loadFonts(pairing: FontPairing) {

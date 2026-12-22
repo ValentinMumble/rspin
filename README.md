@@ -10,18 +10,22 @@ your liked songs. Click an artist's name to see all their studio albums. The Gal
 Genres view ranks the genres with the most records (or the most liked ones) and explores one: its records, the genres
 around it, and its popular albums that are not on the timeline yet.
 
-The Wishlist view keeps the records you want to own: tick them from your liked songs or search any record, then
-- **Records:** see them all, grouped by date added, decade, name or artist, each with a search on Discogs (sellers in
-  France), Leboncoin, Momox, Vinted and Fnac, for vinyl or CD, and Discogs' lowest price worldwide.
-- **Similar:** see the records that go with them on a map, and add those too.
-- **Owned:** the owner's Discogs collection, sorted the same way and filtered by vinyl or CD. Owned records carry a small
-  vinyl or CD on their cover everywhere and are never suggested.
+The Records view has three parts:
+- **Shelf:** the owner's Discogs collection in Cover Flow, as spines or as a grid, with a letter bar to jump along it,
+  a record for tonight (calm or loud, picked again with the dice), the records whose birthday is this week and what
+  Discogs thinks the shelf is worth. Owned records carry a small vinyl or CD on their cover everywhere.
+- **Hunt:** the records you want, ticked from your liked songs or found by name, each with a search on Discogs (sellers
+  in France), Leboncoin, Momox, Vinted and Fnac, Discogs' lowest price worldwide, and a priority from one to five stars.
+  Two sleeves mean it is wanted on vinyl and on CD.
+- **Discover:** a vibe of the day from your shelf with the records of yours that go with it, the albums left to get by
+  the artists you have most of, and the records around your hunt on a map.
 
-A slider (a button on phones) makes the covers larger.
+A slider (a button on phones) makes the covers larger. The round colour button changes the look: a small music machine, a hi-fi, a
+blue record sleeve, a listening room, or plain colours and fonts.
 
 ![The timeline around 1979](docs/screenshots/timeline.webp)
 
-| An album | The galaxy | A genre | The wishlist |
+| An album | The galaxy | A genre | Records |
 | --- | --- | --- | --- |
 | ![NEU!'s first album, with its note, genres and Spotify player](docs/screenshots/album.webp) | ![Every record on rings by year, similar records close together](docs/screenshots/galaxy.webp) | ![The krautrock page of the Genres view](docs/screenshots/genres.webp) | ![Wished records with similar ones around them](docs/screenshots/wishlist.webp) |
 
@@ -39,7 +43,7 @@ A slider (a button on phones) makes the covers larger.
   fetched before it closed its free API on 1 December 2026), and so do the best-liked albums of artists not here yet.
 - An artist's studio albums come from MusicBrainz, with covers from Deezer, and stay in Redis for a month.
 - The wishlist stays in your browser, each record on vinyl, on CD or on both. The owner's is their Discogs wantlist: a
-  star adds the record's most common pressing in that format.
+  star adds the record's most common pressing in that format, and the priority is the want's Discogs rating.
 - A service worker keeps the app, its fonts and the last albums on your device: it opens at once, even offline.
   Discogs prices stay half a day.
 - "Connect Spotify" logs in from the browser (authorization code flow with PKCE, no server, no secret) and marks

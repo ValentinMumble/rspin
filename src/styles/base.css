@@ -18,6 +18,8 @@
   --overlay: rgba(14, 12, 10, 0.78);
   --window: rgba(244, 237, 225, 0.06);
   --scene-text: 100%;
+  /* The shape of buttons, switches and tags. */
+  --pill: 999px;
   --font-display: 'Anton', Impact, 'Arial Narrow', sans-serif;
   --font-body: 'Inter Variable', system-ui, -apple-system, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;

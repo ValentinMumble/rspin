@@ -33,6 +33,13 @@ describe('/api/wishlist', () => {
     expect(account.writes).toEqual(['PUT 2', 'DELETE 1']);
   });
 
+  it('keeps how much a record is wanted, and reads it back', async () => {
+    const account = fakeDiscogs(records, wanted);
+    expect(await (await ask('owner-token', {rate: [1], rating: 4})).json()).toEqual({rated: 1});
+    expect(account.writes).toEqual(['PUT 1 rating 4']);
+    expect(await (await ask('owner-token')).json()).toMatchObject({wishes: [{key: 'can|tago mago', rating: 4}]});
+  });
+
   it('changes nothing for a request it does not understand', async () => {
     const account = fakeDiscogs(records, wanted);
     const tooMany = Array.from({length: 51}, (_, index) => index);
@@ -42,6 +49,9 @@ describe('/api/wishlist', () => {
       {add: {artist: ' ', title: 'x'}},
       {remove: ['1']},
       {remove: tooMany},
+      {rate: [1], rating: 6},
+      {rate: [1], rating: 2.5},
+      {rate: tooMany, rating: 3},
     ]) {
       expect((await ask('owner-token', body)).status).toBe(400);
     }

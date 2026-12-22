@@ -1,5 +1,5 @@
 import {currentAccessToken} from './spotify';
-import type {Album, ArtistRecord, Medium, Offer, Owned, SceneKey, Wish} from './types';
+import type {Album, ArtistRecord, CollectionValue, Medium, Offer, Owned, SceneKey, Wish} from './types';
 
 // Query values use encodeURIComponent (spaces as %20): a "+" for a space does not survive every proxy.
 async function request<T>(path: string, init: RequestInit = {}, withLogin = false): Promise<T> {
@@ -118,6 +118,17 @@ export async function addWant({artist, title}: Wish, format: Medium | null) {
 
 export function removeWants(releases: number[]) {
   return request<{removed: number}>('/api/wishlist', {method: 'POST', body: JSON.stringify({remove: releases})}, true);
+}
+
+/** Says how much the owner wants a record, 0 to 5, on its pressings of their Discogs wantlist. */
+export function rateWants(releases: number[], rating: number) {
+  const body = JSON.stringify({rate: releases, rating});
+  return request<{rated: number}>('/api/wishlist', {method: 'POST', body}, true);
+}
+
+/** What the owner's collection is worth on Discogs, or null while the site has no Discogs key. */
+export async function fetchCollectionValue() {
+  return (await request<{value: CollectionValue | null}>('/api/discogs?value=1', {}, true)).value;
 }
 
 /** [album id, album id, strength 0-1, kind] */

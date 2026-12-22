@@ -90,7 +90,7 @@
 .country-tag,
 .scene-tag {
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: var(--pill);
   background: none;
   font: inherit;
   cursor: pointer;

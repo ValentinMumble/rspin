@@ -29,6 +29,15 @@ export interface Wish {
   mediums?: Medium[];
   /** Its pressings on the owner's Discogs wantlist, by Discogs' ids. */
   pressings?: {id: number; medium: Medium}[];
+  /** How much it is wanted, from 1 to 5 (Discogs' own stars on a want), 0 or none when not said. */
+  rating?: number;
+}
+
+/** What Discogs thinks a collection is worth, in euros, from its sold prices. */
+export interface CollectionValue {
+  minimum: number;
+  median: number;
+  maximum: number;
 }
 
 export type Medium = 'vinyl' | 'cd' | 'other';

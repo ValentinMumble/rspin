@@ -14,6 +14,7 @@
     "data": "python3 scripts/build_data.py && python3 scripts/seed_redis.py && python3 scripts/build_tags.py"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/fira-code": "^5.3.1",
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
@@ -21,6 +22,8 @@
     "@fontsource-variable/playfair-display": "^5.3.1",
     "@fontsource-variable/roboto-mono": "^5.3.1",
     "@fontsource-variable/rubik": "^5.3.1",
+    "@fontsource-variable/saira": "^5.3.1",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "@fontsource-variable/source-serif-4": "^5.3.2",
     "@fontsource-variable/space-grotesk": "^5.3.1",
     "@fontsource-variable/work-sans": "^5.3.1",
@@ -30,7 +33,9 @@
     "@fontsource/courier-prime": "^5.3.1",
     "@fontsource/dm-mono": "^5.3.1",
     "@fontsource/dm-serif-display": "^5.3.1",
+    "@fontsource/dseg7-classic": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/michroma": "^5.3.1",
     "@fontsource/rubik-mono-one": "^5.3.1",
     "@fontsource/shrikhand": "^5.3.1",
     "@fontsource/space-mono": "^5.3.1",

@@ -9,7 +9,7 @@ import {useInSteps} from '../useInSteps';
 import {albumWish, wishKey, wishOf} from '../wishes';
 import {Cover} from './Cover';
 import {MarkedCover} from './Marks';
-import type {WishlistViewProps, WithSize} from './WishlistView';
+import type {WishlistViewProps, WithSize} from './RecordsView';
 
 /** Records to tick: the ones you like on Spotify first, or any by name, on the timeline or not. */
 export function WishlistPicker({

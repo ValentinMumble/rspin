@@ -1,4 +1,4 @@
-import {addWant, removeWants, wantlist} from './_lib/discogs.js';
+import {addWant, rateWants, removeWants, wantlist} from './_lib/discogs.js';
 import {bearerToken, handle, HttpError, json, readJson} from './_lib/http.js';
 import {isAdmin} from './_lib/spotify.js';
 
@@ -24,11 +24,18 @@ export function GET(request: Request) {
 /**
  * POST /api/wishlist { add: { artist, title }, format?: 'vinyl' | 'cd' }: puts a record on it, and answers with it.
  * POST /api/wishlist { remove: [Discogs' ids of its pressings] }: takes a record off.
+ * POST /api/wishlist { rate: [Discogs' ids of its pressings], rating: 0 to 5 }: says how much it is wanted.
  */
 export function POST(request: Request) {
   return handle(async () => {
     await requireOwner(request);
-    const {add, format, remove} = await readJson(request);
+    const {add, format, remove, rate, rating} = await readJson(request);
+    const ids = (list: unknown): list is number[] =>
+      Array.isArray(list) && list.length <= 50 && list.every(Number.isSafeInteger);
+    if (ids(rate) && Number.isInteger(rating) && (rating as number) >= 0 && (rating as number) <= 5) {
+      await rateWants(rate, rating as number);
+      return json({rated: rate.length});
+    }
     if (Array.isArray(remove) && remove.length <= 50 && remove.every(Number.isSafeInteger)) {
       await removeWants(remove as number[]);
       return json({removed: remove.length});

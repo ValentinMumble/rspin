@@ -7,7 +7,7 @@ import {Cover} from './Cover';
 import {ShopLinks} from './ShopLinks';
 import {WishButtons} from './WishButtons';
 import {WishlistMap} from './WishlistMap';
-import type {WithIndex} from './WishlistView';
+import type {WithIndex} from './RecordsView';
 
 const SIZES = {known: 18, missing: 12};
 const NONE: Suggestion[] = [];

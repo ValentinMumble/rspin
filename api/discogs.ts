@@ -1,9 +1,9 @@
-import type {Offer, Owned} from '../src/types';
-import {collection, offer} from './_lib/discogs.js';
+import type {CollectionValue, Offer, Owned} from '../src/types';
+import {collection, collectionValue, offer} from './_lib/discogs.js';
 import {bearerToken, clientIp, handle, HttpError, json} from './_lib/http.js';
 import {normalize} from './_lib/names.js';
 import {isAdmin} from './_lib/spotify.js';
-import {offerKey, OWNED, rateLimit, redis} from './_lib/store.js';
+import {offerKey, OWNED, OWNED_VALUE, rateLimit, redis} from './_lib/store.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -40,13 +40,27 @@ async function owned(request: Request, refresh: boolean) {
   return json(fresh);
 }
 
+/** What the owner's collection is worth. Read again once a day. Null while the site has no Discogs key. */
+async function value(request: Request) {
+  if (!(await isAdmin(bearerToken(request)))) throw new HttpError(403, "Only the site owner's collection is here");
+  if (!process.env.DISCOGS_TOKEN) return json({value: null});
+  const store = redis();
+  const kept = await store.get<{value: CollectionValue; readAt: string}>(OWNED_VALUE);
+  if (kept && Date.now() - Date.parse(kept.readAt) < DAY) return json(kept);
+  const fresh = {value: await collectionValue(), readAt: new Date().toISOString()};
+  await store.set(OWNED_VALUE, fresh);
+  return json(fresh);
+}
+
 /**
  * GET /api/discogs?artist=&title=&format=vinyl|cd: the cheapest used copy on Discogs.
  * GET /api/discogs: the owner's collection (owner only).
+ * GET /api/discogs?value: what it is worth (owner only).
  */
 export function GET(request: Request) {
   return handle(async () => {
     const params = new URL(request.url).searchParams;
-    return params.has('title') ? price(request, params) : owned(request, params.has('refresh'));
+    if (params.has('title')) return price(request, params);
+    return params.has('value') ? value(request) : owned(request, params.has('refresh'));
   });
 }

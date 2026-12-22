@@ -127,7 +127,7 @@
   margin-top: 10px;
   padding: 10px 18px;
   border: 1px solid var(--accent);
-  border-radius: 999px;
+  border-radius: var(--pill);
   background: none;
   color: var(--accent);
   font-weight: 600;
@@ -413,7 +413,7 @@
   min-width: 22px;
   height: 22px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--pill);
   background: var(--overlay);
   font-size: 12px;
   color: var(--heart);

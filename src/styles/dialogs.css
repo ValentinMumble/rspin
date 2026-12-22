@@ -3,7 +3,7 @@
 .count-badge {
   margin-left: 6px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--pill);
   background: var(--heart);
   color: #fff;
   font-family: var(--font-mono);

@@ -5,14 +5,14 @@
   flex: none;
   padding: 2px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--pill);
   background: var(--bg-raised);
 }
 
 .view-switch button {
   padding: 5px 11px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--pill);
   background: none;
   color: var(--muted);
   font-size: 13.5px;

@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {addWant, fetchWishlist, removeWants} from './api';
+import {addWant, fetchWishlist, rateWants, removeWants} from './api';
 import {messageOf} from './errors';
 import type {Format} from './shops';
 import type {Album, Medium, Wish} from './types';
@@ -44,6 +44,8 @@ export interface Wishlist {
   mediumsOf: (key: string) => Medium[];
   /** Puts a record on the list, or takes it off: for one medium, or as a whole. */
   toggle: (wish: Wish, medium?: Medium) => void;
+  /** Says how much a record on the list is wanted, 0 to 5. */
+  rate: (wish: Wish, rating: number) => void;
   /** This is the owner's Discogs wantlist. */
   onDiscogs: boolean;
   /** What went wrong, and with which record. */
@@ -175,5 +177,25 @@ export function useWishlist(owner: boolean, allAlbums: Album[], format: Format):
     keep({...stored, wishes: next ? [...others, next] : others, unsent: next ? [...unsent, key] : unsent});
   };
 
-  return {wishes, has: key => find(key) !== undefined, mediumsOf, toggle, onDiscogs, error};
+  const rate = (wish: Wish, rating: number) => {
+    const found = find(wish.key);
+    if (!found) return;
+    const rated = (list: Wish[]) => list.map(item => (item.key === found.key ? {...item, rating} : item));
+    keep({...latest.current, wishes: rated(latest.current.wishes)});
+    if (!onDiscogs || !found.pressings?.length) return;
+    const ids = found.pressings.map(({id}) => id);
+    queue.current = queue.current.then(async () => {
+      try {
+        await rateWants(ids, rating);
+        setError(null);
+      } catch (problem) {
+        setError({
+          key: found.key,
+          text: `Discogs did not keep how much you want ${found.title}: ${messageOf(problem)}`,
+        });
+      }
+    });
+  };
+
+  return {wishes, has: key => find(key) !== undefined, mediumsOf, toggle, rate, onDiscogs, error};
 }

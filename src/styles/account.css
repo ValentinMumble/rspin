@@ -3,7 +3,7 @@
 .connect {
   padding: 7px 14px;
   border: 1px solid #1ed760;
-  border-radius: 999px;
+  border-radius: var(--pill);
   background: none;
   color: #1ed760;
   font-size: 14px;
@@ -30,7 +30,7 @@
   overflow: hidden;
   padding: 7px 12px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--pill);
   background: none;
   color: var(--muted);
   font-size: 13px;
