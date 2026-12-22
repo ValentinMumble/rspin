@@ -11,13 +11,14 @@ Genres view ranks the genres with the most records (or the most liked ones) and 
 around it, and its popular albums that are not on the timeline yet.
 
 The Records view has three parts:
-- **Shelf:** the owner's Discogs collection in Cover Flow, as spines or as a grid, with a letter bar to jump along it,
-  a record for tonight (calm or loud, picked again with the dice) with others to play after it, the records whose
-  birthday is this week and what Discogs thinks the shelf is worth. Owned records carry a small vinyl or CD on their
-  cover everywhere.
+- **Shelf:** the owner's Discogs collection in Cover Flow (vinyl in its sleeve, CDs in their case), as spines or as a
+  grid, with a letter bar to jump along it, a record for tonight (calm or loud, picked again with the dice) with others
+  to play after it, the records whose birthday is this week and what Discogs thinks the shelf is worth. Owned records
+  carry a small vinyl or CD on their cover everywhere.
 - **Hunt:** the records you want, starred from your liked songs or found on Spotify as you type, each with a search on
   Discogs (sellers in France), Leboncoin, Momox, Vinted and Fnac, Discogs' lowest price worldwide, and a priority from
-  one to five stars. Two sleeves mean it is wanted on vinyl and on CD.
+  one to five stars. Two sleeves mean it is wanted on vinyl and on CD. The owner's buy plan groups the cheapest copies
+  found by shop, with totals, from a dated check of the shops.
 - **Discover:** the records to get next: the ones that go with your hunt, in rows or on a map, then the albums you miss
   by the artists you have most of.
 

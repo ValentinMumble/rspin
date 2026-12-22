@@ -2,7 +2,8 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {addWant, fetchWishlist, rateWants, removeWants} from './api';
 import {messageOf} from './errors';
 import type {Format} from './shops';
-import type {Album, Medium, Wish} from './types';
+import {planFor} from './plan';
+import type {Album, BuyPlan, Medium, Wish} from './types';
 import {albumWish, changed, finder, finderOf, joined, ORDERS, wishedOn, wishKey, without, type Sent} from './wishes';
 
 const KEY = 'retrospin.wishlist';
@@ -13,6 +14,7 @@ interface Stored {
   unsent: string[];
   /** The last changes made on Discogs: its own list shows them half a minute later. */
   sent: Sent[];
+  plan?: BuyPlan | null;
 }
 
 const LATE = 2 * 60 * 1000;
@@ -21,7 +23,7 @@ function load(): Stored {
   try {
     const stored = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Stored | null;
     if (Array.isArray(stored?.wishes))
-      return {wishes: stored.wishes, unsent: stored.unsent ?? [], sent: stored.sent ?? []};
+      return {wishes: stored.wishes, unsent: stored.unsent ?? [], sent: stored.sent ?? [], plan: stored.plan};
   } catch {
     // Storage blocked or unreadable: an empty list.
   }
@@ -46,6 +48,8 @@ export interface Wishlist {
   toggle: (wish: Wish, medium?: Medium) => void;
   /** Says how much a record on the list is wanted, 0 to 5. */
   rate: (wish: Wish, rating: number) => void;
+  /** Where to buy the records of the list for the least. */
+  plan: BuyPlan | null;
   /** This is the owner's Discogs wantlist. */
   onDiscogs: boolean;
   /** What went wrong, and with which record. */
@@ -81,7 +85,7 @@ export function useWishlist(owner: boolean, allAlbums: Album[], format: Format):
       const done = (pressings: Wish['pressings'], added = wish) => {
         const sent = {at: Date.now(), on, wish: {...added, pressings}};
         const {wishes, sent: earlier} = latest.current;
-        keep({wishes: changed(wishes, sent), unsent: [], sent: [...earlier, sent]});
+        keep({...latest.current, wishes: changed(wishes, sent), unsent: [], sent: [...earlier, sent]});
       };
       const run = async () => {
         try {
@@ -114,13 +118,13 @@ export function useWishlist(owner: boolean, allAlbums: Album[], format: Format):
     let cancelled = false;
     const readList = async () => {
       try {
-        const list = await fetchWishlist();
+        const {wishes: list, plan} = await fetchWishlist();
         if (cancelled) return;
         setAway(!list);
         if (!list) return;
         const {wishes, unsent} = latest.current;
         const sent = latest.current.sent.filter(({at}) => Date.now() - at < LATE);
-        keep({wishes: sent.reduce(changed, list), unsent: [], sent});
+        keep({wishes: sent.reduce(changed, list), unsent: [], sent, plan});
         for (const wish of wishes.filter(({key}) => unsent.includes(key))) {
           for (const medium of wishedOn(wish)) send(wish, true, medium);
         }
@@ -157,6 +161,7 @@ export function useWishlist(owner: boolean, allAlbums: Album[], format: Format):
     return [...listed.values()].sort(ORDERS.added.compare);
   }, [stored.wishes, changes, findAlbum]);
   const find = useMemo(() => finderOf(wishes), [wishes]);
+  const plan = useMemo(() => planFor(stored.plan ?? null, wishes), [stored.plan, wishes]);
 
   const mediumsOf = (key: string) => {
     const found = find(key);
@@ -197,5 +202,5 @@ export function useWishlist(owner: boolean, allAlbums: Album[], format: Format):
     });
   };
 
-  return {wishes, has: key => find(key) !== undefined, mediumsOf, toggle, rate, onDiscogs, error};
+  return {wishes, has: key => find(key) !== undefined, mediumsOf, toggle, rate, plan, onDiscogs, error};
 }

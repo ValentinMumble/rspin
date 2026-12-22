@@ -15,6 +15,8 @@ export const SIMILAR = 'retrospin:similar';
 export const OWNED = 'retrospin:discogs-owned';
 /** What the collection is worth, read again once a day. */
 export const OWNED_VALUE = 'retrospin:discogs-value';
+/** The owner's buy plan (BuyPlan in src/types.ts): written by hand after a check of the shops, which refuse programs. */
+export const BUY_PLAN = 'retrospin:buy-plan';
 /** A record's cheapest used copy on Discogs, kept for a day. */
 export const offerKey = (record: string) => `retrospin:offer:${record}`;
 /** An artist's albums, kept for a month: `artist` is the name and the album it was asked from. */

@@ -136,6 +136,7 @@ export function Shelf(props: WithRecords) {
             <ShelfFlow
               {...props}
               records={sorted}
+              format={format}
               index={index}
               onIndex={at => setFrontKey(sorted[at]?.key ?? null)}
               onGoesWith={key => {

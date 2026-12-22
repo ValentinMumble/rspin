@@ -33,6 +33,38 @@ export interface Wish {
   rating?: number;
 }
 
+/** A copy found in a shop. */
+export interface PlanCopy {
+  /** The pressing on the owner's Discogs wantlist it is for. */
+  id: number;
+  artist: string;
+  title: string;
+  medium: Medium;
+  /** Null when no copy was found. */
+  euros: number | null;
+  /** Its own delivery, when it is sent apart and not in the price. */
+  delivery?: number;
+  note?: string;
+  url: string;
+}
+
+export interface PlanOrder {
+  shop: string;
+  note?: string;
+  /** Delivery of the whole order, free from `freeFrom` euros of records. */
+  delivery?: number;
+  freeFrom?: number;
+  copies: PlanCopy[];
+}
+
+/** Where to buy the owner's wantlist for the least, from a check of the shops made by hand on a given day. */
+export interface BuyPlan {
+  checkedOn: string;
+  orders: PlanOrder[];
+  /** Too dear today, or not for sale. */
+  waiting: PlanCopy[];
+}
+
 /** What Discogs thinks a collection is worth, in euros, from its sold prices. */
 export interface CollectionValue {
   minimum: number;

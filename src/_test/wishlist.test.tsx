@@ -61,7 +61,7 @@ beforeEach(() => {
   Object.assign(discogs, {wants: [], listed: null, calls: [], down: false, refuses: false});
   vi.mocked(api.fetchWishlist).mockImplementation(async () => {
     if (discogs.down) throw new Error('No connection to Rspin');
-    return discogs.listed ?? discogs.wants;
+    return {wishes: discogs.listed ?? discogs.wants, plan: null};
   });
   vi.mocked(api.addWant).mockImplementation(async (wish, format) => {
     discogs.calls.push(`add ${wish.title} ${format}`);

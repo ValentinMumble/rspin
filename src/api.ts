@@ -1,5 +1,5 @@
 import {currentAccessToken} from './spotify';
-import type {Album, ArtistRecord, CollectionValue, Medium, Offer, Owned, SceneKey, Wish} from './types';
+import type {Album, ArtistRecord, BuyPlan, CollectionValue, Medium, Offer, Owned, SceneKey, Wish} from './types';
 
 // Query values use encodeURIComponent (spaces as %20): a "+" for a space does not survive every proxy.
 async function request<T>(path: string, init: RequestInit = {}, withLogin = false): Promise<T> {
@@ -105,9 +105,9 @@ export async function fetchOffer(artist: string, title: string, format: string) 
   return (await request<{offer: Offer | null}>(`/api/discogs?${query}`)).offer;
 }
 
-/** The owner's wishlist, from Discogs. Null while the site has no Discogs key. */
-export async function fetchWishlist() {
-  return (await request<{wishes: Wish[] | null}>('/api/wishlist', {}, true)).wishes;
+/** The owner's wishlist, from Discogs, and their buy plan. Null while the site has no Discogs key. */
+export function fetchWishlist() {
+  return request<{wishes: Wish[] | null; plan: BuyPlan | null}>('/api/wishlist', {}, true);
 }
 
 /** Puts a record on the owner's Discogs wantlist, and answers with it as Discogs names it. No medium: any. */

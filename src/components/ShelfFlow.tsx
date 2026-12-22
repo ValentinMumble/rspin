@@ -1,6 +1,7 @@
 import {useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent} from 'react';
 import {useBackdrop} from '../backdrop';
 import {mediumNames} from '../owned';
+import type {Format} from '../shops';
 import {sharpCover} from '../sizes';
 import type {Owned} from '../types';
 import {ArtistLink} from './ArtistPanel';
@@ -15,6 +16,7 @@ const STEP = 48;
 /** The shelf one record at a time, the others turned away on each side, as Cover Flow did. */
 export function ShelfFlow({
   records,
+  format,
   index,
   onIndex,
   byKey,
@@ -25,6 +27,8 @@ export function ShelfFlow({
   onGoesWith,
 }: WithRecords & {
   records: Owned[];
+  /** What the shelf shows: a record owned on both is drawn as this one, or as vinyl. */
+  format: Format;
   index: number;
   onIndex: (index: number) => void;
   /** Shows the records that go with this one. */
@@ -87,6 +91,7 @@ export function ShelfFlow({
     go(latest.current.index + steps);
   };
 
+  const onCd = ({mediums}: Owned) => mediums.includes('cd') && (format === 'cd' || !mediums.includes('vinyl'));
   const front = records[index];
   useBackdrop(front && (byKey.get(front.key)?.spotify?.coverSmall ?? front.cover));
   if (!front) return null;
@@ -131,7 +136,7 @@ export function ShelfFlow({
               role="option"
               aria-selected={offset === 0}
               aria-label={`${record.title}, ${record.artist}`}
-              className={`flow-item${offset === 0 ? ' is-front' : ''}`}
+              className={`flow-item ${onCd(record) ? 'is-cd' : 'is-vinyl'}${offset === 0 ? ' is-front' : ''}`}
               style={style}
               onClick={() => {
                 if (drag.current.moved) return;
@@ -139,7 +144,11 @@ export function ShelfFlow({
                 else go(at);
               }}
             >
-              <Cover src={offset === 0 ? sharpCover(small, byKey.get(record.key)) : small} title={record.title} />
+              {/* The record slides out of the sleeve in front only: a disc on each of the 13 would be slow to draw. */}
+              {offset === 0 && !onCd(record) && <span className="flow-disc" aria-hidden="true" />}
+              <div className="flow-case">
+                <Cover src={offset === 0 ? sharpCover(small, byKey.get(record.key)) : small} title={record.title} />
+              </div>
             </div>
           );
         })}

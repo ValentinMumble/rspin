@@ -214,7 +214,8 @@
 
 [data-palette='sleeve']
   :is(.sleeve, .shelf-card, .discover-map, .records-menu button, .dice, .shelf-jumps button, .era),
-[data-palette='sleeve'] :is(.wish-cover, .shelf-pick, .birthdays, .goes-with, .flow-item) img {
+[data-palette='sleeve'] :is(.wish-cover, .shelf-pick, .birthdays, .goes-with) img,
+[data-palette='sleeve'] .is-vinyl .flow-case {
   border-radius: 0;
 }
 
@@ -310,7 +311,7 @@
   border-radius: 20px;
 }
 
-[data-palette='room'] :is(.wish-cover, .shelf-pick, .flow-item) img,
+[data-palette='room'] :is(.wish-cover, .shelf-pick) img,
 [data-palette='room'] :is(.sleeve, .wish-cover.is-stacked::before) {
   border-radius: 8px;
 }
