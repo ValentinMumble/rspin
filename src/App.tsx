@@ -328,6 +328,7 @@ export default function App() {
           onOpen={setSelectedId}
           onArtist={openArtist}
           onSuggest={openSuggest}
+          onPublished={addAlbum}
           onConnect={loginAvailable ? () => void startLogin() : null}
         />
       )}

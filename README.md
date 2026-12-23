@@ -16,10 +16,10 @@ The Records view has three parts:
   again with the dice) with others to play after it, the records whose birthday is this week and what Discogs thinks
   the shelf is worth. The owner's stars on a record are Discogs' own. Owned records carry a small vinyl or CD on their
   cover everywhere.
-- **Hunt:** the records you want, picked from your liked songs or found on Spotify as you type, each with a search on
-  Discogs (sellers in France), Leboncoin, Momox, Vinted and Fnac, Discogs' lowest price worldwide, and a priority from
-  one to five stars. Two sleeves mean it is wanted on vinyl and on CD. The owner's buy plan groups the cheapest copies
-  found by shop, with totals, from a dated check of the shops.
+- **Hunt:** the records you want, picked from your liked songs or found on Spotify as you type (the owner's go on
+  the timeline too), each with a search on Discogs (sellers in France), Leboncoin, Momox, Vinted and Fnac, Discogs'
+  lowest price worldwide, and a priority from one to five stars. Two sleeves mean it is wanted on vinyl and on CD. The
+  owner's buy plan groups the cheapest copies found by shop, with totals, from a dated check of the shops.
 - **Discover:** the records to get next: the ones that go with the records you gave 4 or 5 stars on Discogs (with your
   hunt while nothing has stars), in rows or on a map, then the albums you miss by the artists you love most.
 

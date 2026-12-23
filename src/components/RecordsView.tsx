@@ -28,6 +28,8 @@ export interface WishlistViewProps {
   onOpen: (id: string) => void;
   onArtist: OpenArtist;
   onSuggest: (query: string) => void;
+  /** The owner put an album on the timeline. */
+  onPublished: (album: Album) => void;
   /** Connects Spotify, when the visitor has not. */
   onConnect: (() => void) | null;
 }
