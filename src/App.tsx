@@ -25,7 +25,7 @@ import {useAlbums} from './useAlbums';
 import {useFilters} from './useFilters';
 import {useGalaxyLinks} from './useGalaxyLinks';
 import {useKeyboard} from './useKeyboard';
-import {VIEWS} from './views';
+import {backToTop, VIEWS} from './views';
 import {wishKey} from './wishes';
 import {useWishlist} from './wishlist';
 
@@ -220,7 +220,7 @@ export default function App() {
       <TopBar
         view={view}
         onView={changeView}
-        onHome={() => timelineRef.current?.scrollToEdge('start')}
+        onHome={() => (view === 'timeline' ? timelineRef.current?.scrollToEdge('start') : backToTop())}
         year={centerYear}
         onYear={year => timelineRef.current?.scrollToYear(year)}
         query={query}

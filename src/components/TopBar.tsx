@@ -45,6 +45,8 @@ export function TopBar({
   onReview,
 }: TopBarProps) {
   const {owner, pendingCount, syncing} = account;
+  /** Adding to the timeline and showing only one's artists change nothing on Records. */
+  const onRecords = view === 'wishlist';
   const currentDecade = year - (year % 10);
   const disconnect = () => {
     if (!window.confirm('Disconnect Spotify from Rspin?')) return;
@@ -86,7 +88,7 @@ export function TopBar({
           </button>
         ))}
       </nav>
-      <div className="finder" hidden={view === 'wishlist'}>
+      <div className="finder" hidden={onRecords}>
         <input
           className="search"
           type="search"
@@ -110,53 +112,58 @@ export function TopBar({
         </button>
       </div>
       <div className="actions">
-        <button
-          type="button"
-          className="toggle"
-          onClick={onSuggest}
-          aria-label={owner ? 'Add an album' : 'Suggest an album'}
-          title={owner ? 'Add an album' : 'Suggest an album'}
-        >
-          <span aria-hidden="true">+</span>
-          <span className="wide-label">{owner ? ' Add' : ' Suggest'}</span>
-        </button>
-        {owner && (
-          <button type="button" className="toggle" onClick={onReview}>
-            Review{pendingCount > 0 && <b className="count-badge">{pendingCount}</b>}
+        {!onRecords && (
+          <button
+            type="button"
+            className="toggle"
+            onClick={onSuggest}
+            aria-label={owner ? 'Add an album' : 'Suggest an album'}
+            title={owner ? 'Add an album' : 'Suggest an album'}
+          >
+            <span aria-hidden="true">+</span>
+            <span className="wide-label">{owner ? ' Add' : ' Suggest'}</span>
           </button>
         )}
-        {liked ? (
-          <>
-            <button
-              type="button"
-              className="toggle"
-              aria-pressed={filters.mineOnly}
-              aria-label="Only my artists"
-              onClick={() => filters.setMineOnly(!filters.mineOnly)}
-              title="Only albums by artists from your Spotify liked songs"
-            >
-              <span aria-hidden="true">♥</span>
-              <span className="wide-label"> My artists</span>
-            </button>
-            <button type="button" className="account" onClick={disconnect} title="Disconnect Spotify">
-              <span className="wide-label">{syncing ? 'Syncing…' : (account.name ?? 'Spotify')} </span>
-              <span aria-hidden="true">×</span>
-            </button>
-          </>
-        ) : (
-          loginAvailable && (
-            <button type="button" className="connect" onClick={() => void startLogin()} disabled={syncing}>
-              {syncing ? (
-                'Loading…'
-              ) : (
-                <>
-                  <span className="wide-label">Connect </span>Spotify
-                </>
-              )}
-            </button>
-          )
+        {owner && pendingCount > 0 && (
+          <button type="button" className="toggle" onClick={onReview}>
+            Review<b className="count-badge">{pendingCount}</b>
+          </button>
         )}
-        <ThemePicker />
+        {liked
+          ? !onRecords && (
+              <button
+                type="button"
+                className="toggle"
+                aria-pressed={filters.mineOnly}
+                aria-label="Only my artists"
+                onClick={() => filters.setMineOnly(!filters.mineOnly)}
+                title="Only albums by artists from your Spotify liked songs"
+              >
+                <span aria-hidden="true">♥</span>
+                <span className="wide-label"> My artists</span>
+              </button>
+            )
+          : loginAvailable && (
+              <button type="button" className="connect" onClick={() => void startLogin()} disabled={syncing}>
+                {syncing ? (
+                  'Loading…'
+                ) : (
+                  <>
+                    <span className="wide-label">Connect </span>Spotify
+                  </>
+                )}
+              </button>
+            )}
+        <ThemePicker>
+          {liked && (
+            <div className="theme-account">
+              <span>{syncing ? 'Syncing…' : (account.name ?? 'Spotify')}</span>
+              <button type="button" className="text-button" onClick={disconnect}>
+                Disconnect Spotify
+              </button>
+            </div>
+          )}
+        </ThemePicker>
       </div>
     </header>
   );

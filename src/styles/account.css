@@ -22,26 +22,21 @@
   cursor: progress;
 }
 
-.account {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 160px;
-  overflow: hidden;
-  padding: 7px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--pill);
-  background: none;
-  color: var(--muted);
+/* In the round button's menu. */
+.theme-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--line);
   font-size: 13px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  cursor: pointer;
 }
 
-.account:hover {
-  color: var(--ink);
-  border-color: var(--ink);
+.theme-account .text-button {
+  padding: 0;
+  font-size: inherit;
 }
 
 .link {

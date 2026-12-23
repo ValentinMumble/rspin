@@ -1,7 +1,8 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {applyTheme, FONT_PAIRINGS, loadFonts, PALETTES, storedTheme} from '../themes';
 
-export function ThemePicker() {
+/** The round button's menu: the Spotify account when there is one, then the looks. */
+export function ThemePicker({children}: {children?: ReactNode}) {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState(storedTheme);
   const pickerRef = useRef<HTMLDivElement>(null);
@@ -35,13 +36,14 @@ export function ThemePicker() {
       <button
         type="button"
         className="theme-button"
-        aria-label="Change colors and fonts"
+        aria-label="Account, colors and fonts"
         aria-expanded={open}
-        title="Colors and fonts"
+        title="Account, colors and fonts"
         onClick={() => setOpen(value => !value)}
       />
       {open && (
         <div className="theme-menu">
+          {children}
           <p className="theme-section">Looks and colors</p>
           <div role="radiogroup" aria-label="Looks and colors">
             {PALETTES.map(palette => (

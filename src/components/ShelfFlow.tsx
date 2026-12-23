@@ -12,6 +12,7 @@ import {largestCover, mediumCover, useCovers} from '../covers';
 import {mediumNames} from '../owned';
 import type {Format} from '../shops';
 import type {Owned} from '../types';
+import {wheelSteps} from '../wheel';
 import {ArtistLink} from './ArtistPanel';
 import {Cover} from './Cover';
 import type {WithRecords} from './RecordsView';
@@ -21,7 +22,7 @@ import {Stars} from './Stars';
 const AROUND = 6;
 /** The ones beside it are nearly as large on screen: they get a sharp cover too. */
 const SHARP = 2;
-/** A swipe this long, in pixels, moves one record. */
+/** A drag this long, in pixels, moves one record. */
 const STEP = 48;
 
 /** The shelf one record at a time, the others turned away on each side, as Cover Flow did. */
@@ -62,15 +63,14 @@ export function ShelfFlow({
   useEffect(() => {
     const element = stage.current;
     if (!element) return;
-    let travelled = 0;
+    const stepsOf = wheelSteps();
     const wheel = (event: WheelEvent) => {
       const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
       event.preventDefault();
-      travelled += delta;
-      if (Math.abs(travelled) < STEP) return;
+      const steps = stepsOf(delta, event.timeStamp);
+      if (steps === 0) return;
       const {index: now, count, onIndex: move} = latest.current;
-      move(Math.max(0, Math.min(count - 1, now + Math.trunc(travelled / STEP))));
-      travelled %= STEP;
+      move(Math.max(0, Math.min(count - 1, now + steps)));
     };
     element.addEventListener('wheel', wheel, {passive: false});
     return () => element.removeEventListener('wheel', wheel);

@@ -42,8 +42,8 @@ colours and fonts.
   links and songs from Spotify, the band's country from [MusicBrainz](https://musicbrainz.org), and the tags from
   [Last.fm](https://www.last.fm), which give the scene and the genres. Suggestions wait for review. The
   records added from the owner's shelf have their genres from Discogs.
-- The site owner (the Spotify account in `ADMIN_SPOTIFY_USER_ID`) sees a Review button to approve or reject them,
-  and can correct the scene or year. The owner's own suggestions go live at once.
+- The site owner (the Spotify account in `ADMIN_SPOTIFY_USER_ID`) sees a Review button when some are
+  waiting, to approve or reject them, and can correct the scene or year. The owner's own suggestions go live at once.
 - Similar artists come from [Deezer](https://developers.deezer.com/api) (and from Last.fm for the first 440 albums,
   fetched before it closed its free API on 1 December 2026), and so do the best-liked albums of artists not here yet.
 - An artist's studio albums come from MusicBrainz, with covers from Deezer, and stay in Redis for a month.
