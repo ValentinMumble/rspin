@@ -94,6 +94,13 @@ function dayName(date: Date) {
   return month.format(date);
 }
 
+/** A heading in the bar that jumps to it: "April" for a month of this year, "2025" for all those of an earlier one. */
+export function jumpName(section: string) {
+  const [, name, year] = /^(\p{L}+) (\d{4})$/u.exec(section) ?? [];
+  if (!year) return section;
+  return Number(year) === new Date().getFullYear() ? name : year;
+}
+
 /** "The Stooges" made what "Iggy and the Stooges" did: Discogs may credit a record a little differently. */
 const sameArtist = (first: string, second: string) =>
   ` ${first} `.includes(` ${second} `) || ` ${second} `.includes(` ${first} `);

@@ -1,6 +1,8 @@
 import {useCallback, useEffect, useMemo, useState, type ReactNode} from 'react';
 import {fetchArtist} from '../api';
 import {useBackdrop} from '../backdrop';
+import {lastAnswers} from '../cache';
+import {useKeptCovers} from '../kept-covers';
 import {normalize} from '../likes';
 import {becauseOf, together, useSuggestions} from '../similar';
 import {isLoved} from '../owned';
@@ -74,6 +76,7 @@ export function Discover(props: WithRecords) {
   const hasSeeds = wanted.length + loved.length > 0;
   const wantedKeys = new Set(wanted.map(wish => wish.key));
   useBackdrop(rows[0]?.records[0]?.cover);
+  useKeptCovers('discover', searching || error || !suggestions ? null : suggestions.map(({cover}) => cover));
 
   return (
     <>
@@ -211,7 +214,8 @@ const MOST_SETS = 4;
 const MOST_ARTISTS = 8;
 /** Compilations have no set to complete. */
 const NOBODY = new Set(['various', 'various artists', 'unknown artist']);
-const discographies = new Map<string, ArtistRecord[] | null>();
+const kept = lastAnswers<ArtistRecord[] | null>('discographies');
+const discographies = kept.answers;
 
 /** The artists you have or want two records of or more, with the studio albums you do not own first. */
 function Sets(props: WithRecords & {seeds: Wish[]}) {
@@ -250,8 +254,9 @@ function Sets(props: WithRecords & {seeds: Wish[]}) {
         if (!discographies.has(artist)) {
           try {
             discographies.set(artist, await fetchArtist(artist, title));
+            void kept.save();
           } catch {
-            discographies.set(artist, null);
+            discographies.set(artist, (await kept.last(artist)) ?? null);
           }
           if (wanted) setLoaded(count => count + 1);
         }
@@ -266,6 +271,10 @@ function Sets(props: WithRecords & {seeds: Wish[]}) {
   }, [artists, missingOf]);
 
   const sets = artists.filter(({artist}) => missingOf(artist).length > 0).slice(0, MOST_SETS);
+  useKeptCovers(
+    'sets',
+    reading ? null : sets.flatMap(({artist}) => (discographies.get(artist) ?? []).map(({cover}) => cover)),
+  );
   return (
     <>
       {sets.map(({artist}) => {

@@ -1,6 +1,6 @@
 const STARS = [1, 2, 3, 4, 5];
 
-/** One to five stars, kept on Discogs for the owner. Tapping the same star again clears them. */
+/** One to five stars, kept on Discogs for the owner. The cross after them, or the same star again, clears them. */
 export function Stars({
   label,
   name,
@@ -28,6 +28,17 @@ export function Stars({
           {star <= rating ? '★' : '☆'}
         </button>
       ))}
+      {rating > 0 && (
+        <button
+          type="button"
+          className="stars-clear"
+          aria-label={`Clear the ${name.toLowerCase()}`}
+          title={`Clear the ${name.toLowerCase()}`}
+          onClick={() => onRate(0)}
+        >
+          ×
+        </button>
+      )}
     </div>
   );
 }

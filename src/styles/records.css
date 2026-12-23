@@ -674,8 +674,10 @@
 
 /* The room around each star, for a finger, goes past the text's edge. */
 .stars {
+  position: relative;
   display: flex;
   gap: 0;
+  width: max-content;
   margin: 2px -4px 0;
 }
 
@@ -697,6 +699,12 @@
 
 .stars button:hover {
   color: var(--ink);
+}
+
+/* Beside the stars, not among them: they stay where they are when it comes and goes. */
+.stars .stars-clear {
+  position: absolute;
+  left: 100%;
 }
 
 /* Discover */

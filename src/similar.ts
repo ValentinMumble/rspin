@@ -2,12 +2,14 @@ import {useEffect, useMemo, useState} from 'react';
 import {fetchSimilarArtists, fetchTopAlbum, type SimilarArtist, type TopAlbum} from './api';
 import {messageOf} from './errors';
 import {normalize} from './likes';
+import {lastAnswers} from './cache';
 import type {Album} from './types';
 import {wishKey} from './wishes';
 
-// Answers stay for the visit, so coming back to a record or a genre shows its similar ones at once.
-const similarCache = new Map<string, SimilarArtist[]>();
-const topAlbumCache = new Map<string, TopAlbum | null>();
+// Answers stay for the visit, so coming back to a record or a genre shows its similar ones at once. With no
+// connection, those of the last visits are used.
+const similarAnswers = lastAnswers<SimilarArtist[]>('similar');
+const topAnswers = lastAnswers<TopAlbum | null>('top-albums');
 /** Artists asked for in one request (the server takes 60). */
 const BATCH = 40;
 
@@ -27,25 +29,39 @@ export function albumsByArtist(albums: Album[]) {
 }
 
 export async function loadSimilar(artists: string[]) {
-  const missing = [...new Set(artists)].filter(artist => !similarCache.has(artist));
+  const missing = [...new Set(artists)].filter(artist => !similarAnswers.answers.has(artist));
   const batches = Array.from({length: Math.ceil(missing.length / BATCH)}, (_, index) =>
     missing.slice(index * BATCH, (index + 1) * BATCH),
   );
-  for (const answer of await Promise.all(batches.map(fetchSimilarArtists))) {
-    for (const [artist, similar] of Object.entries(answer)) similarCache.set(artist, similar);
+  const known = new Map(similarAnswers.answers);
+  try {
+    for (const answer of await Promise.all(batches.map(fetchSimilarArtists))) {
+      for (const [artist, similar] of Object.entries(answer)) {
+        similarAnswers.answers.set(artist, similar);
+        known.set(artist, similar);
+      }
+    }
+    if (missing.length > 0) void similarAnswers.save();
+  } catch (problem) {
+    for (const artist of missing) {
+      const last = await similarAnswers.last(artist);
+      if (last) known.set(artist, last);
+    }
+    if (!artists.some(artist => known.has(artist))) throw problem;
   }
-  return new Map(artists.map(artist => [artist, similarCache.get(artist) ?? []]));
+  return new Map(artists.map(artist => [artist, known.get(artist) ?? []]));
 }
 
 export async function loadTopAlbum(artist: string, near: string[]) {
-  const known = topAlbumCache.get(artist);
+  const known = topAnswers.answers.get(artist);
   if (known !== undefined) return known;
   try {
     const album = await fetchTopAlbum(artist, near);
-    topAlbumCache.set(artist, album);
+    topAnswers.answers.set(artist, album);
+    void topAnswers.save();
     return album;
   } catch {
-    return null;
+    return (await topAnswers.last(artist)) ?? null;
   }
 }
 

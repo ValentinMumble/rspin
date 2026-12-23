@@ -2,7 +2,7 @@ import {useMemo, useRef, useState} from 'react';
 import {FORMATS} from '../shops';
 import {oneOf, useStored} from '../stored';
 import {useMedia} from '../useMedia';
-import {addedOn, countOf, initial, ORDERS, SHELF_ORDERS} from '../wishes';
+import {addedOn, countOf, initial, jumpName, ORDERS, SHELF_ORDERS} from '../wishes';
 import {CoverSize} from './CoverSize';
 import {FormatSwitch} from './FormatSwitch';
 import {OrderMenu} from './OrderMenu';
@@ -58,18 +58,20 @@ export function Shelf(props: WithRecords) {
     () => sorted.map(order === 'artist' ? record => initial(record.artist) : ORDERS[order].section),
     [sorted, order],
   );
-  const jumps = [...new Set(sections)];
+  const names = useMemo(() => sections.map(jumpName), [sections]);
+  const jumps = [...new Set(names)];
   /** One letter each: they share one line, and a finger slides along them. */
-  const letters = jumps.every(section => section.length === 1);
+  const letters = jumps.every(name => name.length === 1);
   const found = sorted.findIndex(({key}) => key === frontKey);
   const index = found >= 0 ? found : 0;
 
-  const jump = (section: string) => {
+  const jump = (name: string) => {
+    const first = names.indexOf(name);
     if (display === 'flow') {
-      setFrontKey(sorted[sections.indexOf(section)]?.key ?? null);
+      setFrontKey(sorted[first]?.key ?? null);
       return;
     }
-    main.current?.querySelector(`[data-jump="${CSS.escape(section)}"]`)?.scrollIntoView({block: 'start'});
+    main.current?.querySelector(`[data-jump="${CSS.escape(sections[first] ?? '')}"]`)?.scrollIntoView({block: 'start'});
   };
 
   if (!records) {
@@ -155,20 +157,20 @@ export function Shelf(props: WithRecords) {
             onPointerMove={event => {
               if (!letters || event.pointerType !== 'touch') return;
               const under = document.elementFromPoint(event.clientX, event.clientY);
-              const section = under?.closest<HTMLElement>('[data-section]')?.dataset.section;
-              if (section && section !== slidTo.current) jump(section);
-              slidTo.current = section ?? null;
+              const name = under?.closest<HTMLElement>('[data-name]')?.dataset.name;
+              if (name && name !== slidTo.current) jump(name);
+              slidTo.current = name ?? null;
             }}
           >
-            {jumps.map(section => (
+            {jumps.map(name => (
               <button
-                key={section}
+                key={name}
                 type="button"
-                data-section={section}
-                aria-current={display === 'flow' && sections[index] === section ? 'true' : undefined}
-                onClick={() => jump(section)}
+                data-name={name}
+                aria-current={display === 'flow' && names[index] === name ? 'true' : undefined}
+                onClick={() => jump(name)}
               >
-                {section}
+                {name}
               </button>
             ))}
           </nav>

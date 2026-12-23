@@ -10,6 +10,8 @@ const KEY = 'retrospin.found-covers';
 
 /** Spotify names a picture's size in its address. The largest, up to 2,000 px, is one its API does not list. */
 const sized = (size: string) => (cover: string) => cover.replace(/ab67616d0000(1e02|b273|4851)/, `ab67616d0000${size}`);
+/** 300 px. */
+export const smallCover = sized('1e02');
 /** 640 px. */
 export const mediumCover = sized('b273');
 const fullCover = sized('82c1');
@@ -36,7 +38,7 @@ export function coverAmong(results: SearchResult[], {artist, title}: Pick<Owned,
 /** Spotify's covers for the records off the timeline, by record. Null when Spotify does not have it. */
 type Found = Record<string, string | null>;
 
-function readFound(): Found {
+export function readFound(): Found {
   try {
     return (JSON.parse(readStored(KEY) ?? '{}') as Found | null) ?? {};
   } catch {

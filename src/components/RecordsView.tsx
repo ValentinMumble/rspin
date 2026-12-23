@@ -1,4 +1,6 @@
 import {useMemo, type CSSProperties} from 'react';
+import {readFound} from '../covers';
+import {useKeptCovers} from '../kept-covers';
 import type {LikesByAlbum} from '../likes';
 import type {Collection} from '../owned';
 import type {Format} from '../shops';
@@ -57,6 +59,13 @@ export function RecordsView(props: WishlistViewProps) {
     () => new Map(allAlbums.map(album => [wishKey(album.artist, album.title), album] as const)),
     [allAlbums],
   );
+  const {records} = collection;
+  const covers = useMemo(() => {
+    const found = readFound();
+    const shelf = (records ?? []).flatMap(({key, cover}) => [byKey.get(key)?.spotify?.coverSmall ?? cover, found[key]]);
+    return [...shelf, ...wishlist.wishes.map(({cover}) => cover)];
+  }, [records, wishlist.wishes, byKey]);
+  useKeptCovers('records', covers);
   const shared: WithRecords = {
     ...props,
     byKey,

@@ -41,3 +41,22 @@ export async function keep(key: string, value: unknown) {
 
 /** The fresh answer says the same as the kept one: nothing to draw again. */
 export const same = (first: unknown, second: unknown) => JSON.stringify(first) === JSON.stringify(second);
+
+/** Answers by name, all kept together under one key: the ones of this visit, and the last ones for when it fails. */
+export function lastAnswers<Value>(key: string) {
+  const answers = new Map<string, Value>();
+  let before: Promise<Record<string, Value> | undefined> | null = null;
+  const earlier = async () => (await (before ??= cached<Record<string, Value>>(key))) ?? {};
+  return {
+    /** The answers of this visit. */
+    answers,
+    async save() {
+      void keep(key, {...(await earlier()), ...Object.fromEntries(answers)});
+    },
+    /** What was answered at an earlier visit. */
+    async last(name: string): Promise<Value | undefined> {
+      const all = await earlier();
+      return Object.hasOwn(all, name) ? all[name] : undefined;
+    },
+  };
+}
