@@ -11,6 +11,7 @@ export type SceneKey =
   | 'postpunk'
   | 'newwave'
   | 'electronic'
+  | 'hiphop'
   | 'alt'
   | 'dream'
   | 'britpop'

@@ -38,6 +38,7 @@ SCENE_TAGS = {
     "postpunk": ["post-punk", "gothic rock", "dance-punk"],
     "newwave": ["new wave", "synthpop"],
     "electronic": ["electronic", "house", "techno"],
+    "hiphop": ["hip-hop", "rap"],
     "alt": ["alternative rock", "grunge", "college rock"],
     "dream": ["shoegaze", "dream pop"],
     "britpop": ["britpop"],

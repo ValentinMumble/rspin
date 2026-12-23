@@ -9,10 +9,13 @@ describe('the scene of an album', () => {
     expect([...SCENE_KEYS].sort()).toEqual(Object.keys(SCENES).sort());
   });
 
-  it('tells electronic records from synth-pop ones', () => {
+  it('tells electronic, synth-pop and hip hop records apart', () => {
     expect(scene('deep house', 'electronic')).toBe('electronic');
     expect(scene('techno')).toBe('electronic');
     expect(scene('synth-pop', 'electronic')).toBe('newwave');
     expect(scene('garage rock')).toBe('indie');
+    expect(scene('trip hop', 'electronic')).toBe('electronic');
+    expect(scene('gangsta', 'hip hop')).toBe('hiphop');
+    expect(scene('rap metal')).toBe('hard');
   });
 });

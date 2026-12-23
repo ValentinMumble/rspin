@@ -13,6 +13,7 @@ export const SCENE_KEYS: SceneKey[] = [
   'postpunk',
   'newwave',
   'electronic',
+  'hiphop',
   'alt',
   'dream',
   'britpop',
@@ -21,6 +22,7 @@ export const SCENE_KEYS: SceneKey[] = [
 
 /** Last.fm tag patterns, most specific first: the first pattern a tag matches decides its scene. */
 const TAG_SCENES: [RegExp, SceneKey][] = [
+  [/(?<!trip[ -]?)hip[ -]?hop|\brap\b(?!.?(?:metal|rock))|g-funk|gangsta/, 'hiphop'],
   [/shoegaze|dream ?pop|slowcore/, 'dream'],
   [/britpop/, 'britpop'],
   [/post-?punk|goth|darkwave|cold ?wave|dance-?punk|deathrock/, 'postpunk'],
