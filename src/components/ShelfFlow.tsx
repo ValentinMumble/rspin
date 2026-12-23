@@ -1,8 +1,16 @@
-import {useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent} from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 import {useBackdrop} from '../backdrop';
+import {largestCover, mediumCover, useCovers} from '../covers';
 import {mediumNames} from '../owned';
 import type {Format} from '../shops';
-import {sharpCover} from '../sizes';
 import type {Owned} from '../types';
 import {ArtistLink} from './ArtistPanel';
 import {Cover} from './Cover';
@@ -10,6 +18,8 @@ import type {WithRecords} from './RecordsView';
 
 /** Covers drawn on each side of the one in front. */
 const AROUND = 6;
+/** The ones beside it are nearly as large on screen: they get a sharp cover too. */
+const SHARP = 2;
 /** A swipe this long, in pixels, moves one record. */
 const STEP = 48;
 
@@ -93,7 +103,10 @@ export function ShelfFlow({
 
   const onCd = ({mediums}: Owned) => mediums.includes('cd') && (format === 'cd' || !mediums.includes('vinyl'));
   const front = records[index];
-  useBackdrop(front && (byKey.get(front.key)?.spotify?.coverSmall ?? front.cover));
+  const onTimeline = (record?: Owned) => record && byKey.get(record.key)?.spotify?.coverSmall;
+  const {found, rested} = useCovers(front, onTimeline(front));
+  const coverOf = (record: Owned) => onTimeline(record) ?? found[record.key] ?? record.cover;
+  useBackdrop(front && coverOf(front));
   if (!front) return null;
   const album = byKey.get(front.key);
   const open = (record: Owned) => {
@@ -128,7 +141,8 @@ export function ShelfFlow({
             '--depth': `${Math.abs(offset) ? -120 : 0}px`,
             zIndex: AROUND + 1 - Math.abs(offset),
           } as CSSProperties;
-          const small = byKey.get(record.key)?.spotify?.coverSmall ?? record.cover;
+          const cover = coverOf(record);
+          const largest = offset === 0 && rested ? largestCover(cover) : null;
           return (
             <div
               key={record.key}
@@ -147,7 +161,8 @@ export function ShelfFlow({
               {/* The record slides out of the sleeve in front only: a disc on each of the 13 would be slow to draw. */}
               {offset === 0 && !onCd(record) && <span className="flow-disc" aria-hidden="true" />}
               <div className="flow-case">
-                <Cover src={offset === 0 ? sharpCover(small, byKey.get(record.key)) : small} title={record.title} />
+                <Cover src={cover && Math.abs(offset) <= SHARP ? mediumCover(cover) : cover} title={record.title} />
+                {largest && <Largest key={largest} src={largest} />}
               </div>
             </div>
           );
@@ -170,5 +185,19 @@ export function ShelfFlow({
         </div>
       </div>
     </div>
+  );
+}
+
+/** The largest cover, over the one already there once it is loaded. */
+function Largest({src}: {src: string}) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <img
+      className={`flow-largest${loaded ? ' is-loaded' : ''}`}
+      src={src}
+      alt=""
+      decoding="async"
+      onLoad={() => setLoaded(true)}
+    />
   );
 }

@@ -12,6 +12,7 @@ export const SCENES: Record<SceneKey, {label: string; color: string}> = {
   punk: {label: 'Punk', color: '#c4f53d'},
   postpunk: {label: 'Post-punk & goth', color: '#4fc3f7'},
   newwave: {label: 'New wave & synth', color: '#2ee6c5'},
+  electronic: {label: 'Electronic', color: '#ff2bd6'},
   alt: {label: 'Alternative & grunge', color: '#efe3cc'},
   dream: {label: 'Dream pop & shoegaze', color: '#b8c0ff'},
   britpop: {label: 'Britpop', color: '#5a8dee'},

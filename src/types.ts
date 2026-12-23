@@ -10,6 +10,7 @@ export type SceneKey =
   | 'punk'
   | 'postpunk'
   | 'newwave'
+  | 'electronic'
   | 'alt'
   | 'dream'
   | 'britpop'

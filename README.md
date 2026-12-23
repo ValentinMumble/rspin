@@ -11,7 +11,7 @@ Genres view ranks the genres with the most records (or the most liked ones) and 
 around it, and its popular albums that are not on the timeline yet.
 
 The Records view has three parts:
-- **Shelf:** the owner's Discogs collection in Cover Flow (vinyl in its sleeve, CDs in their case), as spines or as a
+- **Shelf:** the owner's Discogs collection in Cover Flow (vinyl in its sleeve, CDs in their case, covers up to 2,000 px), as spines or as a
   grid, with a letter bar to jump along it, a record for tonight (calm or loud, picked again with the dice) with others
   to play after it, the records whose birthday is this week and what Discogs thinks the shelf is worth. Owned records
   carry a small vinyl or CD on their cover everywhere.
@@ -39,7 +39,8 @@ colours and fonts.
   minutes.
 - Anyone can suggest an album: search Spotify, pick the record, add an optional note. The server fetches the cover,
   links and songs from Spotify, the band's country from [MusicBrainz](https://musicbrainz.org), and the tags from
-  [Last.fm](https://www.last.fm), which give the scene and the genres. Suggestions wait for review.
+  [Last.fm](https://www.last.fm), which give the scene and the genres. Suggestions wait for review. The
+  records added from the owner's shelf have their genres from Discogs.
 - The site owner (the Spotify account in `ADMIN_SPOTIFY_USER_ID`) sees a Review button to approve or reject them,
   and can correct the scene or year. The owner's own suggestions go live at once.
 - Similar artists come from [Deezer](https://developers.deezer.com/api) (and from Last.fm for the first 440 albums,

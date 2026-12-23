@@ -12,6 +12,7 @@ export const SCENE_KEYS: SceneKey[] = [
   'punk',
   'postpunk',
   'newwave',
+  'electronic',
   'alt',
   'dream',
   'britpop',
@@ -24,6 +25,7 @@ const TAG_SCENES: [RegExp, SceneKey][] = [
   [/britpop/, 'britpop'],
   [/post-?punk|goth|darkwave|cold ?wave|dance-?punk|deathrock/, 'postpunk'],
   [/new wave|synth-?pop|synth pop|new romantic|minimal synth/, 'newwave'],
+  [/\bhouse\b|techno|electro|\bidm\b|downtempo|trip-?\s?hop|ambient|disco|dubstep|synthwave/, 'electronic'],
   [/grunge|alternative|college rock|noise rock/, 'alt'],
   [/punk|hardcore/, 'punk'],
   [/krautrock|progressive|prog/, 'prog'],
@@ -45,7 +47,7 @@ function sceneOfTag(tag: string, year: number) {
 }
 
 /** Generic tags ("indie") name a scene less precisely than specific ones ("post-punk revival"). */
-const SCENE_WEIGHT: Partial<Record<SceneKey, number>> = {indie: 0.6};
+const SCENE_WEIGHT: Partial<Record<SceneKey, number>> = {indie: 0.6, electronic: 0.6};
 
 /** The scene of the era, for albums whose tags say nothing useful. */
 function sceneOfYear(year: number): SceneKey {

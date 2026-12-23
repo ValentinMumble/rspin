@@ -242,7 +242,7 @@ export function GenresView({
             </ul>
           )}
           <p className="explore-credit">
-            Genres from Last.fm listeners, records from{' '}
+            Genres from Last.fm listeners and Discogs, records from{' '}
             <a href="https://www.deezer.com" target="_blank" rel="noreferrer">
               Deezer
             </a>
@@ -253,9 +253,9 @@ export function GenresView({
           <p className="kicker">Genres</p>
           <h2>Pick a genre</h2>
           <p>
-            Every record carries the genres Last.fm listeners give it. The list counts how many records of the timeline
-            each genre has{likes ? ', and how many are by artists from your liked songs' : ''}. Pick one to see its
-            records, the genres around it and similar records that are not here yet.
+            Every record carries the genres Last.fm listeners or Discogs give it. The list counts how many records of
+            the timeline each genre has{likes ? ', and how many are by artists from your liked songs' : ''}. Pick one to
+            see its records, the genres around it and similar records that are not here yet.
           </p>
         </section>
       )}
