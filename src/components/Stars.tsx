@@ -1,6 +1,6 @@
 const STARS = [1, 2, 3, 4, 5];
 
-/** One to five stars, kept on Discogs for the owner. The cross after them, or the same star again, clears them. */
+/** One to five stars, kept on Discogs for the owner. Clear, or the same star again, takes them off. */
 export function Stars({
   label,
   name,
@@ -36,7 +36,7 @@ export function Stars({
           title={`Clear the ${name.toLowerCase()}`}
           onClick={() => onRate(0)}
         >
-          ×
+          Clear
         </button>
       )}
     </div>

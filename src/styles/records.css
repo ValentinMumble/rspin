@@ -705,6 +705,13 @@
 .stars .stars-clear {
   position: absolute;
   left: 100%;
+  margin-left: 6px;
+  font-size: 12px;
+}
+
+/* Room for Clear, so the stars take their own line when both do not fit. */
+.panel-keep .stars {
+  margin-right: 40px;
 }
 
 /* Discover */
