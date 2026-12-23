@@ -43,14 +43,22 @@ export function fakeDiscogs(known: Pressing[], wanted: {id: number; added: strin
       account.writes.push(`POST ${copy} ${String(body)}`);
       return new Response(null, {status: 204});
     }
+    const cleared = Number(url.pathname.match(/^\/releases\/(\d+)\/rating\/tester$/)?.[1]);
+    if (cleared && method === 'DELETE') {
+      account.writes.push(`DELETE rating ${cleared}`);
+      account.wants = account.wants.map(item => (item.id === cleared ? {...item, rating: 0} : item));
+      return new Response(null, {status: 204});
+    }
     const id = Number(url.pathname.match(/^\/users\/tester\/wants\/(\d+)$/)?.[1]);
     if (id) {
-      const rating = url.searchParams.get('rating');
+      // As the real one: stars in the address are ignored.
+      const rating = typeof body === 'string' ? (JSON.parse(body) as {rating: number}).rating : null;
       account.writes.push(`${method} ${id}${rating === null ? '' : ` rating ${rating}`}`);
       const listed = account.wants.some(item => item.id === id);
       if (rating !== null) {
         if (!listed) return Response.json({}, {status: 404});
-        account.wants = account.wants.map(item => (item.id === id ? {...item, rating: Number(rating)} : item));
+        // Neither does a 0 take the stars off.
+        account.wants = account.wants.map(item => (item.id === id ? {...item, rating: rating || item.rating} : item));
         return Response.json(wantOf(account.wants.find(item => item.id === id)!));
       }
       if (method === 'DELETE') {

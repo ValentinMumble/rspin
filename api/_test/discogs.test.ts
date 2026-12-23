@@ -30,6 +30,8 @@ describe('reading the collection', () => {
       'POST 1/releases/1/instances/10 {"rating":4}',
       'POST 1/releases/2/instances/20 {"rating":4}',
     ]);
+    await rateCopies([{id: 1, instance: 10, folder: 1}], 0);
+    expect(account.writes.at(-1)).toBe('DELETE rating 1');
   });
 });
 

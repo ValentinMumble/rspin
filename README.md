@@ -48,7 +48,7 @@ colours and fonts.
   fetched before it closed its free API on 1 December 2026), and so do the best-liked albums of artists not here yet.
 - An artist's studio albums come from MusicBrainz, with covers from Deezer, and stay in Redis for a month.
 - The wishlist stays in your browser, each record on vinyl, on CD or on both. The owner's is their Discogs wantlist: a
-  bookmark adds the record's most common pressing in that format, and the priority is the want's Discogs rating.
+  format tapped adds the record's most common pressing in it, and the priority is the want's Discogs rating.
 - A service worker keeps the app, its fonts and the last albums on your device: it opens at once, even offline.
   Discogs prices stay half a day.
 - "Connect Spotify" logs in from the browser (authorization code flow with PKCE, no server, no secret) and marks

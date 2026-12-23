@@ -1,7 +1,6 @@
 import {mediumNames} from '../owned';
 import type {Medium, Wish} from '../types';
 import type {Wishlist} from '../wishlist';
-import {Bookmark} from './Bookmark';
 
 const WISHABLE: [Medium, string][] = [
   ['vinyl', 'Vinyl'],
@@ -13,7 +12,8 @@ const WISHABLE: [Medium, string][] = [
 export function WishButtons({wishlist, wish, small = false}: {wishlist: Wishlist; wish: Wish; small?: boolean}) {
   const wished = wishlist.mediumsOf(wish.key);
   return (
-    <div className={`wish-on${small ? ' is-small' : ''}`} role="group" aria-label={`Wish for ${wish.title} on`}>
+    <div className={`wish-on${small ? ' is-small' : ''}`} role="group" aria-label={`Want ${wish.title} on`}>
+      <span aria-hidden="true">Want</span>
       {WISHABLE.filter(([medium]) => medium !== 'other' || wished.includes('other')).map(([medium, label]) => {
         const on = wished.includes(medium);
         const name = mediumNames([medium]);
@@ -26,7 +26,7 @@ export function WishButtons({wishlist, wish, small = false}: {wishlist: Wishlist
             title={on ? `On your wishlist, on ${name}: take it off` : `Add to your wishlist, on ${name}`}
             onClick={() => wishlist.toggle(wish, medium)}
           >
-            <Bookmark filled={on} /> {label}
+            {label}
           </button>
         );
       })}

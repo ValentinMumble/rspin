@@ -38,6 +38,8 @@ describe('/api/wishlist', () => {
     expect(await (await ask('owner-token', {rate: [1], rating: 4})).json()).toEqual({rated: 1});
     expect(account.writes).toEqual(['PUT 1 rating 4']);
     expect(await (await ask('owner-token')).json()).toMatchObject({wishes: [{key: 'can|tago mago', rating: 4}]});
+    await ask('owner-token', {rate: [1], rating: 0});
+    expect(await (await ask('owner-token')).json()).toMatchObject({wishes: [{key: 'can|tago mago', rating: 0}]});
   });
 
   it('changes nothing for a request it does not understand', async () => {

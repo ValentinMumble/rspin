@@ -20,6 +20,14 @@
   font-size: 12px;
 }
 
+/* A word: a sign there would say "owned", as the discs do. */
+.marks .is-wanted {
+  width: auto;
+  padding: 0 8px;
+  border-radius: 11px;
+  font-weight: 600;
+}
+
 .marks .is-other {
   background: var(--ink);
   font-weight: 700;
@@ -98,31 +106,34 @@
   color: var(--accent);
 }
 
-.wish-button .bookmark {
-  color: var(--accent);
-}
-
-/* As tall as the capitals beside it. */
-.bookmark {
-  width: 0.72em;
-  height: 0.96em;
-  vertical-align: -0.1em;
-}
-
 .wish-on {
   display: flex;
+  align-items: center;
   gap: 6px;
 }
 
-/* Under a cover: words only, with room around them for a finger. */
+.wish-on > span {
+  white-space: nowrap;
+  color: var(--faint);
+  font-size: 0.9em;
+}
+
+/* Under a cover: smaller, the formats wanted lit up. */
 .wish-on.is-small {
-  gap: 0;
-  margin: 0 -6px;
+  gap: 2px;
+  margin: 3px 0;
+  font-size: 12.5px;
+}
+
+.wish-on.is-small > span {
+  margin-right: 4px;
+  font-size: inherit;
 }
 
 .is-small button {
-  padding: 5px 6px;
+  padding: 4px 8px;
   border: 0;
+  border-radius: 99px;
   background: none;
   color: var(--muted);
   font-size: 12.5px;
@@ -135,6 +146,7 @@
 }
 
 .is-small button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
   color: var(--accent);
 }
 

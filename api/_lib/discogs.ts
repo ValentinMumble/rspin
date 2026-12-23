@@ -128,8 +128,15 @@ export async function collection(): Promise<Owned[]> {
   return ownedFrom(await everyPage<CollectionPage>(`users/${await username()}/collection/folders/0/releases`));
 }
 
+/** Takes the owner's stars off pressings, owned or wanted: sent as 0, Discogs says yes and keeps them. */
+async function clearStars(releases: number[]) {
+  const name = await username();
+  await Promise.all(releases.map(id => discogs<null>(`releases/${id}/rating/${name}`, 'DELETE')));
+}
+
 /** Sets the owner's stars on a record, on each of its copies: 0 takes them off. */
 export async function rateCopies(copies: Copy[], rating: number) {
+  if (rating === 0) return clearStars(copies.map(({id}) => id));
   const route = `users/${await username()}/collection/folders`;
   await Promise.all(
     copies.map(({id, instance, folder}) =>
@@ -189,10 +196,11 @@ export async function addWant(artist: string, title: string, format: 'Vinyl' | '
   return {...wishes[0], pressings: wishes.flatMap(wish => wish.pressings ?? [])};
 }
 
-/** Sets how much a record is wanted, on each of its pressings. */
+/** Sets how much a record is wanted, on each of its pressings. In the address, Discogs says yes and drops the stars. */
 export async function rateWants(releases: number[], rating: number) {
+  if (rating === 0) return clearStars(releases);
   const route = `users/${await username()}/wants`;
-  await Promise.all(releases.map(id => discogs<Want>(`${route}/${id}?rating=${rating}`, 'PUT')));
+  await Promise.all(releases.map(id => discogs<Want>(`${route}/${id}`, 'PUT', {rating})));
 }
 
 /** "€1,234.56" */

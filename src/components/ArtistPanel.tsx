@@ -7,7 +7,6 @@ import {albumsByArtist, artistKeys} from '../similar';
 import type {Album, ArtistRecord, Medium} from '../types';
 import {wishOf} from '../wishes';
 import type {Wishlist} from '../wishlist';
-import {Bookmark} from './Bookmark';
 import {Cover} from './Cover';
 import {MarkedCover} from './Marks';
 import {WishButtons} from './WishButtons';
@@ -144,8 +143,8 @@ export function ArtistPanel({
       {records && entries.length === 0 && <p className="field-hint">No album found.</p>}
       {missing && (
         <p className="field-hint">
-          The faded ones are not on the timeline yet: click one to {owner ? 'add' : 'suggest'} it. <Bookmark /> puts any
-          of them on your wishlist.
+          The faded ones are not on the timeline yet: click one to {owner ? 'add' : 'suggest'} it. Tap Vinyl or CD to
+          want any of them.
         </p>
       )}
       {entries.some(entry => wishOf(entry).key === wishlist.error?.key) && (

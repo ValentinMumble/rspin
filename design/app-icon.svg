@@ -1,23 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- Rspin's icon: a CD in the clouds at night, for the Listening room look. Full bleed: iOS rounds the corners.
+  <!-- Rspin's icon: a CD on the soft, dark light of the Listening room look. Full bleed: iOS rounds the corners.
        public/favicon.svg is the CD alone, larger, for browser tabs. design/render-icons.sh makes the other sizes. -->
 <defs>
-<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#14161f"/>
-<stop offset="1" stop-color="#343a4d"/>
-</linearGradient>
-<filter id="cloud" x="-15%" y="-15%" width="130%" height="130%">
-<feTurbulence type="fractalNoise" baseFrequency=".0016 .0034" numOctaves="3" seed="21"/>
-<feColorMatrix values="0 0 0 0 0.56 0 0 0 0 0.60 0 0 0 0 0.70 2.3 0 0 0 -0.97"/>
-<feGaussianBlur stdDeviation="36"/>
-</filter>
+<radialGradient id="glow"><stop offset="0" stop-color="#4b5254"/><stop offset=".35" stop-color="#3a4042"/><stop offset=".7" stop-color="#1f2223"/><stop offset="1" stop-color="#111112" stop-opacity="0"/></radialGradient>
+<radialGradient id="deep"><stop offset="0" stop-color="#1a2322"/><stop offset="1" stop-color="#111112" stop-opacity="0"/></radialGradient>
 <filter id="drop" x="-30%" y="-30%" width="160%" height="160%">
 <feGaussianBlur stdDeviation="34"/>
-</filter>
-</defs>
-<rect width="1024" height="1024" fill="url(#sky)"/>
-<rect width="1024" height="1024" filter="url(#cloud)"/>
-<circle cx="512" cy="534" r="366" fill="#0b1430" opacity=".42" filter="url(#drop)"/>
+</filter></defs>
+<rect width="1024" height="1024" fill="#111112"/>
+<ellipse cx="330" cy="900" rx="620" ry="420" fill="url(#deep)"/>
+<ellipse cx="400" cy="240" rx="700" ry="560" fill="url(#glow)"/>
+<circle cx="512" cy="534" r="366" fill="#000" opacity=".5" filter="url(#drop)"/>
 <path fill="#c5cbd5" d="M546 385L607 158A366 366 0 0 1 623 163L552 386Z"/>
 <path fill="#c9ced8" d="M551 386L619 162A366 366 0 0 1 635 167L556 388Z"/>
 <path fill="#cdd2db" d="M555 387L631 166A366 366 0 0 1 647 172L561 389Z"/>

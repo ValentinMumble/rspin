@@ -6,7 +6,6 @@ import {sharpCover} from '../sizes';
 import type {Album, Wish} from '../types';
 import {useInSteps} from '../useInSteps';
 import {albumWish, wishKey, wishOf} from '../wishes';
-import {Bookmark} from './Bookmark';
 import {Cover} from './Cover';
 import {MarkedCover} from './Marks';
 import type {WishlistViewProps, WithSize} from './RecordsView';
@@ -121,7 +120,7 @@ export function WishlistPicker({
         />
         {!asked && (
           <p className="field-hint">
-            Tap <Bookmark /> Vinyl or <Bookmark /> CD under the records you want.
+            Tap Vinyl or CD under the records you want.
             {likes
               ? ' The ones with the most songs you like come first.'
               : onConnect && (

@@ -6,7 +6,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 work=$(mktemp -d)
 # Drawn at 1024px, then scaled down: headless Chrome opens no window under about 500px.
-printf '<html><body style="margin:0;background:#14161f"><img src="file://%s/app-icon.svg" style="display:block;width:1024px"></body></html>' \
+printf '<html><body style="margin:0;background:#111112"><img src="file://%s/app-icon.svg" style="display:block;width:1024px"></body></html>' \
   "$here" >"$work/icon.html"
 "$chrome" --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --user-data-dir="$work/profile" \
   --window-size=1024,1024 --screenshot="$work/icon.png" "file://$work/icon.html" 2>/dev/null

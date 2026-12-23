@@ -8,7 +8,6 @@ import {oneOf, useStored} from '../stored';
 import type {ArtistRecord, Wish} from '../types';
 import {finderOf, wishKey, wishOf} from '../wishes';
 import type {Wishlist} from '../wishlist';
-import {Bookmark} from './Bookmark';
 import {ArtistLink} from './ArtistPanel';
 import {Cover} from './Cover';
 import {MarkedCover} from './Marks';
@@ -81,9 +80,7 @@ export function Discover(props: WithRecords) {
       <header className="wishlist-head">
         <h2>Discover</h2>
         <p>
-          <span className="head-count">
-            Records to get next. Tap <Bookmark /> to put one in your hunt
-          </span>
+          <span className="head-count">Records to get next. Tap Vinyl or CD to put one in your hunt</span>
           {wishlist.error && <span className="notice"> {wishlist.error.text}</span>}
         </p>
         {hasSeeds && (
