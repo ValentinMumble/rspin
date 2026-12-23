@@ -2,9 +2,10 @@ import {countryName, flag} from '../countries';
 import {albumGenres, genreLabel} from '../genres';
 import type {AlbumLikes} from '../likes';
 import {mediumNames} from '../owned';
+import {releasesOf} from '../releases';
 import {SCENES} from '../scenes';
 import type {Format} from '../shops';
-import type {Album, Medium} from '../types';
+import type {Album, Medium, Owned} from '../types';
 import {albumWish, wishKey} from '../wishes';
 import type {Wishlist} from '../wishlist';
 import {ArtistLink, type OpenArtist} from './ArtistPanel';
@@ -32,6 +33,8 @@ interface AlbumPanelProps {
   onFormat: (format: Format) => void;
   /** What it is owned on, if it is. */
   owned: Medium[];
+  /** The owner's Discogs collection, for the page of the copy owned. */
+  records: Owned[] | null;
   onGenre: (genre: string) => void;
   onArtist: OpenArtist;
   onJump: (id: string) => void;
@@ -72,6 +75,7 @@ export function AlbumPanel({
   format,
   onFormat,
   owned,
+  records,
   onGenre,
   onArtist,
   onJump,
@@ -129,6 +133,14 @@ export function AlbumPanel({
           <p className="field-hint">{wishlist.error.text}.</p>
         )}
       </div>
+      <p className="panel-release">
+        Discogs
+        {releasesOf(album, wishlist.wishes, records ?? []).map(({label, url}) => (
+          <a key={url} href={url} target="_blank" rel="noreferrer">
+            {label} ↗
+          </a>
+        ))}
+      </p>
       <p className="panel-note">{album.note}</p>
       {genres.length > 0 && (
         <div className="panel-genres" role="group" aria-label="Genres">

@@ -406,6 +406,7 @@ export default function App() {
                 format={format}
                 onFormat={changeFormat}
                 owned={ownedAlbums.get(selected.id) ?? []}
+                records={collection.records}
                 onGenre={openGenre}
                 onArtist={openArtist}
                 onJump={jumpTo}

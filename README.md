@@ -3,7 +3,7 @@
 A horizontal timeline of rock records, from Elvis Presley's first LP (1956) to today. Live at
 [rspin.vumble.dev](https://rspin.vumble.dev). Scroll, drag or use the
 arrow keys to travel through the years. The covers turn as they pass, Cover Flow style. Click a record to read a
-short note about it and play it with the Spotify player.
+short note about it, play it with the Spotify player and open its page on Discogs.
 
 You can filter by scene, by the band's country, by name, and, once you connect Spotify, show only the artists from
 your liked songs. Click an artist's name to see all their studio albums. The Galaxy view links similar records, and the

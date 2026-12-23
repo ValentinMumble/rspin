@@ -69,6 +69,20 @@
   margin-bottom: 16px;
 }
 
+.panel-release {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 16px;
+  color: var(--faint);
+  font-size: 14px;
+}
+
+.panel-release a {
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+
 .panel-wish .explore-label {
   margin: 6px 0 -4px;
 }
@@ -100,9 +114,14 @@
   color: var(--ink);
 }
 
+.wish-button[aria-pressed='false'] {
+  background: none;
+  color: var(--muted);
+}
+
 .wish-button[aria-pressed='true'] {
   border-color: var(--accent);
-  background: none;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
   color: var(--accent);
 }
 
