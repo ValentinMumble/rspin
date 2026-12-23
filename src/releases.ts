@@ -11,16 +11,21 @@ export interface ReleaseLink {
 const NAMES: Record<Medium, string> = {vinyl: 'Vinyl', cd: 'CD', other: 'Wanted'};
 const page = (id: number) => `https://www.discogs.com/release/${id}`;
 
+/** The records of the collection that are this one, whatever the edition. */
+export function ownedOf(records: Owned[], artist: string, title: string) {
+  const names = artistKeys(artist);
+  const name = normalize(title);
+  return records.filter(
+    record => normalize(record.title) === name && [...artistKeys(record.artist)].some(key => names.has(key)),
+  );
+}
+
 /**
  * An album's own pages on Discogs: the copies owned, then the pressings wanted. For any other album Discogs' search,
  * as its page is not known here.
  */
 export function releasesOf({artist, title}: Album, wishes: Wish[], records: Owned[]): ReleaseLink[] {
-  const names = artistKeys(artist);
-  const name = normalize(title);
-  const copies = records
-    .filter(record => normalize(record.title) === name && [...artistKeys(record.artist)].some(key => names.has(key)))
-    .flatMap(record => record.copies ?? []);
+  const copies = ownedOf(records, artist, title).flatMap(record => record.copies ?? []);
   const owned = [...new Set(copies.map(({id}) => id))];
   const wanted = (finderOf(wishes)(wishKey(artist, title))?.pressings ?? []).filter(({id}) => !owned.includes(id));
   const links = [

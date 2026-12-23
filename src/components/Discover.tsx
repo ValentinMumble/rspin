@@ -39,11 +39,17 @@ export function Discover(props: WithRecords) {
     return wishlist.wishes.filter(wish => !isNew(wish.key));
   }, [wishlist.wishes, added]);
   const {records: shelf, ownedOn} = collection;
+  /** The records loved when the page opened: stars given or taken here count at the next visit, for the same reason. */
+  const [lovedBefore] = useState(
+    () => new Set([...(shelf ?? []), ...wishlist.wishes].filter(isLoved).map(({key}) => key)),
+  );
   const loved = useMemo(() => {
-    const owned = (shelf ?? []).filter(isLoved);
+    const counts = (record: {key: string; rating?: number}) =>
+      lovedBefore.size > 0 ? lovedBefore.has(record.key) : isLoved(record);
+    const owned = (shelf ?? []).filter(counts);
     const isOwned = finderOf(owned);
-    return [...owned, ...wanted.filter(wish => isLoved(wish) && !isOwned(wish.key))];
-  }, [wanted, shelf]);
+    return [...owned, ...wanted.filter(wish => counts(wish) && !isOwned(wish.key))];
+  }, [wanted, shelf, lovedBefore]);
   /** With no stars given, the hunt says what you like. */
   const seeds = loved.length > 0 ? loved : wanted;
   const here: Wishlist = {
@@ -139,7 +145,7 @@ export function Discover(props: WithRecords) {
           </>
         )}
         {/* After the suggestions, or these would push them down. */}
-        {(suggestions !== null || error) && <Sets {...props} wishlist={here} wanted={wanted} />}
+        {(suggestions !== null || error) && <Sets {...props} wishlist={here} wanted={wanted} loved={loved} />}
       </div>
     </>
   );
@@ -207,10 +213,11 @@ const kept = lastAnswers<ArtistRecord[] | null>('discographies');
 const discographies = kept.answers;
 
 /** The artists you have or want two records of or more, the most loved first, with the studio albums you miss first. */
-function Sets(props: WithRecords & {wanted: Wish[]}) {
-  const {collection, wishlist, wanted: hunt} = props;
+function Sets(props: WithRecords & {wanted: Wish[]; loved: {key: string}[]}) {
+  const {collection, wishlist, wanted: hunt, loved} = props;
   const {ownedOn} = collection;
   const artists = useMemo(() => {
+    const lovedKeys = new Set(loved.map(({key}) => key));
     const count = new Map<string, {artist: string; title: string; records: number; loved: number}>();
     for (const record of [...(collection.records ?? []), ...hunt]) {
       const {artist, title} = record;
@@ -220,14 +227,14 @@ function Sets(props: WithRecords & {wanted: Wish[]}) {
         artist,
         title,
         records: (known?.records ?? 0) + 1,
-        loved: (known?.loved ?? 0) + (isLoved(record) ? 1 : 0),
+        loved: (known?.loved ?? 0) + (lovedKeys.has(record.key) ? 1 : 0),
       });
     }
     return [...count.values()]
       .filter(({artist, records}) => records >= 2 && !NOBODY.has(normalize(artist)))
       .sort((first, second) => second.loved - first.loved || second.records - first.records)
       .slice(0, MOST_ARTISTS);
-  }, [collection.records, hunt]);
+  }, [collection.records, hunt, loved]);
   /** Goes up as albums come in: they are kept outside, for the whole visit. */
   const [, setLoaded] = useState(0);
   const [reading, setReading] = useState(true);

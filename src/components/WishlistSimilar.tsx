@@ -3,6 +3,7 @@ import type {Suggestion} from '../similar';
 import {wishOf} from '../wishes';
 import {ArtistLink} from './ArtistPanel';
 import {Cover} from './Cover';
+import {RecordStars} from './RecordStars';
 import {ShopLinks} from './ShopLinks';
 import {WishButtons} from './WishButtons';
 import {WishlistMap} from './WishlistMap';
@@ -43,12 +44,23 @@ export function WishlistSimilar({
   const titleOf = new Map(seeds.map(record => [record.key, record.title]));
   const like = suggested ? suggested.from.slice(0, 3).map(key => titleOf.get(key)) : [];
 
+  const open = () => {
+    if (album) onOpen(album.id);
+    else if (picked) onSuggest(`${picked.artist} ${picked.title}`);
+  };
+
   return (
     <div className="wish-similar">
       <div className="wish-stage">
         <WishlistMap wishes={shown} suggestions={suggestions ?? NONE} pickedKey={pickedKey} onPick={setPickedKey} />
         {picked && (
-          <div className="wish-card">
+          // Listen does the same, for the keyboard.
+          <div
+            className="wish-card"
+            onClick={event => {
+              if (!(event.target as Element).closest('a, button')) open();
+            }}
+          >
             <Cover src={picked.cover} title={picked.title} />
             <div>
               <b>{picked.title}</b>
@@ -57,6 +69,14 @@ export function WishlistSimilar({
                 {picked.year && ` · ${picked.year}`}
               </span>
               {like.length > 0 && <span className="result-meta">If you like {like.filter(Boolean).join(', ')}</span>}
+              <RecordStars
+                key={picked.key}
+                artist={picked.artist}
+                title={picked.title}
+                owner={owner}
+                collection={collection}
+                wishlist={wishlist}
+              />
               <div className="wish-card-actions">
                 {collection.ownedOn(picked.artist, picked.title) ? (
                   <span className="cover-owned">On your shelf</span>
@@ -64,14 +84,14 @@ export function WishlistSimilar({
                   <WishButtons wishlist={wishlist} wish={wishOf(picked)} />
                 )}
                 {album ? (
-                  <button type="button" className="toggle" onClick={() => onOpen(album.id)}>
+                  <button type="button" className="toggle" onClick={open}>
                     Listen
                   </button>
                 ) : (
                   <button
                     type="button"
                     className="toggle"
-                    onClick={() => onSuggest(`${picked.artist} ${picked.title}`)}
+                    onClick={open}
                     title={owner ? 'Add it to the timeline' : 'Suggest it for the timeline'}
                   >
                     {owner ? 'Add to timeline' : 'Suggest'}

@@ -1,17 +1,18 @@
 import {countryName, flag} from '../countries';
 import {albumGenres, genreLabel} from '../genres';
 import type {AlbumLikes} from '../likes';
-import {mediumNames} from '../owned';
+import {mediumNames, type Collection} from '../owned';
 import {releasesOf} from '../releases';
 import {SCENES} from '../scenes';
 import type {Format} from '../shops';
-import type {Album, Medium, Owned} from '../types';
+import type {Album, Medium} from '../types';
 import {albumWish, wishKey} from '../wishes';
 import type {Wishlist} from '../wishlist';
 import {ArtistLink, type OpenArtist} from './ArtistPanel';
 import {ExploreSection} from './ExploreSection';
 import {FormatSwitch} from './FormatSwitch';
 import {Marks} from './Marks';
+import {RecordStars} from './RecordStars';
 import {ShopLinks} from './ShopLinks';
 import {WishButtons} from './WishButtons';
 
@@ -33,8 +34,8 @@ interface AlbumPanelProps {
   onFormat: (format: Format) => void;
   /** What it is owned on, if it is. */
   owned: Medium[];
-  /** The owner's Discogs collection, for the page of the copy owned. */
-  records: Owned[] | null;
+  /** The owner's Discogs collection, for the stars and the page of the copy owned. */
+  collection: Collection;
   onGenre: (genre: string) => void;
   onArtist: OpenArtist;
   onJump: (id: string) => void;
@@ -75,7 +76,7 @@ export function AlbumPanel({
   format,
   onFormat,
   owned,
-  records,
+  collection,
   onGenre,
   onArtist,
   onJump,
@@ -129,13 +130,21 @@ export function AlbumPanel({
             <Marks owned={owned} /> You own it on {mediumNames(owned)}
           </p>
         )}
+        <RecordStars
+          key={album.id}
+          artist={album.artist}
+          title={album.title}
+          owner={owner}
+          collection={collection}
+          wishlist={wishlist}
+        />
         {wishlist.error?.key === wishKey(album.artist, album.title) && (
           <p className="field-hint">{wishlist.error.text}.</p>
         )}
       </div>
       <p className="panel-release">
         Discogs
-        {releasesOf(album, wishlist.wishes, records ?? []).map(({label, url}) => (
+        {releasesOf(album, wishlist.wishes, collection.records ?? []).map(({label, url}) => (
           <a key={url} href={url} target="_blank" rel="noreferrer">
             {label} ↗
           </a>

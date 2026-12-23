@@ -687,6 +687,11 @@ div.pick {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--bg-panel);
+  cursor: pointer;
+}
+
+.wish-card:hover {
+  border-color: var(--faint);
 }
 
 .wish-card > img,
