@@ -16,7 +16,7 @@ import type {Wish} from '../types';
 import {useZoom} from '../useZoom';
 
 interface WishlistMapProps {
-  /** The records you want or love: suggestions stand around them. */
+  /** The records you love: suggestions stand around them. */
   wishes: Pick<Wish, 'key' | 'title' | 'cover'>[];
   suggestions: Suggestion[];
   pickedKey: string | null;
@@ -51,7 +51,7 @@ const EMPTY: {dots: Dot[]; lines: Line[]; bounds: Record<'left' | 'right' | 'top
 
 const shorten = (text: string) => (text.length > 20 ? `${text.slice(0, 19).trimEnd()}…` : text);
 
-/** The records you want or love, large, each with the similar records around it: the better the match, the bigger. */
+/** The records you love, large, each with the similar records around it: the better the match, the bigger. */
 export function WishlistMap({wishes, suggestions, pickedKey, onPick}: WishlistMapProps) {
   const {containerRef, svgRef, sceneRef, size, moveTo} = useZoom();
   // The screen's shape, rounded so a small resize does not move every record.
@@ -155,7 +155,7 @@ export function WishlistMap({wishes, suggestions, pickedKey, onPick}: WishlistMa
 
   return (
     <div ref={containerRef} className="wish-map" onClick={() => onPick(null)}>
-      <svg ref={svgRef} role="img" aria-label="Records you want or love, with similar records around each one">
+      <svg ref={svgRef} role="img" aria-label="Records you love, with similar records around each one">
         <defs>
           <clipPath id="wish-cover" clipPathUnits="objectBoundingBox">
             <rect width={1} height={1} rx={0.07} />

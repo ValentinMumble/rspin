@@ -15,7 +15,7 @@ const LOOK_AGAIN = 60_000;
 /** Discogs stars from which a record is one you love. */
 const LOVED = 4;
 
-export const isLoved = ({rating = 0}: Owned) => rating >= LOVED;
+export const isLoved = ({rating = 0}: {rating?: number}) => rating >= LOVED;
 
 export const mediumNames = (mediums: Medium[]) => mediums.map(medium => NAMES[medium]).join(' and ');
 

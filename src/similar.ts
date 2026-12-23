@@ -81,7 +81,12 @@ export interface Seed {
   key: string;
   artist: string;
   year: number | null;
+  /** Its stars, when it has some. */
+  rating?: number;
 }
+
+/** What a record's similar artists count for: half as much again when it has 5 stars. */
+const weightOf = ({rating = 0}: Seed) => (rating === 5 ? 1.5 : 1);
 
 export interface Suggestion {
   key: string;
@@ -105,18 +110,19 @@ interface Ranked {
 }
 
 /** Artists similar to the seeds' artists, those close to several of them first. */
-function rankArtists(seeds: Seed[], similar: ReadonlyMap<string, SimilarArtist[]>): Ranked[] {
+export function rankArtists(seeds: Seed[], similar: ReadonlyMap<string, SimilarArtist[]>): Ranked[] {
   const own = new Set(seeds.flatMap(seed => [...artistKeys(seed.artist)]));
   const found = new Map<string, {name: string; score: number; from: Map<string, number>}>();
   // Several records by one artist count once, or that artist would pick everything.
   const artists = new Map<string, Seed[]>();
   for (const seed of seeds) artists.set(seed.artist, [...(artists.get(seed.artist) ?? []), seed]);
   for (const [artist, records] of artists) {
+    const weight = Math.max(...records.map(weightOf));
     for (const {name, match} of similar.get(artist) ?? []) {
       const key = normalize(name);
       if (own.has(key)) continue;
       const entry = found.get(key) ?? {name, score: 0, from: new Map<string, number>()};
-      entry.score += match;
+      entry.score += match * weight;
       for (const record of records) entry.from.set(record.key, match);
       found.set(key, entry);
     }
@@ -164,15 +170,6 @@ export function becauseOf(suggestions: Suggestion[], most = 5, least = 3): Becau
   return left.length ? [...rows, {because: null, records: left}] : rows;
 }
 
-/** Two lists of suggestions as one, the best match first, each record once. Null until one of them is in. */
-export function together(first: Suggestion[] | null, second: Suggestion[] | null) {
-  if (!first?.length && !second?.length && !(first && second)) return null;
-  const known = new Set(first?.map(({key}) => key));
-  return [...(first ?? []), ...(second ?? []).filter(({key}) => !known.has(key))].sort(
-    (one, other) => other.score - one.score,
-  );
-}
-
 /**
  * Records that go with the seeds: `known` from the timeline and `missing` that are not on it (the best-liked album of
  * each similar artist). Null until the first ones are in; the missing ones follow.
@@ -181,7 +178,7 @@ export function useSuggestions(
   seeds: Seed[],
   allAlbums: Album[],
   sizes: {known: number; missing: number},
-  /** Records not worth suggesting: the ones already owned. */
+  /** Records not worth suggesting: the ones already owned or wanted. */
   skip: (artist: string, title: string) => boolean = never,
 ) {
   const seedsId = seeds.map(seed => seed.key).join('\n');

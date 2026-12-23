@@ -4,7 +4,7 @@ import {useBackdrop} from '../backdrop';
 import {lastAnswers} from '../cache';
 import {useKeptCovers} from '../kept-covers';
 import {normalize} from '../likes';
-import {becauseOf, together, useSuggestions} from '../similar';
+import {becauseOf, useSuggestions} from '../similar';
 import {isLoved} from '../owned';
 import {oneOf, useStored} from '../stored';
 import type {ArtistRecord, Wish} from '../types';
@@ -17,17 +17,18 @@ import type {WithRecords} from './RecordsView';
 import {WishButtons} from './WishButtons';
 import {WishlistSimilar} from './WishlistSimilar';
 
-const SIZES = {known: 18, missing: 12};
+const SIZES = {known: 28, missing: 20};
 const DISPLAYS = [
   {key: 'covers', label: 'Covers'},
   {key: 'map', label: 'Map'},
 ] as const;
 type Display = (typeof DISPLAYS)[number]['key'];
 
-/** Rows for the hunt, and as many for the records you love. */
-const MOST_ROWS = 3;
+/** Rows under a record you love, and the records on the timeline one needs. */
+const MOST_ROWS = 8;
+const LEAST_IN_ROW = 2;
 
-/** Records to get: the ones that go with your hunt and the records you love, then what you miss by artists you have. */
+/** Records to get: the ones that go with the records you love, then what you miss by the artists you love most. */
 export function Discover(props: WithRecords) {
   const {allAlbums, wishlist, collection} = props;
   const [display, setDisplay] = useStored<Display>('retrospin.discover-display', oneOf(['covers', 'map'], 'covers'));
@@ -37,11 +38,14 @@ export function Discover(props: WithRecords) {
     const isNew = finderOf(added);
     return wishlist.wishes.filter(wish => !isNew(wish.key));
   }, [wishlist.wishes, added]);
-  const {records: shelf} = collection;
+  const {records: shelf, ownedOn} = collection;
   const loved = useMemo(() => {
-    const isWanted = finderOf(wanted);
-    return (shelf ?? []).filter(record => isLoved(record) && !isWanted(record.key));
+    const owned = (shelf ?? []).filter(isLoved);
+    const isOwned = finderOf(owned);
+    return [...owned, ...wanted.filter(wish => isLoved(wish) && !isOwned(wish.key))];
   }, [wanted, shelf]);
+  /** With no stars given, the hunt says what you like. */
+  const seeds = loved.length > 0 ? loved : wanted;
   const here: Wishlist = {
     ...wishlist,
     toggle: (wish, medium) => {
@@ -49,32 +53,15 @@ export function Discover(props: WithRecords) {
       wishlist.toggle(wish, medium);
     },
   };
-  const {ownedOn} = collection;
-  const owns = useCallback((artist: string, title: string) => ownedOn(artist, title) !== null, [ownedOn]);
-  // Apart, or the longer of the two lists would pick everything.
-  const forHunt = useSuggestions(wanted, allAlbums, SIZES, owns);
-  const forLoved = useSuggestions(loved, allAlbums, SIZES, owns);
-  const suggestions = useMemo(
-    () => together(forHunt.suggestions, forLoved.suggestions),
-    [forHunt.suggestions, forLoved.suggestions],
-  );
-  const searching = forHunt.searching || forLoved.searching;
-  const error = forHunt.error ?? forLoved.error;
-  const rows = useMemo(() => {
+  const isHere = useMemo(() => {
     const isWanted = finderOf(wanted);
-    const [hunt, love] = [true, false].map(want =>
-      becauseOf(
-        (suggestions ?? []).filter(({from}) => Boolean(isWanted(from[0])) === want),
-        MOST_ROWS,
-      ),
-    );
-    const others = [...hunt, ...love].filter(({because}) => because === null).flatMap(({records}) => records);
-    const named = [...hunt, ...love].filter(({because}) => because !== null);
-    return others.length ? [...named, {because: null, records: others}] : named;
-  }, [suggestions, wanted]);
-  const titleOf = new Map([...wanted, ...loved].map(record => [record.key, record.title]));
-  const hasSeeds = wanted.length + loved.length > 0;
-  const wantedKeys = new Set(wanted.map(wish => wish.key));
+    return (artist: string, title: string) =>
+      ownedOn(artist, title) !== null || Boolean(isWanted(wishKey(artist, title)));
+  }, [wanted, ownedOn]);
+  const {suggestions, searching, error} = useSuggestions(seeds, allAlbums, SIZES, isHere);
+  const rows = useMemo(() => becauseOf(suggestions ?? [], MOST_ROWS, LEAST_IN_ROW), [suggestions]);
+  const titleOf = new Map(seeds.map(record => [record.key, record.title]));
+  const hasSeeds = seeds.length > 0;
   useBackdrop(rows[0]?.records[0]?.cover);
   useKeptCovers('discover', searching || error || !suggestions ? null : suggestions.map(({cover}) => cover));
 
@@ -83,7 +70,10 @@ export function Discover(props: WithRecords) {
       <header className="wishlist-head">
         <h2>Discover</h2>
         <p>
-          <span className="head-count">Records to get next. Tap Vinyl or CD to put one in your hunt</span>
+          <span className="head-count">
+            {loved.length > 0 ? 'Records to get next, from the ones you gave 4 or 5 stars' : 'Records to get next'}. Tap
+            Vinyl or CD to put one in your hunt
+          </span>
           {wishlist.error && <span className="notice"> {wishlist.error.text}</span>}
         </p>
         {hasSeeds && (
@@ -101,8 +91,8 @@ export function Discover(props: WithRecords) {
       <div className="discover">
         {!hasSeeds && (
           <p className="field-hint">
-            Add a record in Hunt{shelf && ', or give one you own 4 or 5 stars on Discogs'}, and records that go with it
-            show up here.
+            {shelf ? 'Give a record 4 or 5 stars, or add one in Hunt' : 'Add a record in Hunt'}, and records that go
+            with it show up here.
           </p>
         )}
         {hasSeeds && display === 'map' && (
@@ -110,8 +100,7 @@ export function Discover(props: WithRecords) {
             <WishlistSimilar
               {...props}
               wishlist={here}
-              wishes={wanted}
-              loved={loved}
+              seeds={seeds}
               suggestions={suggestions}
               searching={searching}
               error={error}
@@ -126,7 +115,7 @@ export function Discover(props: WithRecords) {
                 title={
                   because ? (
                     <>
-                      Because you {wantedKeys.has(because) ? 'want' : 'love'} <b>{titleOf.get(because)}</b>
+                      Because you {loved.length > 0 ? 'love' : 'want'} <b>{titleOf.get(because)}</b>
                     </>
                   ) : (
                     'More that goes with your records'
@@ -150,7 +139,7 @@ export function Discover(props: WithRecords) {
           </>
         )}
         {/* After the suggestions, or these would push them down. */}
-        {(suggestions !== null || error) && <Sets {...props} wishlist={here} seeds={wanted} />}
+        {(suggestions !== null || error) && <Sets {...props} wishlist={here} wanted={wanted} />}
       </div>
     </>
   );
@@ -217,22 +206,28 @@ const NOBODY = new Set(['various', 'various artists', 'unknown artist']);
 const kept = lastAnswers<ArtistRecord[] | null>('discographies');
 const discographies = kept.answers;
 
-/** The artists you have or want two records of or more, with the studio albums you do not own first. */
-function Sets(props: WithRecords & {seeds: Wish[]}) {
-  const {collection, wishlist, seeds} = props;
+/** The artists you have or want two records of or more, the most loved first, with the studio albums you miss first. */
+function Sets(props: WithRecords & {wanted: Wish[]}) {
+  const {collection, wishlist, wanted: hunt} = props;
   const {ownedOn} = collection;
   const artists = useMemo(() => {
-    const count = new Map<string, {artist: string; title: string; records: number}>();
-    for (const {artist, title} of [...(collection.records ?? []), ...seeds]) {
+    const count = new Map<string, {artist: string; title: string; records: number; loved: number}>();
+    for (const record of [...(collection.records ?? []), ...hunt]) {
+      const {artist, title} = record;
       const key = normalize(artist);
       const known = count.get(key);
-      count.set(key, {artist, title, records: (known?.records ?? 0) + 1});
+      count.set(key, {
+        artist,
+        title,
+        records: (known?.records ?? 0) + 1,
+        loved: (known?.loved ?? 0) + (isLoved(record) ? 1 : 0),
+      });
     }
     return [...count.values()]
       .filter(({artist, records}) => records >= 2 && !NOBODY.has(normalize(artist)))
-      .sort((first, second) => second.records - first.records)
+      .sort((first, second) => second.loved - first.loved || second.records - first.records)
       .slice(0, MOST_ARTISTS);
-  }, [collection.records, seeds]);
+  }, [collection.records, hunt]);
   /** Goes up as albums come in: they are kept outside, for the whole visit. */
   const [, setLoaded] = useState(0);
   const [reading, setReading] = useState(true);

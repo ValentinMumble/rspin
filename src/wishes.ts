@@ -119,7 +119,7 @@ export function finder<T>(records: T[], keyOf: (record: T) => string) {
   };
 }
 
-export const finderOf = (wishes: Wish[]) => finder(wishes, wish => wish.key);
+export const finderOf = <T extends {key: string}>(records: T[]) => finder(records, record => record.key);
 
 /** What a record is wished on. */
 export function wishedOn({pressings = [], mediums = []}: Wish): Medium[] {

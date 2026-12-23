@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {becauseOf, type Suggestion} from '../similar';
+import {becauseOf, rankArtists, type Suggestion} from '../similar';
 import type {Album} from '../types';
 
 const suggestion = (title: string, from: string[], onTimeline = true): Suggestion => ({
@@ -41,5 +41,19 @@ describe('becauseOf', () => {
 
   it('gives no row for no suggestion', () => {
     expect(titles([])).toEqual([]);
+  });
+});
+
+describe('rankArtists', () => {
+  const seed = (artist: string, rating?: number) => ({key: artist, artist, year: 1970, rating});
+  const similar = new Map([
+    ['Can', [{name: 'Neu!', match: 0.6}]],
+    ['Wire', [{name: 'Magazine', match: 0.7}]],
+  ]);
+  const names = (seeds: ReturnType<typeof seed>[]) => rankArtists(seeds, similar).map(({name}) => name);
+
+  it('puts what goes with a 5 star record before a slightly closer match with a 4 star one', () => {
+    expect(names([seed('Can', 4), seed('Wire', 4)])).toEqual(['Magazine', 'Neu!']);
+    expect(names([seed('Can', 5), seed('Wire', 4)])).toEqual(['Neu!', 'Magazine']);
   });
 });

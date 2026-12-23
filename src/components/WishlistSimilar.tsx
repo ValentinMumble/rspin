@@ -1,6 +1,5 @@
 import {useMemo, useState} from 'react';
 import type {Suggestion} from '../similar';
-import type {Owned, Wish} from '../types';
 import {wishOf} from '../wishes';
 import {ArtistLink} from './ArtistPanel';
 import {Cover} from './Cover';
@@ -11,11 +10,10 @@ import type {WithIndex} from './RecordsView';
 
 const NONE: Suggestion[] = [];
 
-/** The records wanted or loved as a map with similar records around them, and the same records in a row, the best match first. */
+/** The records you love as a map with similar records around them, and the same records in a row, the best match first. */
 export function WishlistSimilar({
   wishlist,
-  wishes,
-  loved,
+  seeds,
   suggestions,
   searching,
   error,
@@ -27,23 +25,23 @@ export function WishlistSimilar({
   onArtist,
   onSuggest,
 }: WithIndex & {
-  wishes: Wish[];
-  loved: Owned[];
+  /** The records suggestions start from. */
+  seeds: {key: string; artist: string; title: string; year: number | null; cover: string | null}[];
   suggestions: Suggestion[] | null;
   searching: boolean;
   error: string | null;
 }) {
   const [pickedKey, setPickedKey] = useState<string | null>(null);
-  // A loved record that brings nothing would only take room.
+  // One that nothing is closest to would only take room.
   const shown = useMemo(() => {
-    const brings = new Set(suggestions?.flatMap(({from}) => from.slice(0, 2)));
-    return [...wishes, ...loved.filter(record => brings.has(record.key))];
-  }, [wishes, loved, suggestions]);
-  const picked: Wish | Owned | Suggestion | null =
-    shown.find(record => record.key === pickedKey) ?? suggestions?.find(item => item.key === pickedKey) ?? null;
+    const brings = new Set(suggestions?.map(({from}) => from[0]));
+    return seeds.filter(record => brings.has(record.key));
+  }, [seeds, suggestions]);
+  const suggested = suggestions?.find(item => item.key === pickedKey);
+  const picked = shown.find(record => record.key === pickedKey) ?? suggested ?? null;
   const album = picked ? byKey.get(picked.key) : undefined;
-  const titleOf = new Map(shown.map(record => [record.key, record.title]));
-  const like = picked && 'from' in picked ? picked.from.slice(0, 3).map(key => titleOf.get(key)) : [];
+  const titleOf = new Map(seeds.map(record => [record.key, record.title]));
+  const like = suggested ? suggested.from.slice(0, 3).map(key => titleOf.get(key)) : [];
 
   return (
     <div className="wish-similar">
@@ -93,7 +91,7 @@ export function WishlistSimilar({
           ? `No similar records: ${error}`
           : suggestions === null || searching
             ? 'Finding similar records…'
-            : 'Squares are records you want or love, circles go with them. A dashed circle is not on the timeline yet.'}
+            : 'Squares are your records, circles go with them. A dashed circle is not on the timeline yet.'}
       </p>
       {/* There while the records are looked for, so the map keeps its size. */}
       {(searching || (suggestions && suggestions.length > 0)) && (
