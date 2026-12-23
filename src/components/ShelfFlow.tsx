@@ -15,6 +15,7 @@ import type {Owned} from '../types';
 import {ArtistLink} from './ArtistPanel';
 import {Cover} from './Cover';
 import type {WithRecords} from './RecordsView';
+import {Stars} from './Stars';
 
 /** Covers drawn on each side of the one in front. */
 const AROUND = 6;
@@ -30,6 +31,7 @@ export function ShelfFlow({
   index,
   onIndex,
   byKey,
+  collection,
   owner,
   onOpen,
   onSuggest,
@@ -158,8 +160,8 @@ export function ShelfFlow({
                 else go(at);
               }}
             >
-              {/* The record slides out of the sleeve in front only: a disc on each of the 13 would be slow to draw. */}
-              {offset === 0 && !onCd(record) && <span className="flow-disc" aria-hidden="true" />}
+              {/* The disc slides out of the one in front only: one on each of the 13 would be slow to draw. */}
+              {offset === 0 && <span className="flow-disc" aria-hidden="true" />}
               <div className="flow-case">
                 <Cover src={cover && Math.abs(offset) <= SHARP ? mediumCover(cover) : cover} title={record.title} />
                 {largest && <Largest key={largest} src={largest} />}
@@ -175,6 +177,14 @@ export function ShelfFlow({
           {front.year && ` · ${front.year}`}
           {front.mediums.length > 0 && ` · ${mediumNames(front.mediums)}`}
         </span>
+        {owner && front.copies && (
+          <Stars
+            label={`Your stars for ${front.title}`}
+            name="Rating"
+            rating={front.rating}
+            onRate={rating => collection.rate(front, rating)}
+          />
+        )}
         <div className="flow-actions">
           <button type="button" className="go" onClick={() => open(front)}>
             {album ? 'Listen' : owner ? 'Add to timeline' : 'Suggest'}

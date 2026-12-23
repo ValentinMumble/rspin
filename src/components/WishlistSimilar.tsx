@@ -1,6 +1,6 @@
-import {useState} from 'react';
+import {useMemo, useState} from 'react';
 import type {Suggestion} from '../similar';
-import type {Wish} from '../types';
+import type {Owned, Wish} from '../types';
 import {wishOf} from '../wishes';
 import {ArtistLink} from './ArtistPanel';
 import {Cover} from './Cover';
@@ -11,31 +11,44 @@ import type {WithIndex} from './RecordsView';
 
 const NONE: Suggestion[] = [];
 
-/** The wishlist as a map with similar records around it, and the same records in a row, the best match first. */
+/** The records wanted or loved as a map with similar records around them, and the same records in a row, the best match first. */
 export function WishlistSimilar({
   wishlist,
   wishes,
+  loved,
   suggestions,
   searching,
   error,
   owner,
+  collection,
   format,
   byKey,
   onOpen,
   onArtist,
   onSuggest,
-}: WithIndex & {wishes: Wish[]; suggestions: Suggestion[] | null; searching: boolean; error: string | null}) {
+}: WithIndex & {
+  wishes: Wish[];
+  loved: Owned[];
+  suggestions: Suggestion[] | null;
+  searching: boolean;
+  error: string | null;
+}) {
   const [pickedKey, setPickedKey] = useState<string | null>(null);
-  const picked: Wish | Suggestion | null =
-    wishes.find(wish => wish.key === pickedKey) ?? suggestions?.find(item => item.key === pickedKey) ?? null;
+  // A loved record that brings nothing would only take room.
+  const shown = useMemo(() => {
+    const brings = new Set(suggestions?.flatMap(({from}) => from.slice(0, 2)));
+    return [...wishes, ...loved.filter(record => brings.has(record.key))];
+  }, [wishes, loved, suggestions]);
+  const picked: Wish | Owned | Suggestion | null =
+    shown.find(record => record.key === pickedKey) ?? suggestions?.find(item => item.key === pickedKey) ?? null;
   const album = picked ? byKey.get(picked.key) : undefined;
-  const titleOf = new Map(wishes.map(wish => [wish.key, wish.title]));
+  const titleOf = new Map(shown.map(record => [record.key, record.title]));
   const like = picked && 'from' in picked ? picked.from.slice(0, 3).map(key => titleOf.get(key)) : [];
 
   return (
     <div className="wish-similar">
       <div className="wish-stage">
-        <WishlistMap wishes={wishes} suggestions={suggestions ?? NONE} pickedKey={pickedKey} onPick={setPickedKey} />
+        <WishlistMap wishes={shown} suggestions={suggestions ?? NONE} pickedKey={pickedKey} onPick={setPickedKey} />
         {picked && (
           <div className="wish-card">
             <Cover src={picked.cover} title={picked.title} />
@@ -47,7 +60,11 @@ export function WishlistSimilar({
               </span>
               {like.length > 0 && <span className="result-meta">If you like {like.filter(Boolean).join(', ')}</span>}
               <div className="wish-card-actions">
-                <WishButtons wishlist={wishlist} wish={wishOf(picked)} />
+                {collection.ownedOn(picked.artist, picked.title) ? (
+                  <span className="cover-owned">On your shelf</span>
+                ) : (
+                  <WishButtons wishlist={wishlist} wish={wishOf(picked)} />
+                )}
                 {album ? (
                   <button type="button" className="toggle" onClick={() => onOpen(album.id)}>
                     Listen
@@ -76,7 +93,7 @@ export function WishlistSimilar({
           ? `No similar records: ${error}`
           : suggestions === null || searching
             ? 'Finding similar records…'
-            : 'Squares are your wishes, circles go with them. A dashed circle is not on the timeline yet.'}
+            : 'Squares are records you want or love, circles go with them. A dashed circle is not on the timeline yet.'}
       </p>
       {/* There while the records are looked for, so the map keeps its size. */}
       {(searching || (suggestions && suggestions.length > 0)) && (

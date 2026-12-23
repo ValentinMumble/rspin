@@ -1,6 +1,7 @@
 import {mediumNames} from '../owned';
 import type {Medium, Wish} from '../types';
 import type {Wishlist} from '../wishlist';
+import {Bookmark} from './Bookmark';
 
 const WISHABLE: [Medium, string][] = [
   ['vinyl', 'Vinyl'],
@@ -25,7 +26,7 @@ export function WishButtons({wishlist, wish, small = false}: {wishlist: Wishlist
             title={on ? `On your wishlist, on ${name}: take it off` : `Add to your wishlist, on ${name}`}
             onClick={() => wishlist.toggle(wish, medium)}
           >
-            <span aria-hidden="true">{on ? '★' : '☆'}</span> {label}
+            <Bookmark filled={on} /> {label}
           </button>
         );
       })}

@@ -1,6 +1,6 @@
-import type {CollectionValue, Offer, Owned} from '../src/types';
-import {collection, collectionValue, offer} from './_lib/discogs.js';
-import {bearerToken, clientIp, handle, HttpError, json} from './_lib/http.js';
+import type {CollectionValue, Copy, Offer, Owned} from '../src/types';
+import {collection, collectionValue, offer, rateCopies} from './_lib/discogs.js';
+import {bearerToken, clientIp, handle, HttpError, json, readJson} from './_lib/http.js';
 import {normalize} from './_lib/names.js';
 import {isAdmin} from './_lib/spotify.js';
 import {offerKey, OWNED, OWNED_VALUE, rateLimit, redis} from './_lib/store.js';
@@ -32,12 +32,30 @@ async function owned(request: Request, refresh: boolean) {
   if (!process.env.DISCOGS_TOKEN) return json({records: null, readAt: null});
   const store = redis();
   const kept = await store.get<{records: Owned[]; readAt: string}>(OWNED);
-  // A collection kept before each format had its day is read again.
-  const complete = kept?.records.every(record => 'added' in record);
+  // A collection kept before records had their stars and copies is read again.
+  const complete = kept?.records.every(record => 'copies' in record);
   if (kept && complete && !refresh && Date.now() - Date.parse(kept.readAt) < DAY) return json(kept);
   const fresh = {records: await collection(), readAt: new Date().toISOString()};
   await store.set(OWNED, fresh);
   return json(fresh);
+}
+
+const isCopy = (value: unknown): value is Copy =>
+  [(value as Copy)?.id, (value as Copy)?.instance, (value as Copy)?.folder].every(Number.isSafeInteger);
+
+/** Stars a record on Discogs, then in the kept collection, which is read from Discogs once a day only. */
+async function rate(copies: Copy[], rating: number) {
+  await rateCopies(copies, rating);
+  const store = redis();
+  const kept = await store.get<{records: Owned[]; readAt: string}>(OWNED);
+  if (kept) {
+    const rated = new Set(copies.map(({instance}) => instance));
+    const records = kept.records.map(record =>
+      record.copies?.some(({instance}) => rated.has(instance)) ? {...record, rating} : record,
+    );
+    await store.set(OWNED, {...kept, records});
+  }
+  return json({rated: copies.length});
 }
 
 /** What the owner's collection is worth. Read again once a day. Null while the site has no Discogs key. */
@@ -62,5 +80,18 @@ export function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     if (params.has('title')) return price(request, params);
     return params.has('value') ? value(request) : owned(request, params.has('refresh'));
+  });
+}
+
+/** POST /api/discogs { rate: [{ id, instance, folder }], rating: 0 to 5 }: stars a record of the collection (owner only). */
+export function POST(request: Request) {
+  return handle(async () => {
+    if (!(await isAdmin(bearerToken(request)))) throw new HttpError(403, 'Only the site owner can rate these records');
+    const {rate: copies, rating} = await readJson(request);
+    const isRating = Number.isInteger(rating) && (rating as number) >= 0 && (rating as number) <= 5;
+    if (!isRating || !Array.isArray(copies) || copies.length === 0 || copies.length > 20 || !copies.every(isCopy)) {
+      throw new HttpError(400, 'Not a rating');
+    }
+    return rate(copies, rating as number);
   });
 }

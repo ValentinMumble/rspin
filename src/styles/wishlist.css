@@ -98,9 +98,15 @@
   color: var(--accent);
 }
 
-.wish-button span,
-.wish-button[aria-pressed='true'] span {
+.wish-button .bookmark {
   color: var(--accent);
+}
+
+/* As tall as the capitals beside it. */
+.bookmark {
+  width: 0.72em;
+  height: 0.96em;
+  vertical-align: -0.1em;
 }
 
 .wish-on {

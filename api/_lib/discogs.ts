@@ -1,15 +1,17 @@
 /** The owner's collection and wantlist, and used prices, on Discogs, with their personal key (DISCOGS_TOKEN). */
-import type {AddedOn, CollectionValue, Medium, Offer, Owned, Wish} from '../../src/types';
+import type {AddedOn, CollectionValue, Copy, Medium, Offer, Owned, Wish} from '../../src/types';
 import {env, HttpError} from './http.js';
 import {normalize, tidy} from './names.js';
 
-async function discogs<T>(route: string, method: 'GET' | 'PUT' | 'DELETE' = 'GET'): Promise<T> {
+async function discogs<T>(route: string, method: 'GET' | 'PUT' | 'POST' | 'DELETE' = 'GET', body?: object): Promise<T> {
   const response = await fetch(`https://api.discogs.com/${route}`, {
     method,
     headers: {
       Authorization: `Discogs token=${env('DISCOGS_TOKEN')}`,
       'User-Agent': 'Rspin/0.1 +https://rspin.vumble.dev',
+      ...(body && {'Content-Type': 'application/json'}),
     },
+    body: body && JSON.stringify(body),
     signal: AbortSignal.timeout(15000),
   });
   if (response.status === 401) throw new HttpError(502, 'Discogs refused the key: make a new one');
@@ -30,6 +32,7 @@ async function username() {
 
 interface Listed {
   date_added?: string;
+  rating?: number;
   basic_information: {
     title: string;
     year: number;
@@ -44,7 +47,7 @@ interface Page {
 }
 
 export interface CollectionPage extends Page {
-  releases: Listed[];
+  releases: (Listed & {id: number; instance_id: number; folder_id: number})[];
 }
 
 /** 100 records a page: 5,000 records at most. */
@@ -100,7 +103,8 @@ const mediumsOf = (record: Listed['basic_information']) =>
 /** The records of the collection, one per artist and title, with every medium it is owned on. */
 export function ownedFrom(pages: CollectionPage[]): Owned[] {
   const owned = new Map<string, Owned>();
-  for (const {basic_information: record, date_added: added} of pages.flatMap(page => page.releases)) {
+  for (const release of pages.flatMap(page => page.releases)) {
+    const {basic_information: record, date_added: added, rating = 0} = release;
     const {key, artist, title} = named(record);
     const known = owned.get(key);
     owned.set(key, {
@@ -113,6 +117,8 @@ export function ownedFrom(pages: CollectionPage[]): Owned[] {
       mediums: [...new Set([...(known?.mediums ?? []), ...mediumsOf(record)])],
       addedAt: firstDay([known?.addedAt, added]),
       added: addedOn(known?.added, mediumsOf(record), added),
+      rating: Math.max(known?.rating ?? 0, rating),
+      copies: [...(known?.copies ?? []), {id: release.id, instance: release.instance_id, folder: release.folder_id}],
     });
   }
   return [...owned.values()].map(record => ({...record, year: Number.isFinite(record.year) ? record.year : null}));
@@ -120,6 +126,16 @@ export function ownedFrom(pages: CollectionPage[]): Owned[] {
 
 export async function collection(): Promise<Owned[]> {
   return ownedFrom(await everyPage<CollectionPage>(`users/${await username()}/collection/folders/0/releases`));
+}
+
+/** Sets the owner's stars on a record, on each of its copies: 0 takes them off. */
+export async function rateCopies(copies: Copy[], rating: number) {
+  const route = `users/${await username()}/collection/folders`;
+  await Promise.all(
+    copies.map(({id, instance, folder}) =>
+      discogs<null>(`${route}/${folder}/releases/${id}/instances/${instance}`, 'POST', {rating}),
+    ),
+  );
 }
 
 interface Want extends Listed {

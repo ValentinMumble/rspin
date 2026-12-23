@@ -148,6 +148,15 @@ export function becauseOf(suggestions: Suggestion[], most = 5, least = 3): Becau
   return left.length ? [...rows, {because: null, records: left}] : rows;
 }
 
+/** Two lists of suggestions as one, the best match first, each record once. Null until one of them is in. */
+export function together(first: Suggestion[] | null, second: Suggestion[] | null) {
+  if (!first?.length && !second?.length && !(first && second)) return null;
+  const known = new Set(first?.map(({key}) => key));
+  return [...(first ?? []), ...(second ?? []).filter(({key}) => !known.has(key))].sort(
+    (one, other) => other.score - one.score,
+  );
+}
+
 /**
  * Records that go with the seeds: `known` from the timeline and `missing` that are not on it (the best-liked album of
  * each similar artist). Null until the first ones are in; the missing ones follow.

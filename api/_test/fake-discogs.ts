@@ -26,7 +26,7 @@ export function fakeDiscogs(known: Pressing[], wanted: {id: number; added: strin
     const record = {title, year, artists: [{name: artist}], formats: formats.map(name => ({name}))};
     return {id, rating, date_added: added, basic_information: record};
   };
-  const answer = (url: URL, method: string): Response => {
+  const answer = (url: URL, method: string, body: unknown): Response => {
     if (url.pathname === '/oauth/identity') return Response.json({username: 'tester'});
     if (account.busy) return Response.json({}, {status: 429});
     if (url.pathname === '/database/search') {
@@ -37,6 +37,11 @@ export function fakeDiscogs(known: Pressing[], wanted: {id: number; added: strin
           ...{id, title: `${artist} - ${title}`, master_id: master, format: formats, community: {have}},
         }));
       return Response.json({results});
+    }
+    const copy = url.pathname.match(/^\/users\/tester\/collection\/folders\/(.+)$/)?.[1];
+    if (copy && method === 'POST') {
+      account.writes.push(`POST ${copy} ${String(body)}`);
+      return new Response(null, {status: 204});
     }
     const id = Number(url.pathname.match(/^\/users\/tester\/wants\/(\d+)$/)?.[1]);
     if (id) {
@@ -68,7 +73,7 @@ export function fakeDiscogs(known: Pressing[], wanted: {id: number; added: strin
   vi.stubEnv('ADMIN_SPOTIFY_USER_ID', 'owner');
   vi.stubGlobal('fetch', async (input: string | URL, init: RequestInit = {}) => {
     const url = new URL(input);
-    if (url.host === 'api.discogs.com') return answer(url, init.method ?? 'GET');
+    if (url.host === 'api.discogs.com') return answer(url, init.method ?? 'GET', init.body);
     if (url.href.startsWith('https://api.spotify.com/v1/me')) {
       const isOwner = new Headers(init.headers).get('Authorization') === 'Bearer owner-token';
       return Response.json({id: isOwner ? 'owner' : 'visitor'});

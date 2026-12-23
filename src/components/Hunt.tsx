@@ -2,6 +2,7 @@ import {useMemo, useState} from 'react';
 import {FORMATS, WANTS_FROM_FRANCE} from '../shops';
 import {oneOf, useStored} from '../stored';
 import {addedOn, countOf, ORDERS, wishedOn, type Order} from '../wishes';
+import {Bookmark} from './Bookmark';
 import {BuyPlan} from './BuyPlan';
 import {CoverSize} from './CoverSize';
 import {FormatSwitch} from './FormatSwitch';
@@ -109,7 +110,7 @@ export function Hunt(props: WithRecords) {
       )}
       {showWall && wishes.length > 0 && shown.length === 0 && (
         <p className="wishlist-none">
-          No record wished for on {shownFormat === 'cd' ? 'CD' : 'vinyl'} yet. Tap ☆{' '}
+          No record wished for on {shownFormat === 'cd' ? 'CD' : 'vinyl'} yet. Tap <Bookmark />{' '}
           {shownFormat === 'cd' ? 'CD' : 'Vinyl'} on a record.
         </p>
       )}

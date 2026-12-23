@@ -74,3 +74,17 @@ it('looks once more and stops, and a second click starts over', async () => {
   // At the start, the first click, the second one and its other look.
   expect(api.fetchOwned).toHaveBeenCalledTimes(4);
 });
+
+it('shows stars at once, and takes them back when Discogs refuses them', async () => {
+  const mine = {...roomOnFire, rating: 2, copies: [{id: 1, instance: 10, folder: 1}]};
+  vi.mocked(api.fetchOwned).mockResolvedValue([mine]);
+  await click();
+  let refuse = (_problem: Error) => {};
+  vi.mocked(api.rateOwned).mockReturnValue(new Promise((_, reject) => (refuse = reject)));
+  await act(async () => shown.rate(mine, 5));
+  expect(shown.records?.[0].rating).toBe(5);
+  expect(api.rateOwned).toHaveBeenCalledWith(mine.copies, 5);
+  await act(async () => refuse(new Error('Discogs is busy')));
+  expect(shown.records?.[0].rating).toBe(2);
+  expect(shown.error).toContain('Room On Fire');
+});

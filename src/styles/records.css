@@ -206,7 +206,7 @@
   pointer-events: none;
 }
 
-/* The record, a third out of its sleeve: its grooves and the light on them. */
+/* The record, just out of its sleeve: its grooves and the light on them. */
 .flow-disc {
   position: absolute;
   inset: 1.5%;
@@ -224,7 +224,7 @@
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 18%),
     0 14px 30px rgb(0 0 0 / 60%);
-  transform: translateX(30%);
+  transform: translateX(14%);
   animation: flow-disc-out 0.5s var(--ease);
 }
 
@@ -232,6 +232,32 @@
   from {
     transform: none;
   }
+}
+
+/* A CD's disc, silver with a hint of colour, as far out of its case. */
+.is-cd .flow-disc {
+  inset: 13.8% auto auto 9%;
+  width: 82%;
+  height: 82%;
+  transform: translateX(18%);
+  background: conic-gradient(
+    from 40deg,
+    #c9ccd1,
+    #f4f5f7 6%,
+    #b9c4d6 12%,
+    #cfc3d8 17%,
+    #d9d3bf 21%,
+    #b4b8be 28% 45%,
+    #eceef1 54%,
+    #b7cfcb 61%,
+    #c4bfd6 67%,
+    #a9adb4 76% 92%,
+    #c9ccd1
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 45%),
+    inset 0 0 0 3px rgb(0 0 0 / 12%),
+    0 10px 24px rgb(0 0 0 / 55%);
 }
 
 /* The largest cover comes in over the one shown while it loads. */
@@ -246,31 +272,10 @@
   opacity: 1;
 }
 
-/* A CD stands in its case, lower than a sleeve: a thin edge of plastic, and a narrow hinge on its left. */
+/* A CD is smaller than a sleeve, and its case catches the light. */
 .is-cd .flow-case {
-  inset: auto 3% 0;
+  inset: auto 4.8% 0;
   height: 90.4%;
-  padding: 0.4% 0.4% 0.4% 4%;
-  border-radius: 3px;
-  background: #1b1c1f;
-}
-
-.is-cd .flow-case .flow-largest {
-  inset: 0.45% 0.43% 0.45% auto;
-  width: 95.32%;
-  height: 99.1%;
-}
-
-.is-cd .flow-case :is(img, .wish-blank) {
-  border-radius: 2px;
-}
-
-.is-cd .flow-case::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4.2%;
-  background: linear-gradient(90deg, rgb(255 255 255 / 16%), rgb(255 255 255 / 5%) 30% 80%, rgb(0 0 0 / 50%));
 }
 
 .is-cd .flow-case::after {
@@ -667,13 +672,14 @@
   position: relative;
 }
 
-.priority {
+/* The room around each star, for a finger, goes past the text's edge. */
+.stars {
   display: flex;
   gap: 0;
-  margin-top: 2px;
+  margin: 2px -4px 0;
 }
 
-.priority button {
+.stars button {
   min-width: 24px;
   min-height: 24px;
   padding: 0;
@@ -685,11 +691,11 @@
   cursor: pointer;
 }
 
-.priority button[aria-pressed='true'] {
+.stars button[aria-pressed='true'] {
   color: var(--accent);
 }
 
-.priority button:hover {
+.stars button:hover {
   color: var(--ink);
 }
 
@@ -857,7 +863,7 @@
   }
 
   .flow-stage {
-    --flow-size: clamp(130px, min((100cqh - 142px) / 1.12, 74cqw), 380px);
+    --flow-size: clamp(130px, min((100cqh - 168px) / 1.12, 74cqw), 380px);
   }
 
   .flow-caption b {

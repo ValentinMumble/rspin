@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {fetchOwned} from './api';
+import {fetchOwned, rateOwned} from './api';
 import {same} from './cache';
 import {messageOf} from './errors';
 import {artistKeys} from './similar';
@@ -12,6 +12,11 @@ const NAMES: Record<Medium, string> = {vinyl: 'vinyl', cd: 'CD', other: 'another
 /** Discogs' lists can be half a minute late: a read that finds nothing new is done once more after this. */
 const LOOK_AGAIN = 60_000;
 
+/** Discogs stars from which a record is one you love. */
+const LOVED = 4;
+
+export const isLoved = ({rating = 0}: Owned) => rating >= LOVED;
+
 export const mediumNames = (mediums: Medium[]) => mediums.map(medium => NAMES[medium]).join(' and ');
 
 export interface Collection {
@@ -21,6 +26,8 @@ export interface Collection {
   mediumsOf: (artist: string, title: string) => Medium[];
   /** The same in words ("vinyl", "vinyl and CD"), or null when it is not owned. */
   ownedOn: (artist: string, title: string) => string | null;
+  /** Gives a record stars on Discogs, 0 to take them off. */
+  rate: (record: Owned, rating: number) => void;
   /** Reads Discogs now, and again a little later when it has nothing new yet. */
   refresh: () => void;
   reading: boolean;
@@ -62,6 +69,12 @@ export function useCollection(owner: boolean): Collection {
   const [error, setError] = useState<string | null>(null);
   const [news, setNews] = useState<string | null>(null);
   const lastClick = useRef(0);
+  const latest = useRef(records);
+  useEffect(() => {
+    latest.current = records;
+  });
+  /** Ratings leave one after the other, so the last star tapped is the one Discogs keeps. */
+  const queue = useRef(Promise.resolve());
 
   const read = useCallback(async (again: boolean) => {
     setReading(true);
@@ -103,6 +116,27 @@ export function useCollection(owner: boolean): Collection {
     }
   };
 
+  const setRating = (key: string, rating: number) => {
+    const next = (latest.current ?? []).map(record => (record.key === key ? {...record, rating} : record));
+    latest.current = next;
+    setRecords(next);
+    save(next);
+  };
+  const rate = ({key, title, copies, rating: before = 0}: Owned, rating: number) => {
+    if (!copies?.length) return;
+    setRating(key, rating);
+    queue.current = queue.current.then(async () => {
+      try {
+        await rateOwned(copies, rating);
+        setError(null);
+      } catch (problem) {
+        // Unless another star was tapped since.
+        if (latest.current?.find(record => record.key === key)?.rating === rating) setRating(key, before);
+        setError(`Discogs did not keep your stars for ${title}: ${messageOf(problem)}`);
+      }
+    });
+  };
+
   const index = useMemo(() => {
     const byKey = new Map<string, Set<Medium>>();
     for (const {artist, title, mediums} of records ?? []) {
@@ -128,5 +162,5 @@ export function useCollection(owner: boolean): Collection {
     [mediumsOf],
   );
 
-  return {records, mediumsOf, ownedOn, refresh: () => void refresh(), reading, news, error};
+  return {records, mediumsOf, ownedOn, rate, refresh: () => void refresh(), reading, news, error};
 }

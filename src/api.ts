@@ -1,5 +1,5 @@
 import {currentAccessToken} from './spotify';
-import type {Album, ArtistRecord, BuyPlan, CollectionValue, Medium, Offer, Owned, SceneKey, Wish} from './types';
+import type {Album, ArtistRecord, BuyPlan, CollectionValue, Copy, Medium, Offer, Owned, SceneKey, Wish} from './types';
 
 // Query values use encodeURIComponent (spaces as %20): a "+" for a space does not survive every proxy.
 async function request<T>(path: string, init: RequestInit = {}, withLogin = false): Promise<T> {
@@ -98,6 +98,12 @@ export async function fetchArtist(name: string, title: string) {
 /** The owner's Discogs collection, or null while the site has no Discogs key. */
 export async function fetchOwned(refresh: boolean) {
   return (await request<{records: Owned[] | null}>(`/api/discogs${refresh ? '?refresh=1' : ''}`, {}, true)).records;
+}
+
+/** Stars a record of the owner's collection on Discogs, 0 to take them off. */
+export function rateOwned(copies: Copy[], rating: number) {
+  const body = JSON.stringify({rate: copies, rating});
+  return request<{rated: number}>('/api/discogs', {method: 'POST', body}, true);
 }
 
 export async function fetchOffer(artist: string, title: string, format: string) {

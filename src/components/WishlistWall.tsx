@@ -7,7 +7,7 @@ import type {Format} from '../shops';
 import {ArtistLink} from './ArtistPanel';
 import {Cover} from './Cover';
 import {MarkedCover} from './Marks';
-import {Priority} from './Priority';
+import {Stars} from './Stars';
 import {SectionTop} from './SectionTop';
 import {ShopLinks} from './ShopLinks';
 import {WishButtons} from './WishButtons';
@@ -70,7 +70,12 @@ export function WishlistWall({
               {year && ` · ${year}`}
             </span>
             <WishButtons wishlist={wishlist} wish={wish} small />
-            <Priority wishlist={wishlist} wish={wish} />
+            <Stars
+              label={`How much you want ${wish.title}`}
+              name="Priority"
+              rating={wish.rating}
+              onRate={rating => wishlist.rate(wish, rating)}
+            />
             <ShopLinks artist={artist} title={title} format={shopFormat(wish, format)} />
           </li>
         );

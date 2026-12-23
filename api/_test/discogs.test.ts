@@ -1,8 +1,37 @@
 import {describe, expect, it} from 'vitest';
-import {addWant, removeWants, wantlist} from '../_lib/discogs.js';
+import {addWant, ownedFrom, rateCopies, removeWants, wantlist} from '../_lib/discogs.js';
 import {fakeDiscogs, pressing} from './fake-discogs.js';
 
 const added = '2026-12-01T10:00:00+00:00';
+
+describe('reading the collection', () => {
+  it('keeps the best stars of the copies of a record, and all of its copies', () => {
+    const copy = (id: number, title: string, rating: number) => ({
+      ...{id, instance_id: id * 10, folder_id: 1},
+      rating,
+      date_added: added,
+      basic_information: {title, year: 1971, artists: [{name: 'Can'}], formats: [{name: 'CD'}]},
+    });
+    const releases = [copy(1, 'Tago Mago', 5), copy(2, 'Tago Mago', 0), copy(3, 'Future Days', 0)];
+    const owned = ownedFrom([{pagination: {pages: 1}, releases}]);
+    expect(owned.map(({title, rating, copies}) => [title, rating, copies?.map(({instance}) => instance)])).toEqual([
+      ['Tago Mago', 5, [10, 20]],
+      ['Future Days', 0, [30]],
+    ]);
+  });
+
+  it('stars every copy of a record', async () => {
+    const account = fakeDiscogs([]);
+    await rateCopies(
+      [1, 2].map(id => ({id, instance: id * 10, folder: 1})),
+      4,
+    );
+    expect(account.writes).toEqual([
+      'POST 1/releases/1/instances/10 {"rating":4}',
+      'POST 1/releases/2/instances/20 {"rating":4}',
+    ]);
+  });
+});
 
 describe('reading the wantlist', () => {
   it('makes one record of its pressings, from the oldest', async () => {

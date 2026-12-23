@@ -79,6 +79,13 @@ export type Medium = 'vinyl' | 'cd' | 'other';
 /** When a record was added on each format: the CD may come years after the vinyl. */
 export type AddedOn = Partial<Record<Medium, string>>;
 
+/** One copy in the owner's Discogs collection, by Discogs' ids. */
+export interface Copy {
+  id: number;
+  instance: number;
+  folder: number;
+}
+
 /** A record of the owner's Discogs collection. */
 export interface Owned {
   key: string;
@@ -90,6 +97,10 @@ export interface Owned {
   /** When its first copy joined the collection. */
   addedAt: string | null;
   added?: AddedOn;
+  /** The owner's own stars on Discogs, from 1 to 5, 0 or none when not rated. */
+  rating?: number;
+  /** Its copies on Discogs: the pressing, and where it is in the collection. */
+  copies?: Copy[];
 }
 
 /** The cheapest used copy of a record on Discogs, before shipping. */

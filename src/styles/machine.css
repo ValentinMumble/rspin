@@ -259,7 +259,7 @@
   color: inherit;
 }
 
-[data-palette='machine'] :is(.toggle, .wish-button)[aria-pressed='true'] span:first-child {
+[data-palette='machine'] :is(.toggle, .wish-button)[aria-pressed='true'] :is(span:first-child, .bookmark) {
   color: var(--accent);
 }
 
