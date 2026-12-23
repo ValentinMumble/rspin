@@ -1,6 +1,7 @@
 import type {Album, SceneKey} from '../src/types';
 import {publish} from './_lib/album.js';
 import {bearerToken, handle, HttpError, json, readJson} from './_lib/http.js';
+import {removeAlbum} from './_lib/lists.js';
 import {SCENE_KEYS} from './_lib/scene.js';
 import {isAdmin} from './_lib/spotify.js';
 import {ALBUMS, PENDING, redis, SPOTIFY_IDS, type Suggestion} from './_lib/store.js';
@@ -36,7 +37,7 @@ export function POST(request: Request) {
       const albumId = String(body.albumId ?? '');
       const album = await store.hget<Album>(ALBUMS, albumId);
       if (!album) throw new HttpError(404, 'No such album on the timeline');
-      await store.hdel(ALBUMS, albumId);
+      await removeAlbum(albumId);
       if (album.spotify) await store.srem(SPOTIFY_IDS, album.spotify.id);
       return json({status: 'removed'});
     }

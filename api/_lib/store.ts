@@ -5,6 +5,8 @@ import {countTraffic} from './traffic.js';
 
 /** Published albums, by album id. Keys keep the app's first name, Retrospin, so no data moves. */
 export const ALBUMS = 'retrospin:albums';
+/** Ids of the albums added, changed or taken off, in order: how servers know what to read again (see lists.ts). */
+export const ALBUM_CHANGES = 'retrospin:albums-changes';
 /** Spotify album ids of the published albums, to spot duplicates quickly. */
 export const SPOTIFY_IDS = 'retrospin:spotify-ids';
 /** Suggestions waiting for review, by Spotify album id. */
@@ -13,6 +15,8 @@ export const PENDING = 'retrospin:pending';
 export const SIMILAR = 'retrospin:similar';
 /** The owner's Discogs collection, as last read. */
 export const OWNED = 'retrospin:discogs-owned';
+/** Changes each time the kept collection does. */
+export const OWNED_STAMP = 'retrospin:discogs-owned-stamp';
 /** What the collection is worth, read again once a day. */
 export const OWNED_VALUE = 'retrospin:discogs-value';
 /** The owner's buy plan (BuyPlan in src/types.ts): written by hand after a check of the shops, which refuse programs. */

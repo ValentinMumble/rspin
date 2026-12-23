@@ -17,7 +17,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from build_data import load, save  # noqa: E402
-from seed_redis import ALBUMS, pipeline, settings  # noqa: E402
+from seed_redis import ALBUM_CHANGES, ALBUMS, pipeline, settings  # noqa: E402
 from suggest_albums import LASTFM_CACHE, api_key, lastfm  # noqa: E402
 
 TAGS_PER_SOURCE = 15
@@ -61,7 +61,8 @@ def main():
             if not album["tags"]:
                 empty.append(f"{album['artist']} - {album['title']}")
             commands.append(["HSET", ALBUMS, album["id"], json.dumps(album, ensure_ascii=False)])
-            if len(commands) == 25 or number == len(todo):
+            commands.append(["RPUSH", ALBUM_CHANGES, album["id"]])
+            if len(commands) >= 50 or number == len(todo):
                 pipeline(url, token, commands)
                 commands = []
                 print(f"  {number}/{len(todo)}", flush=True)

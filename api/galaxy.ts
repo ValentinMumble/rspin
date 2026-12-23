@@ -1,7 +1,7 @@
 import type {Album} from '../src/types';
 import {handle, json} from './_lib/http.js';
+import {allAlbums, storedSimilar} from './_lib/lists.js';
 import {normalize} from './_lib/names.js';
-import {ALBUMS, redis, SIMILAR} from './_lib/store.js';
 
 /** Links per album to its most similar records. */
 const LINKS_PER_ALBUM = 4;
@@ -21,13 +21,9 @@ function artistKeys(artist: string) {
  */
 export function GET() {
   return handle(async () => {
-    const store = redis();
-    const [stored, similar] = await Promise.all([
-      store.hgetall<Record<string, Album>>(ALBUMS),
-      store.hgetall<Record<string, [string, number][]>>(SIMILAR),
-    ]);
     // Redis gives them in no set order. The same order each time gives the same links, so the galaxy never moves.
-    const albums = Object.values(stored ?? {}).sort((first, second) => (first.id < second.id ? -1 : 1));
+    const albums = Object.values(await allAlbums()).sort((first, second) => (first.id < second.id ? -1 : 1));
+    const similar = await storedSimilar(albums.map(album => album.artist));
     const byArtist = new Map<string, Album[]>();
     for (const album of albums) {
       for (const key of artistKeys(album.artist)) byArtist.set(key, [...(byArtist.get(key) ?? []), album]);
@@ -44,7 +40,7 @@ export function GET() {
     for (const album of albums) {
       const own = artistKeys(album.artist);
       const best = new Map<string, number>();
-      for (const [name, match] of similar?.[album.artist] ?? []) {
+      for (const [name, match] of similar[album.artist] ?? []) {
         const key = normalize(name);
         if (own.has(key)) continue;
         for (const other of byArtist.get(key) ?? []) {
@@ -71,7 +67,7 @@ export function GET() {
         add(ordered[index - 1].id, ordered[index].id, 0.9, 'artist');
     }
 
-    const artistsWithData = albums.filter(album => similar?.[album.artist]).length;
+    const artistsWithData = albums.filter(album => similar[album.artist]).length;
     return json(
       {links: [...links.values()], coverage: {albums: albums.length, withSimilarArtists: artistsWithData}},
       {headers: {'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400'}},

@@ -1,9 +1,10 @@
-import type {CollectionValue, Copy, Offer, Owned} from '../src/types';
+import type {CollectionValue, Copy, Offer} from '../src/types';
 import {collection, collectionValue, offer, rateCopies} from './_lib/discogs.js';
 import {bearerToken, clientIp, handle, HttpError, json, readJson} from './_lib/http.js';
+import {keepOwned, keptOwned} from './_lib/lists.js';
 import {normalize} from './_lib/names.js';
 import {isAdmin} from './_lib/spotify.js';
-import {offerKey, OWNED, OWNED_VALUE, rateLimit, redis} from './_lib/store.js';
+import {offerKey, OWNED_VALUE, rateLimit, redis} from './_lib/store.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -30,13 +31,12 @@ async function price(request: Request, params: URLSearchParams) {
 async function owned(request: Request, refresh: boolean) {
   if (!(await isAdmin(bearerToken(request)))) throw new HttpError(403, "Only the site owner's collection is here");
   if (!process.env.DISCOGS_TOKEN) return json({records: null, readAt: null});
-  const store = redis();
-  const kept = await store.get<{records: Owned[]; readAt: string}>(OWNED);
+  const kept = await keptOwned();
   // A collection kept before records had their stars and copies is read again.
   const complete = kept?.records.every(record => 'copies' in record);
   if (kept && complete && !refresh && Date.now() - Date.parse(kept.readAt) < DAY) return json(kept);
   const fresh = {records: await collection(), readAt: new Date().toISOString()};
-  await store.set(OWNED, fresh);
+  await keepOwned(fresh);
   return json(fresh);
 }
 
@@ -46,14 +46,13 @@ const isCopy = (value: unknown): value is Copy =>
 /** Stars a record on Discogs, then in the kept collection, which is read from Discogs once a day only. */
 async function rate(copies: Copy[], rating: number) {
   await rateCopies(copies, rating);
-  const store = redis();
-  const kept = await store.get<{records: Owned[]; readAt: string}>(OWNED);
+  const kept = await keptOwned();
   if (kept) {
     const rated = new Set(copies.map(({instance}) => instance));
     const records = kept.records.map(record =>
       record.copies?.some(({instance}) => rated.has(instance)) ? {...record, rating} : record,
     );
-    await store.set(OWNED, {...kept, records});
+    await keepOwned({...kept, records});
   }
   return json({rated: copies.length});
 }

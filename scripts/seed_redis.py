@@ -16,6 +16,8 @@ from urllib.request import Request, urlopen
 HERE = Path(__file__).resolve().parent
 ALBUMS_FILE = HERE / ".cache" / "albums.json"
 ALBUMS = "retrospin:albums"
+# The site reads again only the albums listed here: every direct write adds their ids.
+ALBUM_CHANGES = "retrospin:albums-changes"
 SPOTIFY_IDS = "retrospin:spotify-ids"
 CATALOG_IDS = "retrospin:catalog-ids"
 
@@ -59,6 +61,7 @@ def main():
         commands.append(["HSET", ALBUMS, *[part for album in batch for part in (album["id"], json.dumps(album, ensure_ascii=False))]])
     spotify_ids = [album["spotify"]["id"] for album in albums if album["spotify"]]
     commands.append(["SADD", SPOTIFY_IDS, *spotify_ids])
+    commands.append(["RPUSH", ALBUM_CHANGES, *gone, *sorted(ids)])
     commands.append(["DEL", CATALOG_IDS])
     commands.append(["SADD", CATALOG_IDS, *sorted(ids)])
     pipeline(url, token, commands)

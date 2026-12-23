@@ -1,6 +1,7 @@
 import {similarArtists, type SimilarArtist} from './_lib/deezer.js';
 import {clientIp, handle, HttpError, json} from './_lib/http.js';
-import {rateLimit, redis, SIMILAR} from './_lib/store.js';
+import {storedSimilar} from './_lib/lists.js';
+import {rateLimit} from './_lib/store.js';
 
 const MOST_ARTISTS = 60;
 /** Artists of the timeline are in the store; this many others at most are looked up in one request. */
@@ -21,7 +22,7 @@ export function GET(request: Request) {
       throw new HttpError(400, `Give 1 to ${MOST_ARTISTS} artist names`);
     }
     await rateLimit(`similar:${clientIp(request)}`, 300, 3600);
-    const stored = (await redis().hmget<Record<string, [string, number][] | null>>(SIMILAR, ...artists)) ?? {};
+    const stored = await storedSimilar(artists);
     const similar: Record<string, SimilarArtist[]> = {};
     for (const artist of artists) {
       const pairs = stored[artist];

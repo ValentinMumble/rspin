@@ -46,6 +46,8 @@ colours and fonts.
   waiting, to approve or reject them, and can correct the scene or year. The owner's own suggestions go live at once.
 - Similar artists come from [Deezer](https://developers.deezer.com/api) (and from Last.fm for the first 440 albums,
   fetched before it closed its free API on 1 December 2026), and so do the best-liked albums of artists not here yet.
+- Servers keep the big lists in memory and in Vercel's cache, and read from Redis only what changed. A script that
+  writes an album there directly adds its id to `retrospin:albums-changes`.
 - An artist's studio albums come from MusicBrainz, with covers from Deezer, and stay in Redis for a month.
 - The wishlist stays in your browser, each record on vinyl, on CD or on both. The owner's is their Discogs wantlist: a
   format tapped adds the record's most common pressing in it, and the priority is the want's Discogs rating.

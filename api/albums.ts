@@ -1,12 +1,10 @@
-import type {Album} from '../src/types';
 import {handle, json} from './_lib/http.js';
-import {ALBUMS, redis} from './_lib/store.js';
+import {allAlbums} from './_lib/lists.js';
 
 /** GET /api/albums: every album on the timeline. The CDN serves it for 5 minutes, then refreshes it in the background. */
 export function GET() {
   return handle(async () => {
-    const stored = (await redis().hgetall<Record<string, Album>>(ALBUMS)) ?? {};
-    const albums = Object.values(stored).sort(
+    const albums = Object.values(await allAlbums()).sort(
       (first, second) =>
         first.date.localeCompare(second.date) ||
         first.artist.localeCompare(second.artist) ||

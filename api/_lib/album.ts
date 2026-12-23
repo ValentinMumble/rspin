@@ -1,5 +1,6 @@
 import type {Album} from '../../src/types';
 import {similarArtists} from './deezer.js';
+import {saveAlbum} from './lists.js';
 import {artistCountry} from './musicbrainz.js';
 import {normalize, slug, tidy} from './names.js';
 import {detectScene, fetchTags, mergeTags} from './scene.js';
@@ -45,7 +46,7 @@ export async function publish(album: Album) {
   const taken = await store.hget<Album>(ALBUMS, album.id);
   // Same artist and title as another record (e.g. Weezer's several "Weezer"): keep both apart by year.
   const stored = taken && taken.spotify?.id !== album.spotify?.id ? {...album, id: `${album.id}-${album.year}`} : album;
-  await store.hset(ALBUMS, {[stored.id]: stored});
+  await saveAlbum(stored);
   if (stored.spotify) {
     await store.sadd(SPOTIFY_IDS, stored.spotify.id);
     await store.hdel(PENDING, stored.spotify.id);
