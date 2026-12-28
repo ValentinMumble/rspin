@@ -125,7 +125,7 @@ export function Shelf(props: WithRecords) {
           {display === 'grid' && <CoverSize size={size} onSize={onSize} />}
           {display !== 'tonight' && (
             <>
-              <OrderMenu order={order} orders={SHELF_ORDERS} onOrder={setOrder} />
+              <OrderMenu order={order} orders={SHELF_ORDERS} labels={ORDERS} onOrder={setOrder} />
               <FormatSwitch label="Show" format={format} onFormat={setFormat} />
             </>
           )}

@@ -3,9 +3,9 @@ import {fetchSimilarArtists, fetchTopAlbum, type SimilarArtist, type TopAlbum} f
 import {messageOf} from './errors';
 import {normalize} from './likes';
 import {lastAnswers} from './cache';
-import {trusted} from './community';
+import {trusted, usualRating} from './community';
 import type {Album, Ratings} from './types';
-import {wishKey} from './wishes';
+import {ORDERS, wishKey} from './wishes';
 
 // Answers stay for the visit, so coming back to a record or a genre shows its similar ones at once. With no
 // connection, those of the last visits are used.
@@ -171,6 +171,32 @@ export function becauseOf(suggestions: Suggestion[], most = 5, least = 3): Becau
   return left.length ? [...rows, {because: null, records: left}] : rows;
 }
 
+/** Ways to sort each row of Discover. */
+export const ROW_ORDERS = {
+  suggested: {label: 'Suggested'},
+  rating: {label: 'Best rated'},
+  released: {label: ORDERS.released.label},
+};
+export type RowOrder = keyof typeof ROW_ORDERS;
+
+/** A row in another order than its own. Records with no rating or year come last. */
+export function sortRow<Item extends {artist: string; title: string; year: number | null}>(
+  records: Item[],
+  order: RowOrder,
+  ratings: Ratings | null,
+): Item[] {
+  if (order === 'suggested') return records;
+  if (order === 'released') {
+    return records.toSorted((first, second) => (first.year ?? Infinity) - (second.year ?? Infinity) || 0);
+  }
+  const usual = usualRating(ratings ?? {});
+  const score = ({artist, title}: Item) => {
+    const rating = ratings?.[wishKey(artist, title)];
+    return rating ? trusted(rating, usual) : 0;
+  };
+  return records.toSorted((first, second) => score(second) - score(first));
+}
+
 /** What the closest artists add to a rating. By rating alone, the row is the classics everybody likes. */
 const CLOSE = 0.3;
 
@@ -187,8 +213,7 @@ export function bestRated(
   /** From 0 to 1, by artist: the seeds' own are the closest. */
   const closeness = new Map(ranked.map(({key, score}) => [key, score / ranked[0].score]));
   for (const seed of seeds) for (const key of artistKeys(seed.artist)) closeness.set(key, 1);
-  const all = Object.values(ratings);
-  const usual = all.reduce((sum, [rating]) => sum + rating, 0) / Math.max(1, all.length);
+  const usual = usualRating(ratings);
   const rated = allAlbums.flatMap(album => {
     const rating = ratings[wishKey(album.artist, album.title)];
     const close = Math.max(...[...artistKeys(album.artist)].map(key => closeness.get(key) ?? -1));

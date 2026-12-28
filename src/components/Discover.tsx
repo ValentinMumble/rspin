@@ -5,7 +5,7 @@ import {lastAnswers} from '../cache';
 import {useRatings} from '../community';
 import {useKeptCovers} from '../kept-covers';
 import {normalize} from '../likes';
-import {becauseOf, bestRated, useSuggestions} from '../similar';
+import {becauseOf, bestRated, ROW_ORDERS, sortRow, useSuggestions, type RowOrder} from '../similar';
 import {isLoved} from '../owned';
 import {oneOf, useStored} from '../stored';
 import type {ArtistRecord, Ratings, Wish} from '../types';
@@ -15,6 +15,7 @@ import {ArtistLink} from './ArtistPanel';
 import {CommunityRating, RatingMark} from './CommunityRating';
 import {Cover} from './Cover';
 import {MarkedCover} from './Marks';
+import {OrderMenu} from './OrderMenu';
 import type {WithRecords} from './RecordsView';
 import {WishButtons} from './WishButtons';
 import {WishlistSimilar, type MapRecord} from './WishlistSimilar';
@@ -27,6 +28,7 @@ const DISPLAYS = [
   {key: 'map', label: 'Map'},
 ] as const;
 type Display = (typeof DISPLAYS)[number]['key'];
+const ORDER_KEYS = Object.keys(ROW_ORDERS) as RowOrder[];
 
 /** Rows under a record you love, and the records on the timeline one needs. */
 const MOST_ROWS = 8;
@@ -37,6 +39,7 @@ const MOST_RATED = 20;
 export function Discover(props: WithRecords) {
   const {allAlbums, wishlist, collection} = props;
   const [display, setDisplay] = useStored<Display>('retrospin.discover-display', oneOf(['covers', 'map'], 'covers'));
+  const [order, setOrder] = useStored<RowOrder>('retrospin.discover-order', oneOf(ORDER_KEYS, 'suggested'));
   /** Added on this page: they start suggestions at the next visit, so nothing moves under the finger now. */
   const [added, setAdded] = useState<Wish[]>([]);
   const wanted = useMemo(() => {
@@ -110,6 +113,9 @@ export function Discover(props: WithRecords) {
         </p>
         {hasSeeds && (
           <div className="head-controls">
+            {display === 'covers' && (
+              <OrderMenu order={order} orders={ORDER_KEYS} labels={ROW_ORDERS} onOrder={setOrder} />
+            )}
             <div className="view-switch" role="group" aria-label="Show the suggestions as">
               {DISPLAYS.map(({key, label}) => (
                 <button
@@ -153,7 +159,7 @@ export function Discover(props: WithRecords) {
           <>
             {best.length > 0 && (
               <CoverRow title="Best rated that go with your records">
-                {best.map(record => (
+                {sortRow(best, order, ratings).map(record => (
                   <Tile key={record.key} {...props} wishlist={here} record={record} ratings={ratings} />
                 ))}
               </CoverRow>
@@ -171,7 +177,7 @@ export function Discover(props: WithRecords) {
                   )
                 }
               >
-                {records.map(record => (
+                {sortRow(records, order, ratings).map(record => (
                   <Tile key={record.key} {...props} wishlist={here} record={record} ratings={ratings} />
                 ))}
               </CoverRow>
@@ -189,7 +195,7 @@ export function Discover(props: WithRecords) {
         )}
         {/* After the suggestions, or these would push them down. */}
         {(suggestions !== null || error) && (
-          <Sets {...props} wishlist={here} wanted={wanted} loved={loved} ratings={ratings} />
+          <Sets {...props} wishlist={here} wanted={wanted} loved={loved} ratings={ratings} order={order} />
         )}
       </div>
     </>
@@ -270,8 +276,8 @@ const kept = lastAnswers<ArtistRecord[] | null>('discographies');
 const discographies = kept.answers;
 
 /** The artists you have or want two records of or more, the most loved first, with the studio albums you miss first. */
-function Sets(props: WithRecords & {wanted: Wish[]; loved: {key: string}[]; ratings: Ratings | null}) {
-  const {collection, wishlist, wanted: hunt, loved, ratings} = props;
+function Sets(props: WithRecords & {wanted: Wish[]; loved: {key: string}[]; ratings: Ratings | null; order: RowOrder}) {
+  const {collection, wishlist, wanted: hunt, loved, ratings, order} = props;
   const {ownedOn} = collection;
   const artists = useMemo(() => {
     const lovedKeys = new Set(loved.map(({key}) => key));
@@ -351,11 +357,11 @@ function Sets(props: WithRecords & {wanted: Wish[]; loved: {key: string}[]; rati
             }
             note={`${owned.length} of ${albums.length} albums on your shelf${wanted ? `, ${wanted} in your hunt` : ''}`}
           >
-            {missing.map(record => (
+            {sortRow(missing, order, ratings).map(record => (
               <Tile key={record.id} {...props} record={record} ratings={ratings} />
             ))}
             {owned.length > 0 && <li className="row-split">On your shelf</li>}
-            {owned.map(record => (
+            {sortRow(owned, order, ratings).map(record => (
               <Tile key={record.id} {...props} record={record} ratings={ratings} />
             ))}
           </CoverRow>

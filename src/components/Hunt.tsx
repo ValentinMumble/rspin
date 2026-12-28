@@ -90,7 +90,9 @@ export function Hunt(props: WithRecords) {
             </button>
           )}
           {!showPlan && <CoverSize size={size} onSize={onSize} />}
-          {showWall && wishes.length > 1 && <OrderMenu order={order} orders={ORDER_KEYS} onOrder={setOrder} />}
+          {showWall && wishes.length > 1 && (
+            <OrderMenu order={order} orders={ORDER_KEYS} labels={ORDERS} onOrder={setOrder} />
+          )}
           {showWall && wishes.length > 0 && (
             <FormatSwitch label="Show" format={shownFormat} onFormat={setShownFormat} />
           )}

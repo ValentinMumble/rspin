@@ -82,6 +82,12 @@ export function useRatings() {
 /** Votes a rating needs to count for half: 5 stars from 3 people say less than 4.6 from 4,000. */
 const ENOUGH = 50;
 
+/** What a record gets on average. */
+export function usualRating(ratings: Ratings) {
+  const all = Object.values(ratings);
+  return all.reduce((sum, [rating]) => sum + rating, 0) / Math.max(1, all.length);
+}
+
 /** A rating pulled towards the usual one while few people voted. */
 export function trusted([rating, votes]: [number, number], usual: number) {
   return (rating * votes + usual * ENOUGH) / (votes + ENOUGH);

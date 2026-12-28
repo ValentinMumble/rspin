@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {becauseOf, bestRated, rankArtists, type Suggestion} from '../similar';
+import {becauseOf, bestRated, rankArtists, sortRow, type RowOrder, type Suggestion} from '../similar';
 import type {Album} from '../types';
 
 const suggestion = (title: string, from: string[], onTimeline = true): Suggestion => ({
@@ -55,6 +55,25 @@ describe('rankArtists', () => {
   it('puts what goes with a 5 star record before a slightly closer match with a 4 star one', () => {
     expect(names([seed('Can', 4), seed('Wire', 4)])).toEqual(['Magazine', 'Neu!']);
     expect(names([seed('Can', 5), seed('Wire', 4)])).toEqual(['Neu!', 'Magazine']);
+  });
+});
+
+describe('sortRow', () => {
+  const records = [
+    {artist: 'Can', title: 'Unrated', year: null},
+    {artist: 'Can', title: 'Few', year: 1975},
+    {artist: 'Can', title: 'Good', year: 1973},
+    {artist: 'Can', title: 'Best', year: 1971},
+  ];
+  const sorted = (order: RowOrder) =>
+    sortRow(records, order, {'can|few': [5, 2], 'can|good': [4.2, 3000], 'can|best': [4.7, 3000]}).map(
+      ({title}) => title,
+    );
+
+  it('keeps the row as it is, or goes by rating or year with the unknown ones last', () => {
+    expect(sorted('suggested')).toEqual(['Unrated', 'Few', 'Good', 'Best']);
+    expect(sorted('rating')).toEqual(['Best', 'Few', 'Good', 'Unrated']);
+    expect(sorted('released')).toEqual(['Best', 'Good', 'Few', 'Unrated']);
   });
 });
 
