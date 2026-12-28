@@ -21,7 +21,8 @@ The Records view has three parts:
   one to five stars. Two sleeves mean it is wanted on vinyl and on CD. The owner's buy plan groups the cheapest copies
   found by shop, with totals, from a dated check of the shops.
 - **Discover:** the records to get next: the ones that go with the records you gave 4 or 5 stars on Discogs (with your
-  hunt while nothing has stars), in rows or on a map, then the albums you miss by the artists you love most.
+  hunt while nothing has stars), in rows or on a map (where "More like this" shows only what goes with one record),
+  then the albums you miss by the artists you love most.
 
 While the owner has the site open, any record in their Discogs collection or wantlist that the timeline lacks is added
 to it, with its first year and genres from Discogs.

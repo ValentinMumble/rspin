@@ -15,9 +15,11 @@ import {Cover} from './Cover';
 import {MarkedCover} from './Marks';
 import type {WithRecords} from './RecordsView';
 import {WishButtons} from './WishButtons';
-import {WishlistSimilar} from './WishlistSimilar';
+import {WishlistSimilar, type MapRecord} from './WishlistSimilar';
 
 const SIZES = {known: 28, missing: 20};
+/** The same, around one record. */
+const AROUND_ONE = {known: 20, missing: 16};
 const DISPLAYS = [
   {key: 'covers', label: 'Covers'},
   {key: 'map', label: 'Map'},
@@ -51,7 +53,10 @@ export function Discover(props: WithRecords) {
     return [...owned, ...wanted.filter(wish => counts(wish) && !isOwned(wish.key))];
   }, [wanted, shelf, lovedBefore]);
   /** With no stars given, the hunt says what you like. */
-  const seeds = loved.length > 0 ? loved : wanted;
+  const hearts = loved.length > 0 ? loved : wanted;
+  /** The only record the map is about, when one was asked for. */
+  const [around, setAround] = useState<MapRecord | null>(null);
+  const seeds = useMemo<MapRecord[]>(() => (around ? [around] : hearts), [around, hearts]);
   const here: Wishlist = {
     ...wishlist,
     toggle: (wish, medium) => {
@@ -64,12 +69,12 @@ export function Discover(props: WithRecords) {
     return (artist: string, title: string) =>
       ownedOn(artist, title) !== null || Boolean(isWanted(wishKey(artist, title)));
   }, [wanted, ownedOn]);
-  const {suggestions, searching, error} = useSuggestions(seeds, allAlbums, SIZES, isHere);
+  const {suggestions, searching, error} = useSuggestions(seeds, allAlbums, around ? AROUND_ONE : SIZES, isHere);
   const rows = useMemo(() => becauseOf(suggestions ?? [], MOST_ROWS, LEAST_IN_ROW), [suggestions]);
   const titleOf = new Map(seeds.map(record => [record.key, record.title]));
   const hasSeeds = seeds.length > 0;
   useBackdrop(rows[0]?.records[0]?.cover);
-  useKeptCovers('discover', searching || error || !suggestions ? null : suggestions.map(({cover}) => cover));
+  useKeptCovers('discover', around || searching || error || !suggestions ? null : suggestions.map(({cover}) => cover));
 
   return (
     <>
@@ -86,7 +91,15 @@ export function Discover(props: WithRecords) {
           <div className="head-controls">
             <div className="view-switch" role="group" aria-label="Show the suggestions as">
               {DISPLAYS.map(({key, label}) => (
-                <button key={key} type="button" aria-pressed={display === key} onClick={() => setDisplay(key)}>
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={display === key}
+                  onClick={() => {
+                    setAround(null);
+                    setDisplay(key);
+                  }}
+                >
                   {label}
                 </button>
               ))}
@@ -110,6 +123,8 @@ export function Discover(props: WithRecords) {
               suggestions={suggestions}
               searching={searching}
               error={error}
+              around={around}
+              onAround={setAround}
             />
           </section>
         )}

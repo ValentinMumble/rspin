@@ -704,6 +704,13 @@ div.pick {
   cursor: pointer;
 }
 
+.wish-back {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: var(--bg-panel);
+}
+
 .wish-card:hover {
   border-color: var(--faint);
 }
@@ -817,6 +824,20 @@ div.pick {
     right: 12px;
     left: 12px;
     width: auto;
+    max-height: calc(100% - 24px);
+    overflow: hidden auto;
+  }
+
+  /* In the corner: a column of its own leaves too little room for the buttons. */
+  .wish-card > .round {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+
+  .wish-card > div > b {
+    display: block;
+    padding-right: 34px;
   }
 
   .wish-card > img,
