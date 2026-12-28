@@ -9,6 +9,7 @@ import type {
   Medium,
   Offer,
   Owned,
+  Ratings,
   SceneKey,
   Wish,
 } from './types';
@@ -133,6 +134,11 @@ export async function fetchOffer(artist: string, title: string, format: string) 
 export async function fetchCommunity(artist: string, title: string) {
   const query = [listOf('artist', [artist]), listOf('title', [title])].join('&');
   return (await request<{community: Community | null}>(`/api/discogs?community=1&${query}`)).community;
+}
+
+/** The same for every record read so far. */
+export async function fetchRatings() {
+  return (await request<{ratings: Ratings}>('/api/discogs?community=1')).ratings;
 }
 
 /** The owner's wishlist, from Discogs, and their buy plan. Null while the site has no Discogs key. */

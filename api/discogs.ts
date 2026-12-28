@@ -1,10 +1,10 @@
-import type {CollectionValue, Community, Copy, Offer} from '../src/types';
+import type {CollectionValue, Community, Copy, Offer, Ratings} from '../src/types';
 import {collection, collectionValue, communityRating, offer, rateCopies} from './_lib/discogs.js';
 import {bearerToken, clientIp, handle, HttpError, json, readJson} from './_lib/http.js';
 import {keepOwned, keptOwned} from './_lib/lists.js';
 import {normalize} from './_lib/names.js';
 import {isAdmin} from './_lib/spotify.js';
-import {communityKey, offerKey, OWNED_VALUE, rateLimit, redis} from './_lib/store.js';
+import {COMMUNITY, offerKey, OWNED_VALUE, rateLimit, redis} from './_lib/store.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -16,19 +16,34 @@ function recordIn(params: URLSearchParams) {
   return {artist, title};
 }
 
-/** What Discogs' members think of a record. For everyone, and kept for a month, or a day when nobody voted yet. */
+type Rated = [rating: number, votes: number, day: number];
+const today = () => Math.floor(Date.now() / DAY);
+
+/** What Discogs' members think of every record read so far, for Discover. */
+async function ratings() {
+  const known = (await redis().hgetall<Record<string, Rated>>(COMMUNITY)) ?? {};
+  const voted = Object.entries(known).filter(([, [, votes]]) => votes > 0);
+  const answer: Ratings = Object.fromEntries(voted.map(([key, [rating, votes]]) => [key, [rating, votes]]));
+  const headers = {'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800'};
+  return json({ratings: answer}, {headers});
+}
+
+/** What Discogs' members think of a record. For everyone, and read again after a month, or a day when nobody voted. */
 async function community(request: Request, params: URLSearchParams) {
   const {artist, title} = recordIn(params);
   if (!process.env.DISCOGS_TOKEN) return json({community: null});
   const store = redis();
-  const key = communityKey(`${normalize(artist)}|${normalize(title)}`);
-  let answer = await store.get<{community: Community | null}>(key);
-  if (!answer) {
+  const key = `${normalize(artist)}|${normalize(title)}`;
+  let known = await store.hget<Rated>(COMMUNITY, key);
+  if (!known || today() - known[2] >= (known[1] > 0 ? 30 : 1)) {
     await rateLimit(`community:${clientIp(request)}`, 200, 3600);
-    answer = {community: await communityRating(artist, title)};
-    await store.set(key, answer, {ex: ((answer.community ? 30 : 1) * DAY) / 1000});
+    const fresh = await communityRating(artist, title);
+    known = [fresh?.rating ?? 0, fresh?.votes ?? 0, today()];
+    await store.hset(COMMUNITY, {[key]: known});
   }
-  return json(answer, {headers: {'Cache-Control': 'public, s-maxage=86400'}});
+  const [rating, votes] = known;
+  const answer: Community | null = votes > 0 ? {rating, votes} : null;
+  return json({community: answer}, {headers: {'Cache-Control': 'public, s-maxage=86400'}});
 }
 
 /** The cheapest used copy of a record. For everyone, and kept for a day: the key has 60 requests a minute. */
@@ -93,13 +108,14 @@ async function value(request: Request) {
 /**
  * GET /api/discogs?artist=&title=&format=vinyl|cd: the cheapest used copy on Discogs.
  * GET /api/discogs?community&artist=&title=: what Discogs' members think of a record.
+ * GET /api/discogs?community: the same for every record read so far.
  * GET /api/discogs: the owner's collection (owner only).
  * GET /api/discogs?value: what it is worth (owner only).
  */
 export function GET(request: Request) {
   return handle(async () => {
     const params = new URL(request.url).searchParams;
-    if (params.has('community')) return community(request, params);
+    if (params.has('community')) return params.has('title') ? community(request, params) : ratings();
     if (params.has('title')) return price(request, params);
     return params.has('value') ? value(request) : owned(request, params.has('refresh'));
   });

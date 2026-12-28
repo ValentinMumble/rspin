@@ -23,8 +23,8 @@ export const OWNED_VALUE = 'retrospin:discogs-value';
 export const BUY_PLAN = 'retrospin:buy-plan';
 /** A record's cheapest used copy on Discogs, kept for a day. */
 export const offerKey = (record: string) => `retrospin:offer:${record}`;
-/** What Discogs' members think of a record, kept for a month. */
-export const communityKey = (record: string) => `retrospin:community:${record}`;
+/** What Discogs' members think of each record, by artist and title: [rating, votes, day it was read]. */
+export const COMMUNITY = 'retrospin:community';
 /** An artist's albums, kept for a month: `artist` is the name and the album it was asked from. */
 export const artistKey = (artist: string) => `retrospin:artist:${artist}`;
 

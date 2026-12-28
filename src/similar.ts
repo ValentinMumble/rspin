@@ -3,7 +3,8 @@ import {fetchSimilarArtists, fetchTopAlbum, type SimilarArtist, type TopAlbum} f
 import {messageOf} from './errors';
 import {normalize} from './likes';
 import {lastAnswers} from './cache';
-import type {Album} from './types';
+import {trusted} from './community';
+import type {Album, Ratings} from './types';
 import {wishKey} from './wishes';
 
 // Answers stay for the visit, so coming back to a record or a genre shows its similar ones at once. With no
@@ -170,6 +171,41 @@ export function becauseOf(suggestions: Suggestion[], most = 5, least = 3): Becau
   return left.length ? [...rows, {because: null, records: left}] : rows;
 }
 
+/** What the closest artists add to a rating. By rating alone, the row is the classics everybody likes. */
+const CLOSE = 0.3;
+
+/** The best rated albums of the timeline that go with the seeds, one per artist: by the seeds' artists, or similar ones. */
+export function bestRated(
+  seeds: Seed[],
+  similar: ReadonlyMap<string, SimilarArtist[]>,
+  allAlbums: Album[],
+  ratings: Ratings,
+  skip: (artist: string, title: string) => boolean,
+  most: number,
+): Album[] {
+  const ranked = rankArtists(seeds, similar);
+  /** From 0 to 1, by artist: the seeds' own are the closest. */
+  const closeness = new Map(ranked.map(({key, score}) => [key, score / ranked[0].score]));
+  for (const seed of seeds) for (const key of artistKeys(seed.artist)) closeness.set(key, 1);
+  const all = Object.values(ratings);
+  const usual = all.reduce((sum, [rating]) => sum + rating, 0) / Math.max(1, all.length);
+  const rated = allAlbums.flatMap(album => {
+    const rating = ratings[wishKey(album.artist, album.title)];
+    const close = Math.max(...[...artistKeys(album.artist)].map(key => closeness.get(key) ?? -1));
+    if (!rating || close < 0 || skip(album.artist, album.title)) return [];
+    return [{album, score: trusted(rating, usual) + close * CLOSE}];
+  });
+  const seen = new Set<string>();
+  return rated
+    .sort((first, second) => second.score - first.score)
+    .filter(({album}) => {
+      const artist = normalize(album.artist);
+      return !seen.has(artist) && seen.add(artist);
+    })
+    .slice(0, most)
+    .map(({album}) => album);
+}
+
 /**
  * Records that go with the seeds: `known` from the timeline and `missing` that are not on it (the best-liked album of
  * each similar artist). Null until the first ones are in; the missing ones follow.
@@ -255,6 +291,8 @@ export function useSuggestions(
 
   return {
     suggestions,
+    /** The artists similar to the seeds' ones, once they are in. */
+    similar: answer?.id === seedsId ? answer.similar : null,
     /** The records that are not on the timeline are still being looked up. */
     searching: seeds.length > 0 && sizes.missing > 0 && tops?.id !== seedsId && failure?.id !== seedsId,
     error: failure?.id === seedsId ? failure.error : null,

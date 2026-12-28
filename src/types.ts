@@ -118,6 +118,9 @@ export interface Community {
   votes: number;
 }
 
+/** What Discogs' members think of the records read so far, by key: [rating, votes]. */
+export type Ratings = Record<string, [number, number]>;
+
 /** An album of an artist's discography, on the timeline or not. */
 export interface ArtistRecord {
   id: string;

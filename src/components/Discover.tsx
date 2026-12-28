@@ -2,15 +2,17 @@ import {useCallback, useEffect, useMemo, useState, type ReactNode} from 'react';
 import {fetchArtist} from '../api';
 import {useBackdrop} from '../backdrop';
 import {lastAnswers} from '../cache';
+import {useRatings} from '../community';
 import {useKeptCovers} from '../kept-covers';
 import {normalize} from '../likes';
-import {becauseOf, useSuggestions} from '../similar';
+import {becauseOf, bestRated, useSuggestions} from '../similar';
 import {isLoved} from '../owned';
 import {oneOf, useStored} from '../stored';
 import type {ArtistRecord, Wish} from '../types';
-import {finderOf, wishKey, wishOf} from '../wishes';
+import {albumWish, finderOf, wishKey, wishOf} from '../wishes';
 import type {Wishlist} from '../wishlist';
 import {ArtistLink} from './ArtistPanel';
+import {RatingMark} from './CommunityRating';
 import {Cover} from './Cover';
 import {MarkedCover} from './Marks';
 import type {WithRecords} from './RecordsView';
@@ -29,6 +31,7 @@ type Display = (typeof DISPLAYS)[number]['key'];
 /** Rows under a record you love, and the records on the timeline one needs. */
 const MOST_ROWS = 8;
 const LEAST_IN_ROW = 2;
+const MOST_RATED = 20;
 
 /** Records to get: the ones that go with the records you love, then what you miss by the artists you love most. */
 export function Discover(props: WithRecords) {
@@ -69,12 +72,30 @@ export function Discover(props: WithRecords) {
     return (artist: string, title: string) =>
       ownedOn(artist, title) !== null || Boolean(isWanted(wishKey(artist, title)));
   }, [wanted, ownedOn]);
-  const {suggestions, searching, error} = useSuggestions(seeds, allAlbums, around ? AROUND_ONE : SIZES, isHere);
-  const rows = useMemo(() => becauseOf(suggestions ?? [], MOST_ROWS, LEAST_IN_ROW), [suggestions]);
+  const {suggestions, similar, searching, error} = useSuggestions(
+    seeds,
+    allAlbums,
+    around ? AROUND_ONE : SIZES,
+    isHere,
+  );
+  const ratings = useRatings();
+  const best = useMemo(
+    () => (similar && ratings ? bestRated(seeds, similar, allAlbums, ratings, isHere, MOST_RATED).map(albumWish) : []),
+    [seeds, similar, allAlbums, ratings, isHere],
+  );
+  /** Not before the ratings: their row comes first. */
+  const rows = useMemo(() => {
+    const isBest = finderOf(best);
+    const others = ratings ? (suggestions ?? []).filter(({key}) => !isBest(key)) : [];
+    return becauseOf(others, MOST_ROWS, LEAST_IN_ROW);
+  }, [suggestions, best, ratings]);
   const titleOf = new Map(seeds.map(record => [record.key, record.title]));
   const hasSeeds = seeds.length > 0;
   useBackdrop(rows[0]?.records[0]?.cover);
-  useKeptCovers('discover', around || searching || error || !suggestions ? null : suggestions.map(({cover}) => cover));
+  useKeptCovers(
+    'discover',
+    around || searching || error || !suggestions ? null : [...best, ...suggestions].map(({cover}) => cover),
+  );
 
   return (
     <>
@@ -130,6 +151,13 @@ export function Discover(props: WithRecords) {
         )}
         {hasSeeds && display === 'covers' && (
           <>
+            {best.length > 0 && (
+              <CoverRow title="Best rated that go with your records">
+                {best.map(record => (
+                  <Tile key={record.key} {...props} wishlist={here} record={record} rating={ratings?.[record.key]} />
+                ))}
+              </CoverRow>
+            )}
             {rows.map(({because, records}) => (
               <CoverRow
                 key={because ?? 'others'}
@@ -180,6 +208,7 @@ function CoverRow({title, note, children}: {title: ReactNode; note?: string; chi
 /** A record with the buttons to want it, or the discs it is owned on. */
 function Tile({
   record,
+  rating,
   byKey,
   collection,
   wishlist,
@@ -187,7 +216,11 @@ function Tile({
   onOpen,
   onArtist,
   onSuggest,
-}: WithRecords & {record: {artist: string; title: string; year: number | null; cover: string | null}}) {
+}: WithRecords & {
+  record: {artist: string; title: string; year: number | null; cover: string | null};
+  /** What Discogs' members give it, where that is why it is there. */
+  rating?: [number, number];
+}) {
   const {artist, title, year, cover} = record;
   const album = byKey.get(wishKey(artist, title));
   const owned = collection.mediumsOf(artist, title);
@@ -210,6 +243,11 @@ function Tile({
         <ArtistLink artist={artist} title={title} onArtist={onArtist} />
         {year && ` · ${year}`}
       </span>
+      {rating && (
+        <span className="genre-album-meta">
+          <RatingMark rating={rating[0]} votes={rating[1]} />
+        </span>
+      )}
       {owned.length === 0 && <WishButtons wishlist={wishlist} wish={wishOf(record)} small />}
     </li>
   );

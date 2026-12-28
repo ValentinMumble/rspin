@@ -78,8 +78,12 @@
   font-size: 14px;
 }
 
-.community {
+.result-meta .community,
+.panel-release .community {
   margin-left: 4px;
+}
+
+.community {
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }

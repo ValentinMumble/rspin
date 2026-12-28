@@ -1,7 +1,7 @@
 import {useEffect, useState} from 'react';
-import {fetchCommunity} from './api';
-import {lastAnswers} from './cache';
-import type {Community} from './types';
+import {fetchCommunity, fetchRatings} from './api';
+import {cached, keep, lastAnswers, same} from './cache';
+import type {Community, Ratings} from './types';
 import {wishKey} from './wishes';
 
 const kept = lastAnswers<Community | null>('community');
@@ -35,6 +35,40 @@ export function useCommunity(artist: string, title: string) {
     };
   }, [key, artist, title]);
   return kept.answers.get(key);
+}
+
+/** Every rating read so far, the ones of the last visit at once. Null until they are in, empty when they cannot be. */
+export function useRatings() {
+  const [ratings, setRatings] = useState<Ratings | null>(null);
+  useEffect(() => {
+    let wanted = true;
+    const load = async () => {
+      const known = await cached<Ratings>('ratings');
+      if (known && wanted) setRatings(known);
+      try {
+        const fresh = await fetchRatings();
+        if (same(known, fresh)) return;
+        void keep('ratings', fresh);
+        // With some on screen, the fresh ones wait for the next visit: nothing moves under the finger.
+        if (!known && wanted) setRatings(fresh);
+      } catch {
+        if (!known && wanted) setRatings({});
+      }
+    };
+    void load();
+    return () => {
+      wanted = false;
+    };
+  }, []);
+  return ratings;
+}
+
+/** Votes a rating needs to count for half: 5 stars from 3 people say less than 4.6 from 4,000. */
+const ENOUGH = 50;
+
+/** A rating pulled towards the usual one while few people voted. */
+export function trusted([rating, votes]: [number, number], usual: number) {
+  return (rating * votes + usual * ENOUGH) / (votes + ENOUGH);
 }
 
 /** 427, 4k, 12k */
