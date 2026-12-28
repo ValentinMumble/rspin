@@ -33,9 +33,9 @@ const TAG_SCENES: [RegExp, SceneKey][] = [
   [/krautrock|progressive|prog/, 'prog'],
   [/glam|art rock|art pop/, 'art'],
   [/psychedel|psych|acid rock|space rock/, 'psych'],
-  [/metal|hard rock|stoner|blues rock/, 'hard'],
+  [/metal|hard rock|stoner/, 'hard'],
   [/soft rock|aor|yacht|adult contemporary/, 'soft'],
-  [/folk|singer-?songwriter|americana|country|bluegrass/, 'roots'],
+  [/folk|(?<!rhythm (?:and|&) )blues|singer-?songwriter|americana|country|bluegrass/, 'roots'],
   [/rock ?n'? ?roll|rock and roll|rockabilly|doo-?wop/, 'rnr'],
   [/british invasion|merseybeat|^beat$|sunshine pop|baroque pop/, 'pop'],
   [/indie|garage|lo-?fi|bedroom pop|math rock|emo/, 'indie'],
@@ -55,8 +55,7 @@ const SCENE_WEIGHT: Partial<Record<SceneKey, number>> = {indie: 0.6, electronic:
 function sceneOfYear(year: number): SceneKey {
   if (year < 1963) return 'rnr';
   if (year < 1967) return 'pop';
-  if (year < 1970) return 'psych';
-  if (year < 1976) return 'hard';
+  if (year < 1976) return 'psych';
   if (year < 1980) return 'punk';
   if (year < 1987) return 'newwave';
   if (year < 1995) return 'alt';

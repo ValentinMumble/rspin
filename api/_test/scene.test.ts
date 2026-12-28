@@ -18,4 +18,11 @@ describe('the scene of an album', () => {
     expect(scene('gangsta', 'hip hop')).toBe('hiphop');
     expect(scene('rap metal')).toBe('hard');
   });
+
+  it('keeps metal for what is metal or hard rock', () => {
+    expect(scene('blues rock', 'rock', 'blues')).toBe('roots');
+    expect(scene('hard rock', 'classic rock')).toBe('hard');
+    expect(scene('rock and roll', 'rhythm and blues')).toBe('rnr');
+    expect(detectScene({album: [], artist: []}, 1970)).toBe('psych');
+  });
 });

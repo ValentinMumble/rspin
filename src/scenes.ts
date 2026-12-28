@@ -3,7 +3,7 @@ import type {SceneKey} from './types';
 export const SCENES: Record<SceneKey, {label: string; color: string}> = {
   rnr: {label: "Rock 'n' roll", color: '#ff6a3d'},
   pop: {label: '60s pop & beat', color: '#ffd447'},
-  roots: {label: 'Folk & roots', color: '#a8c256'},
+  roots: {label: 'Folk, blues & roots', color: '#a8c256'},
   psych: {label: 'Psychedelia', color: '#d65cff'},
   art: {label: 'Art rock & glam', color: '#ff7eb6'},
   prog: {label: 'Prog & krautrock', color: '#8f7dff'},
