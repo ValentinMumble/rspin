@@ -9,6 +9,7 @@ import type {Album, Medium} from '../types';
 import {albumWish, wishKey} from '../wishes';
 import type {Wishlist} from '../wishlist';
 import {ArtistLink, type OpenArtist} from './ArtistPanel';
+import {CommunityRating} from './CommunityRating';
 import {ExploreSection} from './ExploreSection';
 import {FormatSwitch} from './FormatSwitch';
 import {Marks} from './Marks';
@@ -143,7 +144,9 @@ export function AlbumPanel({
         )}
       </div>
       <p className="panel-release">
-        Discogs
+        <span>
+          Discogs <CommunityRating artist={album.artist} title={album.title} />
+        </span>
         {releasesOf(album, wishlist.wishes, collection.records ?? []).map(({label, url}) => (
           <a key={url} href={url} target="_blank" rel="noreferrer">
             {label} ↗

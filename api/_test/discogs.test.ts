@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {addWant, ownedFrom, rateCopies, removeWants, wantlist} from '../_lib/discogs.js';
+import {addWant, communityRating, ownedFrom, rateCopies, removeWants, wantlist} from '../_lib/discogs.js';
 import {fakeDiscogs, pressing} from './fake-discogs.js';
 
 const added = '2026-12-01T10:00:00+00:00';
@@ -147,5 +147,19 @@ describe('taking a record off', () => {
   it('is fine with one that is already off', async () => {
     fakeDiscogs([]);
     await expect(removeWants([12])).resolves.toBeUndefined();
+  });
+});
+
+describe('what members think', () => {
+  it('is read from the pressing most of them own', async () => {
+    fakeDiscogs([
+      pressing(1, 'CAN', 'Tago Mago', {have: 10, rating: {average: 5, count: 2}}),
+      pressing(2, 'CAN', 'Tago Mago', {have: 900, rating: {average: 4.62, count: 3820}}),
+      pressing(3, 'CAN', 'Future Days', {have: 5000, rating: {average: 4.7, count: 9000}}),
+      pressing(4, 'CAN', 'Landed', {rating: {average: 0, count: 0}}),
+    ]);
+    expect(await communityRating('CAN', 'Tago Mago')).toEqual({rating: 4.62, votes: 3820});
+    expect(await communityRating('CAN', 'Landed')).toBeNull();
+    expect(await communityRating('CAN', 'Monster Movie')).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 /** The owner's collection and wantlist, and used prices, on Discogs, with their personal key (DISCOGS_TOKEN). */
-import type {AddedOn, CollectionValue, Copy, Medium, Offer, Owned, Wish} from '../../src/types';
+import type {AddedOn, CollectionValue, Community, Copy, Medium, Offer, Owned, Wish} from '../../src/types';
 import {env, HttpError} from './http.js';
 import {normalize, tidy} from './names.js';
 
@@ -298,6 +298,15 @@ async function pressingsOf(artist: string, title: string, format: 'Vinyl' | 'CD'
     })
     .sort((first, second) => have(second) - have(first));
   return common.filter(item => (item.master_id ?? null) === (common[0].master_id ?? null));
+}
+
+/** What members give a record: they vote on a pressing, so its most owned one has the most votes. Null with none. */
+export async function communityRating(artist: string, title: string): Promise<Community | null> {
+  const [pressing] = await pressingsOf(artist, title, null);
+  if (!pressing) return null;
+  const release = await discogs<{community?: {rating?: {average: number; count: number}}}>(`releases/${pressing.id}`);
+  const {average = 0, count = 0} = release.community?.rating ?? {};
+  return count > 0 ? {rating: average, votes: count} : null;
 }
 
 /** The cheapest copy for sale among the most common pressings of a record, before shipping. Null when none is. */

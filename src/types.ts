@@ -111,6 +111,13 @@ export interface Offer {
   url: string;
 }
 
+/** What Discogs' members think of a record. */
+export interface Community {
+  /** Out of 5. */
+  rating: number;
+  votes: number;
+}
+
 /** An album of an artist's discography, on the timeline or not. */
 export interface ArtistRecord {
   id: string;

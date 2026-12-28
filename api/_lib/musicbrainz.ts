@@ -125,6 +125,17 @@ async function artistId(name: string, title: string) {
   return null;
 }
 
+/** Each album once: a "Bonus Tracks" edition of the same year has a page of its own there, and the same title here. */
+export function eachOnce<Album extends Pick<ArtistAlbum, 'title' | 'year'>>(albums: Album[]) {
+  const seen = new Set<string>();
+  return albums.filter(({title, year}) => {
+    const key = `${normalize(title)}|${year}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 /** The artist's studio albums, the oldest first. `title` is one of them, to tell apart artists with the same name. */
 export async function artistAlbums(name: string, title: string): Promise<ArtistAlbum[]> {
   const id = await artistId(name, title);

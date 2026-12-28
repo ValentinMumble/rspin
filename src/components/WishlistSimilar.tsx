@@ -2,6 +2,7 @@ import {useMemo, useState} from 'react';
 import type {Suggestion} from '../similar';
 import {wishOf} from '../wishes';
 import {ArtistLink} from './ArtistPanel';
+import {CommunityRating} from './CommunityRating';
 import {Cover} from './Cover';
 import {RecordStars} from './RecordStars';
 import {ShopLinks} from './ShopLinks';
@@ -95,6 +96,9 @@ export function WishlistSimilar({
                 {picked.year && ` · ${picked.year}`}
               </span>
               {like.length > 0 && <span className="result-meta">If you like {like.filter(Boolean).join(', ')}</span>}
+              <span className="result-meta">
+                Discogs <CommunityRating artist={picked.artist} title={picked.title} />
+              </span>
               <RecordStars
                 key={picked.key}
                 artist={picked.artist}

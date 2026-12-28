@@ -1,5 +1,17 @@
 import {currentAccessToken} from './spotify';
-import type {Album, ArtistRecord, BuyPlan, CollectionValue, Copy, Medium, Offer, Owned, SceneKey, Wish} from './types';
+import type {
+  Album,
+  ArtistRecord,
+  BuyPlan,
+  CollectionValue,
+  Community,
+  Copy,
+  Medium,
+  Offer,
+  Owned,
+  SceneKey,
+  Wish,
+} from './types';
 
 // Query values use encodeURIComponent (spaces as %20): a "+" for a space does not survive every proxy.
 async function request<T>(path: string, init: RequestInit = {}, withLogin = false): Promise<T> {
@@ -115,6 +127,12 @@ export function rateOwned(copies: Copy[], rating: number) {
 export async function fetchOffer(artist: string, title: string, format: string) {
   const query = [listOf('artist', [artist]), listOf('title', [title]), listOf('format', [format])].join('&');
   return (await request<{offer: Offer | null}>(`/api/discogs?${query}`)).offer;
+}
+
+/** What Discogs' members think of a record, or null when nobody voted. */
+export async function fetchCommunity(artist: string, title: string) {
+  const query = [listOf('artist', [artist]), listOf('title', [title])].join('&');
+  return (await request<{community: Community | null}>(`/api/discogs?community=1&${query}`)).community;
 }
 
 /** The owner's wishlist, from Discogs, and their buy plan. Null while the site has no Discogs key. */

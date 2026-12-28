@@ -1,7 +1,7 @@
 import type {ArtistRecord} from '../src/types';
 import {albumCovers, coverKey} from './_lib/deezer.js';
 import {clientIp, handle, HttpError, json} from './_lib/http.js';
-import {artistAlbums} from './_lib/musicbrainz.js';
+import {artistAlbums, eachOnce} from './_lib/musicbrainz.js';
 import {normalize} from './_lib/names.js';
 import {artistKey, rateLimit, redis} from './_lib/store.js';
 
@@ -42,6 +42,9 @@ export function GET(request: Request) {
       if (albums.length === 0 && name.includes(' & ')) albums = await albumsOf(name.split(' & ')[0], title);
       await store.set(key, albums, {ex: MONTH});
     }
-    return json({albums}, {headers: {'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800'}});
+    return json(
+      {albums: eachOnce(albums)},
+      {headers: {'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800'}},
+    );
   });
 }

@@ -177,7 +177,7 @@ function CoverRow({title, note, children}: {title: ReactNode; note?: string; chi
   );
 }
 
-/** A record with its stars, or the discs it is owned on. */
+/** A record with the buttons to want it, or the discs it is owned on. */
 function Tile({
   record,
   byKey,
@@ -210,11 +210,7 @@ function Tile({
         <ArtistLink artist={artist} title={title} onArtist={onArtist} />
         {year && ` · ${year}`}
       </span>
-      {owned.length > 0 ? (
-        <span className="cover-owned">On your shelf</span>
-      ) : (
-        <WishButtons wishlist={wishlist} wish={wishOf(record)} small />
-      )}
+      {owned.length === 0 && <WishButtons wishlist={wishlist} wish={wishOf(record)} small />}
     </li>
   );
 }
@@ -297,6 +293,7 @@ function Sets(props: WithRecords & {wanted: Wish[]; loved: {key: string}[]}) {
       {sets.map(({artist}) => {
         const albums = discographies.get(artist) ?? [];
         const missing = missingOf(artist);
+        const owned = albums.filter(record => !missing.includes(record));
         const wanted = missing.filter(record => wishlist.has(wishKey(record.artist, record.title))).length;
         return (
           <CoverRow
@@ -306,9 +303,13 @@ function Sets(props: WithRecords & {wanted: Wish[]; loved: {key: string}[]}) {
                 Complete <b>{artist}</b>
               </>
             }
-            note={`${albums.length - missing.length} of ${albums.length} albums on your shelf${wanted ? `, ${wanted} in your hunt` : ''}`}
+            note={`${owned.length} of ${albums.length} albums on your shelf${wanted ? `, ${wanted} in your hunt` : ''}`}
           >
-            {[...missing, ...albums.filter(record => !missing.includes(record))].map(record => (
+            {missing.map(record => (
+              <Tile key={record.id} {...props} record={record} />
+            ))}
+            {owned.length > 0 && <li className="row-split">On your shelf</li>}
+            {owned.map(record => (
               <Tile key={record.id} {...props} record={record} />
             ))}
           </CoverRow>

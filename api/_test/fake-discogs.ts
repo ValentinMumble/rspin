@@ -9,6 +9,8 @@ export interface Pressing {
   /** How many people own it. */
   have: number;
   master: number | null;
+  /** What members give it. */
+  rating?: {average: number; count: number};
 }
 
 export const pressing = (id: number, artist: string, title: string, rest: Partial<Pressing> = {}): Pressing => ({
@@ -38,6 +40,8 @@ export function fakeDiscogs(known: Pressing[], wanted: {id: number; added: strin
         }));
       return Response.json({results});
     }
+    const release = Number(url.pathname.match(/^\/releases\/(\d+)$/)?.[1]);
+    if (release) return Response.json({community: {rating: known.find(item => item.id === release)?.rating}});
     const copy = url.pathname.match(/^\/users\/tester\/collection\/folders\/(.+)$/)?.[1];
     if (copy && method === 'POST') {
       account.writes.push(`POST ${copy} ${String(body)}`);

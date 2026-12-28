@@ -24,6 +24,8 @@ The Records view has three parts:
   hunt while nothing has stars), in rows or on a map (where "More like this" shows only what goes with one record),
   then the albums you miss by the artists you love most.
 
+An album's page and the map's cards show what Discogs' members give a record, and how many voted.
+
 While the owner has the site open, any record in their Discogs collection or wantlist that the timeline lacks is added
 to it, with its first year and genres from Discogs.
 

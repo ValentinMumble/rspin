@@ -78,6 +78,12 @@
   font-size: 14px;
 }
 
+.community {
+  margin-left: 4px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
 .panel-release a {
   color: var(--ink);
   text-underline-offset: 3px;

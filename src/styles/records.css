@@ -769,6 +769,21 @@
   min-width: 132px;
 }
 
+/* Between the albums you miss and the ones you have: a line as tall as the covers, read upwards. */
+.cover-row .row-split {
+  align-items: center;
+  width: auto;
+  min-width: 0;
+  height: max(132px, calc(148px * var(--larger)));
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+}
+
 .cover-row li > * {
   max-width: 100%;
 }
