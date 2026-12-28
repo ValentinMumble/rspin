@@ -1,5 +1,6 @@
-import {useMemo, useState} from 'react';
+import {useMemo, useState, type ReactNode} from 'react';
 import type {Suggestion} from '../similar';
+import {useDrawer} from '../useDrawer';
 import {wishOf} from '../wishes';
 import {ArtistLink} from './ArtistPanel';
 import {CommunityRating} from './CommunityRating';
@@ -20,6 +21,27 @@ export interface MapRecord {
   year: number | null;
   cover: string | null;
   rating?: number;
+}
+
+/** The card of a record of the map, a drawer on phones. The map stays in use behind it. */
+function WishCard({onOpen, onClose, children}: {onOpen: () => void; onClose: () => void; children: ReactNode}) {
+  const {drawerRef, close} = useDrawer<HTMLDivElement>(onClose);
+  return (
+    // Listen does the same, for the keyboard.
+    <div
+      ref={drawerRef}
+      className="wish-card drawer"
+      onClick={event => {
+        if (!(event.target as Element).closest('a, button')) onOpen();
+      }}
+    >
+      <div className="drawer-bar drawer-only" />
+      {children}
+      <button type="button" className="round" aria-label="Close" onClick={close}>
+        ×
+      </button>
+    </div>
+  );
 }
 
 /** The records you love as a map with similar records around them, and the same records in a row, the best match first. */
@@ -81,13 +103,7 @@ export function WishlistSimilar({
           </button>
         )}
         {picked && (
-          // Listen does the same, for the keyboard.
-          <div
-            className="wish-card"
-            onClick={event => {
-              if (!(event.target as Element).closest('a, button')) open();
-            }}
-          >
+          <WishCard onOpen={open} onClose={() => setPickedKey(null)}>
             <Cover src={picked.cover} title={picked.title} />
             <div>
               <b>{picked.title}</b>
@@ -140,10 +156,7 @@ export function WishlistSimilar({
               </div>
               <ShopLinks artist={picked.artist} title={picked.title} format={format} />
             </div>
-            <button type="button" className="round" aria-label="Close" onClick={() => setPickedKey(null)}>
-              ×
-            </button>
-          </div>
+          </WishCard>
         )}
       </div>
       <p className="wish-map-hint">

@@ -1,5 +1,6 @@
 import {useEffect, useLayoutEffect, useRef, type ReactNode} from 'react';
 import {cssVars} from '../style';
+import {useDrawer} from '../useDrawer';
 
 interface PanelProps {
   /** What is open: the panel goes back to its top when it changes. */
@@ -13,12 +14,12 @@ interface PanelProps {
 }
 
 /** A click on one of these never closes the panel, even when it already shows what the click opens. */
-const OPENERS = '.card, .galaxy-star, .genre-album, .wish-cover, .artist-link, .dialog-backdrop';
+const OPENERS = '.card, .galaxy-star, .genre-album, .wish-cover, .artist-link, .dialog, .drawer-backdrop';
 
-/** The panel on the right (a sheet on phones) that holds an album or an artist. */
+/** The panel on the right (a drawer on phones) that holds an album or an artist. */
 export function Panel({contentKey, color, nav, onClose, children}: PanelProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLElement>(null);
+  const {drawerRef: panelRef, close} = useDrawer<HTMLElement>(onClose);
 
   useEffect(() => {
     // Opened from the search box (Enter steps through matches): leave the focus there.
@@ -30,7 +31,7 @@ export function Panel({contentKey, color, nav, onClose, children}: PanelProps) {
     panelRef.current?.scrollTo({top: 0});
     // The link that was clicked left with the old content.
     if (document.activeElement === document.body) closeRef.current?.focus({preventScroll: true});
-  }, [contentKey]);
+  }, [contentKey, panelRef]);
 
   const shown = useRef(contentKey);
   useLayoutEffect(() => {
@@ -64,20 +65,20 @@ export function Panel({contentKey, color, nav, onClose, children}: PanelProps) {
       document.removeEventListener('click', onClickStart, true);
       document.removeEventListener('click', onClick);
     };
-  }, []);
+  }, [panelRef]);
 
   return (
     <>
-      <div className="panel-backdrop" onClick={onClose} />
+      <div className="panel-backdrop drawer-backdrop" onClick={close} />
       <aside
         ref={panelRef}
-        className="panel"
+        className="panel drawer"
         aria-labelledby="panel-title"
         style={color ? cssVars({'--scene': color}) : undefined}
       >
-        <div className="panel-nav">
+        <div className="panel-nav drawer-bar">
           <div className="panel-steps">{nav}</div>
-          <button ref={closeRef} type="button" className="round" onClick={onClose} aria-label="Close">
+          <button ref={closeRef} type="button" className="round" onClick={close} aria-label="Close">
             ×
           </button>
         </div>

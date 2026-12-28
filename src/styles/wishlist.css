@@ -830,19 +830,22 @@ div.pick {
     flex: 1 1 160px;
   }
 
+  /* Over the dock, under the panel it opens. */
   .wish-card {
-    right: 12px;
-    left: 12px;
-    width: auto;
-    max-height: calc(100% - 24px);
-    overflow: hidden auto;
+    z-index: 18;
+    flex-wrap: wrap;
+  }
+
+  .wish-card > .drawer-bar {
+    flex: 1 0 calc(100% + 40px);
   }
 
   /* In the corner: a column of its own leaves too little room for the buttons. */
   .wish-card > .round {
     position: absolute;
-    top: 8px;
-    right: 8px;
+    top: 22px;
+    right: 16px;
+    z-index: 4;
   }
 
   .wish-card > div > b {

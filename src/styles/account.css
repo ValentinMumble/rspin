@@ -73,6 +73,10 @@
   cursor: pointer;
 }
 
+.theme-backdrop {
+  z-index: 30;
+}
+
 .theme-menu {
   position: absolute;
   top: calc(100% + 8px);

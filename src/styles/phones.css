@@ -102,31 +102,23 @@
   }
 
   .panel-backdrop {
-    display: block;
-    position: fixed;
-    inset: 0;
     z-index: 19;
-    background: rgba(0, 0, 0, 0.55);
   }
 
   .panel {
-    inset: 10vh 0 0 0;
-    width: 100%;
-    border-left: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 16px 16px 0 0;
-    animation-name: slide-up;
+    height: 90dvh;
   }
 
-  /* At the top, above the keyboard, and as tall at each step: its content comes and goes without moving it. */
-  .dialog-backdrop:has(> .is-steady) {
-    padding: max(12px, env(safe-area-inset-top)) 12px 12px;
+  /* As tall as a drawer gets at each step: its content comes and goes without moving it, and its fields are at the
+     top, above the keyboard. Safari moves the page for a field that is still under the screen, so it starts close. */
+  .app .dialog.is-steady {
+    height: 100dvh;
+    animation: slide-up 0.25s var(--ease);
   }
 
-  .dialog.is-steady {
-    height: min(560px, 100svh - 24px - env(safe-area-inset-top));
-    max-height: none;
-    overscroll-behavior: contain;
+  /* Room to scroll what the keyboard covers. */
+  .app .dialog.is-steady:has(:is(input, textarea):focus) {
+    padding-bottom: 45vh;
   }
 
   .panel-cover {

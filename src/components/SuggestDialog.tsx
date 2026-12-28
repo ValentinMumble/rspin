@@ -34,7 +34,7 @@ export function SuggestDialog({owner, initialQuery = '', onClose, onPublished}: 
 
   useEffect(() => {
     // On a phone a field that takes the typing brings up the keyboard: only when there is nothing else to do.
-    if (!TOUCH_DEVICE || !(picked || done || initialQuery)) inputRef.current?.focus();
+    if (!TOUCH_DEVICE || !(picked || done || initialQuery)) inputRef.current?.focus({preventScroll: true});
   }, [picked, done, initialQuery]);
 
   useEffect(() => {

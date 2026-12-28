@@ -1,0 +1,71 @@
+/* Every popup is a drawer on phones (useDrawer.ts): it comes up from the bottom, and a swipe down closes it. */
+
+.drawer-only {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .drawer-only {
+    display: block;
+  }
+
+  .drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    animation: fade-in 0.2s ease;
+    touch-action: none;
+  }
+
+  /* The app's own rules place each popup for wide screens: these win. */
+  .app .drawer {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - max(40px, env(safe-area-inset-top) + 10px));
+    margin: 0;
+    padding: 0 20px max(20px, env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 16px 16px 0 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    animation: drawer-up 0.32s var(--ease);
+  }
+
+  /* Stays in reach while the rest scrolls. */
+  .app .drawer > .drawer-bar {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin: 0 -20px 8px;
+    padding: 22px 20px 8px;
+    background: inherit;
+    touch-action: none;
+  }
+
+  .app .drawer > .drawer-bar.drawer-only {
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .drawer-bar::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 38px;
+    height: 5px;
+    margin-left: -19px;
+    border-radius: 3px;
+    background: var(--faint);
+  }
+
+  @keyframes drawer-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+}
