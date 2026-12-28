@@ -40,6 +40,7 @@ function fold(text: string) {
 
 export default function App() {
   const timelineRef = useRef<TimelineHandle>(null);
+  const [menuPlace, setMenuPlace] = useState<HTMLElement | null>(null);
   const [view, changeView] = useStored('retrospin.view', oneOf(VIEW_KEYS, 'timeline'));
   const [format, changeFormat] = useStored('retrospin.format', oneOf<Format>(['vinyl', 'cd', 'any'], 'vinyl'));
   const [genre, changeGenre] = useStored<string | null>('retrospin.genre', kept => kept);
@@ -221,6 +222,7 @@ export default function App() {
     <div className={`app${filtersOpen ? ' filters-open' : ''}`}>
       <TopBar
         view={view}
+        onMenuPlace={setMenuPlace}
         onView={changeView}
         onHome={() => (view === 'timeline' ? timelineRef.current?.scrollToEdge('start') : backToTop())}
         year={centerYear}
@@ -319,6 +321,7 @@ export default function App() {
 
       {view === 'wishlist' && loadState === 'ready' && (
         <RecordsView
+          menuPlace={menuPlace}
           allAlbums={allAlbums}
           likes={likes}
           wishlist={wishlist}

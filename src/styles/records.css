@@ -544,13 +544,154 @@
   cursor: pointer;
 }
 
+/* The name goes beside the cover where there is room, under it elsewhere. */
+.shelf-pick {
+  flex-wrap: wrap;
+}
+
+.shelf-pick-name {
+  flex: 1 1 200px;
+}
+
+.shelf-pick-name b {
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.roll-stage {
+  flex: none;
+  width: min(100%, 420px, 46dvh);
+  aspect-ratio: 1;
+  container-type: inline-size;
+}
+
+.roll-cube,
+.roll-side {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.roll-side {
+  border-radius: 4px;
+  background: var(--bg-raised) center / cover;
+}
+
 .shelf-pick img,
 .shelf-pick .wish-blank {
-  flex: none;
-  width: 88px;
-  height: 88px;
-  border-radius: 4px;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
   object-fit: cover;
+}
+
+/* Tonight's dice: the cover rolls as a cube, from the record before it, and grows back as it lands. */
+.is-rolling .roll-stage {
+  animation: roll-hop 1.2s ease-in-out both;
+}
+
+.is-rolling .roll-cube {
+  transform-style: preserve-3d;
+  animation: roll-cube 0.95s cubic-bezier(0.35, 0.2, 0.4, 1) both;
+}
+
+.is-rolling .roll-side {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  transform: translateZ(50cqw);
+}
+
+.is-rolling .roll-side:nth-child(2) {
+  transform: rotateX(90deg) translateZ(50cqw);
+}
+
+.is-rolling .roll-side:nth-child(3) {
+  transform: rotateX(-90deg) translateZ(50cqw);
+}
+
+.is-rolling .roll-side:nth-child(4) {
+  transform: rotateY(90deg) translateZ(50cqw);
+}
+
+.is-rolling .roll-side:nth-child(5) {
+  transform: rotateY(-90deg) translateZ(50cqw);
+}
+
+.is-rolling .roll-side:nth-child(6) {
+  transform: rotateY(180deg) translateZ(50cqw);
+}
+
+@keyframes roll-cube {
+  from {
+    transform: perspective(320cqw) translateZ(-50cqw) rotateX(-90deg) rotateY(0deg);
+  }
+
+  to {
+    transform: perspective(320cqw) translateZ(-50cqw) rotateX(360deg) rotateY(360deg);
+  }
+}
+
+@keyframes roll-hop {
+  20% {
+    translate: 0 -5%;
+    scale: 0.56;
+  }
+
+  66% {
+    translate: 0 3%;
+    scale: 0.58;
+  }
+
+  90% {
+    translate: 0 0;
+    scale: 1.02;
+  }
+}
+
+/* What the dice picked is said once it has landed. */
+.is-rolling .shelf-pick-name {
+  animation: rise-in 0.3s 0.9s var(--ease) backwards;
+}
+
+.goes-with li {
+  animation: rise-in 0.3s calc(var(--at) * 60ms) var(--ease) backwards;
+}
+
+.is-rolling .goes-with li {
+  animation-delay: calc(0.9s + var(--at) * 60ms);
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.dice svg.is-thrown {
+  animation: die-throw 0.8s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+@keyframes die-throw {
+  35% {
+    translate: 0 -9px;
+    scale: 1.15;
+  }
+
+  70% {
+    translate: 0 0;
+    scale: 1;
+  }
+
+  82% {
+    translate: 0 -2px;
+  }
+
+  to {
+    rotate: 720deg;
+  }
 }
 
 .goes-with {
@@ -837,19 +978,42 @@
     flex-direction: column;
   }
 
-  /* The menu becomes a row of tabs above the records. */
+  /* The menu becomes a row of tabs in the top bar, in place of the name. */
+  .topbar:has(.records-menu) {
+    flex-wrap: nowrap;
+  }
+
+  .topbar:has(.records-menu) .brand {
+    display: none;
+  }
+
+  .menu-place:has(.records-menu) {
+    flex: 1;
+    min-width: 0;
+    margin-left: -6px;
+    container-type: inline-size;
+  }
+
   .records-menu {
     flex-direction: row;
     width: auto;
-    padding: 4px 12px 0;
+    padding: 0;
     border-right: 0;
   }
 
   .records-menu button {
-    flex: 1;
+    flex: 1 1 auto;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
     min-height: 40px;
+    padding: 0 8px;
+  }
+
+  /* No room for the counts beside another button of the bar. */
+  @container (max-width: 240px) {
+    .records-menu .records-count {
+      display: none;
+    }
   }
 
   /* The tab above says it already: only the controls stay, on one line that slides sideways. */

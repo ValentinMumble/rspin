@@ -12,7 +12,7 @@ around it, and its popular albums that are not on the timeline yet.
 
 The Records view has three parts:
 - **Shelf:** the owner's Discogs collection in Cover Flow (the vinyl or the CD sliding out of its cover, covers up to
-  2,000 px), as spines or as a grid, with a letter bar to jump along it, a record for tonight (calm or loud, picked
+  2,000 px), as spines or as a grid, with a letter bar to jump along it, a record for tonight (calm or loud, rolled
   again with the dice) with others to play after it, the records whose birthday is this week and what Discogs thinks
   the shelf is worth. The owner's stars on a record are Discogs' own. Owned records carry a small vinyl or CD on their
   cover everywhere.

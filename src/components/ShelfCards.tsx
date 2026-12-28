@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useState, type CSSProperties} from 'react';
 import {fetchCollectionValue} from '../api';
 import {mediumNames} from '../owned';
 import {normalize} from '../likes';
@@ -8,8 +8,14 @@ import type {CollectionValue, Owned} from '../types';
 import {wishKey} from '../wishes';
 import {Cover} from './Cover';
 import type {WithRecords} from './RecordsView';
+import {Die, RollingCover, type Roll} from './RollingCover';
 
 const euros = new Intl.NumberFormat('en-IE', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
+
+const FACES = [1, 2, 3, 4, 5, 6];
+
+/** Off for visitors who asked for less motion: without its animation a throw would never end. */
+const canRoll = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 interface TonightProps {
   records: Owned[];
@@ -33,6 +39,10 @@ export function ShelfCards(props: WithRecords & TonightProps) {
 function Tonight({records, pickedKey, onPick, byKey, owner, onOpen, onSuggest}: WithRecords & TonightProps) {
   const [today] = useState(() => new Date());
   const [mood, setMood] = useState<Mood>('any');
+  const [face, setFace] = useState(3);
+  /** The last throw, and whether it is still rolling. */
+  const [roll, setRoll] = useState<Roll | null>(null);
+  const [rolling, setRolling] = useState(false);
   const candidates = useMemo(
     () =>
       mood === 'any'
@@ -48,14 +58,26 @@ function Tonight({records, pickedKey, onPick, byKey, owner, onOpen, onSuggest}: 
     candidates[(dayNumber(today) * 31) % Math.max(1, candidates.length)] ??
     null;
   const album = picked && byKey.get(picked.key);
+  const thrown = rolling && roll?.to === picked?.key ? roll : null;
+  const smallOf = (record: Owned) => byKey.get(record.key)?.spotify?.coverSmall ?? record.cover;
   const open = (record: Owned) => {
     const known = byKey.get(record.key);
     if (known) onOpen(known.id);
     else onSuggest(`${record.artist} ${record.title}`);
   };
+  const throwDice = () => {
+    const next = pickOne(candidates, picked);
+    onPick(next?.key ?? null);
+    if (!next || !canRoll()) return;
+    setFace(pickOne(FACES, face) ?? face);
+    const others = Array.from({length: 4}, () => pickOne(candidates, next));
+    const sides = [picked, ...others].map(record => record && smallOf(record));
+    setRoll({id: (roll?.id ?? 0) + 1, to: next.key, sides});
+    setRolling(true);
+  };
 
   return (
-    <section className="shelf-card">
+    <section className={`shelf-card${thrown ? ' is-rolling' : ''}`}>
       <div className="shelf-card-top">
         <h3>Tonight</h3>
         <button
@@ -64,22 +86,9 @@ function Tonight({records, pickedKey, onPick, byKey, owner, onOpen, onSuggest}: 
           aria-label="Pick another record"
           title="Pick another record"
           disabled={candidates.length < 2}
-          onClick={() => onPick(pickOne(candidates, picked)?.key ?? null)}
+          onClick={throwDice}
         >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden="true"
-          >
-            <rect x="3" y="3" width="18" height="18" rx="4" />
-            <circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" />
-            <circle cx="12" cy="12" r="1.3" fill="currentColor" />
-            <circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" />
-          </svg>
+          <Die face={face} roll={roll?.id ?? 0} />
         </button>
       </div>
       {picked ? (
@@ -89,8 +98,15 @@ function Tonight({records, pickedKey, onPick, byKey, owner, onOpen, onSuggest}: 
           onClick={() => open(picked)}
           title={album ? `Open ${picked.title}` : `${owner ? 'Add' : 'Suggest'} ${picked.title}`}
         >
-          <Cover src={album?.spotify?.cover ?? picked.cover} title={picked.title} />
-          <span>
+          <RollingCover
+            key={`${roll?.id} ${picked.key}`}
+            src={album?.spotify?.cover ?? picked.cover}
+            small={smallOf(picked)}
+            title={picked.title}
+            roll={thrown}
+            onLanded={() => setRolling(false)}
+          />
+          <span key={picked.key} className="shelf-pick-name">
             <b>{picked.title}</b>
             <span className="genre-album-meta">
               {picked.artist}
@@ -160,8 +176,8 @@ function GoesWith({
     <div className="goes-with">
       <span className="field-hint">Then, from your shelf</span>
       <ul>
-        {mates?.map(record => (
-          <li key={record.key}>
+        {mates?.map((record, index) => (
+          <li key={record.key} style={{'--at': index} as CSSProperties}>
             <button type="button" onClick={() => onOpen(record)} title={`${record.title}, ${record.artist}`}>
               <Cover src={byKey.get(record.key)?.spotify?.coverSmall ?? record.cover} title={record.title} />
             </button>

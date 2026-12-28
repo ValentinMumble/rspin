@@ -418,7 +418,7 @@
   padding: 0 10px 0 16px;
 }
 
-[data-palette='machine'] :is(.sleeve, .wish-cover img, .shelf-pick img, .birthdays img, .goes-with img) {
+[data-palette='machine'] :is(.sleeve, .wish-cover img, .roll-side, .birthdays img, .goes-with img) {
   border-radius: 2px;
 }
 

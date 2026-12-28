@@ -8,6 +8,8 @@ const DECADES = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
 
 interface TopBarProps {
   view: View;
+  /** Gets the place, in the bar, of a view's own menu on phones. */
+  onMenuPlace: (place: HTMLElement | null) => void;
   onView: (view: View) => void;
   onHome: () => void;
   /** The year in the middle of the timeline. */
@@ -29,6 +31,7 @@ interface TopBarProps {
 
 export function TopBar({
   view,
+  onMenuPlace,
   onView,
   onHome,
   year,
@@ -60,6 +63,7 @@ export function TopBar({
         <span className="brand-disc" aria-hidden="true" />
         Rspin
       </button>
+      <div ref={onMenuPlace} className="menu-place" />
       <div className="view-switch" role="group" aria-label="View">
         {VIEWS.map(({key, label, sign}) => (
           <button
