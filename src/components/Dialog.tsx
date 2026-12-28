@@ -3,11 +3,13 @@ import type {ReactNode} from 'react';
 interface DialogProps {
   title: string;
   onClose: () => void;
+  /** Keeps its size on phones while its content changes. */
+  steady?: boolean;
   children: ReactNode;
 }
 
 /** A centered modal: Escape or a click on the backdrop closes it, and keys never reach the timeline. */
-export function Dialog({title, onClose, children}: DialogProps) {
+export function Dialog({title, onClose, steady = false, children}: DialogProps) {
   return (
     <div
       className="dialog-backdrop"
@@ -16,7 +18,7 @@ export function Dialog({title, onClose, children}: DialogProps) {
       }}
     >
       <div
-        className="dialog"
+        className={`dialog${steady ? ' is-steady' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}

@@ -62,7 +62,10 @@ async function everyPage<T extends Page>(route: string): Promise<T[]> {
 }
 
 /** Records Discogs lists under another title than the one everybody uses. */
-const KNOWN_AS: Record<string, string> = {'led zeppelin|untitled': 'Led Zeppelin IV'};
+const KNOWN_AS: Record<string, string> = {
+  'led zeppelin|untitled': 'Led Zeppelin IV',
+  'angelo badalamenti|twin peaks': 'Music From Twin Peaks',
+};
 
 /** "Cluster (4)": Discogs numbers the artists that share a name, and stars the ones written another way. */
 const unnumbered = (name: string) => name.replace(/ \(\d+\)(?=$|,| &)/g, '').replace(/\*/g, '');
@@ -70,7 +73,7 @@ const unnumbered = (name: string) => name.replace(/ \(\d+\)(?=$|,| &)/g, '').rep
 const knownAs = (artist: string, title: string) => KNOWN_AS[`${normalize(artist)}|${normalize(title)}`] ?? title;
 
 /** A record as everybody names it, and its key: one per artist and title, whatever the pressing. */
-function named(record: Listed['basic_information']) {
+function named(record: Pick<Listed['basic_information'], 'title' | 'artists'>) {
   const artist = record.artists.map(({name}) => unnumbered(name)).join(' & ');
   const title = knownAs(artist, tidy(record.title) || record.title);
   return {key: `${normalize(artist)}|${normalize(title)}`, artist, title};
@@ -126,6 +129,49 @@ export function ownedFrom(pages: CollectionPage[]): Owned[] {
 
 export async function collection(): Promise<Owned[]> {
   return ownedFrom(await everyPage<CollectionPage>(`users/${await username()}/collection/folders/0/releases`));
+}
+
+interface Release {
+  title: string;
+  year: number;
+  master_id?: number | null;
+  artists: {name: string}[];
+  genres?: string[];
+  styles?: string[];
+}
+
+/** What Discogs says of a record. */
+export interface DiscogsRecord {
+  key: string;
+  artist: string;
+  title: string;
+  /** Each artist by name. */
+  artists: string[];
+  /** When it first came out, whatever the pressing. */
+  year: number | null;
+  /** Its styles, then its genres, which say less. */
+  tags: {name: string; weight: number}[];
+}
+
+/** Genres that hold too many things to say one. */
+const VAGUE = /^(folk, world, & country|stage & screen)$/i;
+
+/** A record, from one of its pressings. */
+export async function recordOf(id: number): Promise<DiscogsRecord> {
+  const release = await discogs<Release>(`releases/${id}`);
+  const master = release.master_id ? await discogs<{year: number}>(`masters/${release.master_id}`) : null;
+  const years = [release.year, master?.year ?? 0].filter(year => year > 0);
+  const styles = (release.styles ?? []).map(name => name.toLowerCase());
+  const genres = (release.genres ?? [])
+    .filter(name => !VAGUE.test(name))
+    .flatMap(name => name.toLowerCase().split(' / '))
+    .filter(name => !styles.includes(name));
+  return {
+    ...named(release),
+    artists: release.artists.map(({name}) => unnumbered(name)),
+    year: years.length ? Math.min(...years) : null,
+    tags: [...styles.map(name => ({name, weight: 100})), ...genres.map(name => ({name, weight: 60}))],
+  };
 }
 
 /** Takes the owner's stars off pressings, owned or wanted: sent as 0, Discogs says yes and keeps them. */

@@ -45,6 +45,12 @@ export function suggestAlbum(input: {spotifyId: string; note: string; year: numb
   );
 }
 
+/** Puts a record of the owner's on the timeline, from one of its pressings on Discogs. */
+export async function placeRecord(discogsId: number) {
+  const init = {method: 'POST', body: JSON.stringify({discogsId})};
+  return (await request<{album: Album}>('/api/suggest', init, true)).album;
+}
+
 export interface Suggestion extends Album {
   suggestedAt: string;
 }

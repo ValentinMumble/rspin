@@ -16,6 +16,7 @@ interface SuggestDialogProps {
 }
 
 const STATUS_LABELS = {published: 'On the timeline', pending: 'Waiting for review'};
+const TOUCH_DEVICE = window.matchMedia('(pointer: coarse)').matches;
 const MAX_YEAR = new Date().getFullYear() + 1;
 
 export function SuggestDialog({owner, initialQuery = '', onClose, onPublished}: SuggestDialogProps) {
@@ -32,8 +33,9 @@ export function SuggestDialog({owner, initialQuery = '', onClose, onPublished}: 
   const title = owner ? 'Add an album' : 'Suggest an album';
 
   useEffect(() => {
-    inputRef.current?.focus();
-  }, [picked, done]);
+    // On a phone a field that takes the typing brings up the keyboard: only when there is nothing else to do.
+    if (!TOUCH_DEVICE || !(picked || done || initialQuery)) inputRef.current?.focus();
+  }, [picked, done, initialQuery]);
 
   useEffect(() => {
     const text = query.trim();
@@ -93,7 +95,7 @@ export function SuggestDialog({owner, initialQuery = '', onClose, onPublished}: 
   if (done) {
     const {album} = done;
     return (
-      <Dialog title={title} onClose={onClose}>
+      <Dialog title={title} onClose={onClose} steady>
         <div className="suggest-done">
           {album.spotify?.coverSmall && <img src={album.spotify.coverSmall} alt="" />}
           <div>
@@ -122,7 +124,7 @@ export function SuggestDialog({owner, initialQuery = '', onClose, onPublished}: 
 
   if (picked) {
     return (
-      <Dialog title={title} onClose={onClose}>
+      <Dialog title={title} onClose={onClose} steady>
         <div className="suggest-picked">
           {picked.cover && <img src={picked.cover} alt="" />}
           <div>
@@ -171,7 +173,7 @@ export function SuggestDialog({owner, initialQuery = '', onClose, onPublished}: 
   }
 
   return (
-    <Dialog title={title} onClose={onClose}>
+    <Dialog title={title} onClose={onClose} steady>
       <input
         ref={inputRef}
         className="search dialog-search"

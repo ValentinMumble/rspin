@@ -1,12 +1,12 @@
 import {useEffect, useMemo, useState} from 'react';
-import {searchAlbums, suggestAlbum, type SearchResult} from '../api';
+import {searchAlbums, type SearchResult} from '../api';
 import {messageOf} from '../errors';
 import {normalize, tidy} from '../likes';
 import {sharpCover} from '../sizes';
 import type {Album, Wish} from '../types';
+import type {Placed} from '../usePlacing';
 import {useInSteps} from '../useInSteps';
-import {albumWish, finder, wishKey, wishOf} from '../wishes';
-import type {Wishlist} from '../wishlist';
+import {albumWish, wishKey, wishOf} from '../wishes';
 import {Cover} from './Cover';
 import {MarkedCover} from './Marks';
 import type {WishlistViewProps, WithSize} from './RecordsView';
@@ -15,17 +15,9 @@ import {WishButtons} from './WishButtons';
 /** How long the typing stops before Spotify is asked. */
 const PAUSE = 350;
 
-/** A record on its way to the timeline, there, or refused. */
-type Placed = {album?: Album; error?: string};
-/** Records go there one after the other: MusicBrainz, asked for the country, takes one request a second. */
-let queue = Promise.resolve();
-function inLine(work: () => Promise<void>) {
-  queue = queue.then(work);
-}
-
 /**
  * Records to star, on vinyl or on CD: the ones you like on Spotify first, or any by name. The timeline's show at once,
- * Spotify's a moment after. One of Spotify's that the owner stars also goes on the timeline.
+ * Spotify's a moment after.
  */
 export function WishlistPicker({
   allAlbums,
@@ -34,19 +26,18 @@ export function WishlistPicker({
   collection,
   large,
   typing,
-  owner,
+  placedOf,
   onOpen,
-  onPublished,
   onConnect,
 }: WishlistViewProps & WithSize & {typing: boolean}) {
   const [find, setFind] = useState('');
   const [found, setFound] = useState<{query: string; results: SearchResult[]; error: string | null} | null>(null);
-  /** What was put on the timeline from here, by wish key. */
-  const [placed, setPlaced] = useState<ReadonlyMap<string, Placed>>(new Map());
   const query = find.trim();
   const needle = normalize(find);
   const asked = query.length >= 2;
-  const answer = asked && found?.query === query ? found : null;
+  /** The last answer stays while the next one comes: the page would jump at each letter. */
+  const answer = asked ? found : null;
+  const searching = asked && found?.query !== query;
 
   useEffect(() => {
     if (!asked) return;
@@ -87,9 +78,9 @@ export function WishlistPicker({
   );
   // One just put on the timeline stays where it was tapped.
   const listed = useMemo(() => {
-    const here = new Set(results.map(({wish}) => placed.get(wish.key)?.album?.id));
+    const here = new Set(results.map(({wish}) => placedOf(wish.key)?.album?.id));
     return records.filter(({id}) => !here.has(id));
-  }, [records, results, placed]);
+  }, [records, results, placedOf]);
   const drawn = useInSteps(listed);
 
   const known = new Set(listed.map(album => wishKey(album.artist, album.title)));
@@ -97,33 +88,7 @@ export function WishlistPicker({
     ({wish}, index) => !known.has(wish.key) && results.findIndex(item => item.wish.key === wish.key) === index,
   );
 
-  const place = (key: string, {spotifyId, year}: SearchResult) => {
-    const mark = (state: Placed) => setPlaced(current => new Map(current).set(key, state));
-    mark({});
-    inLine(async () => {
-      try {
-        const {album} = await suggestAlbum({spotifyId, note: '', year});
-        mark({album});
-        onPublished(album);
-      } catch (problem) {
-        mark({error: messageOf(problem)});
-      }
-    });
-  };
-  /** For the records found on Spotify: some are on the timeline already, as another edition. */
-  const placing: Wishlist = {
-    ...wishlist,
-    toggle: (wish, medium) => {
-      const adds = !medium || !wishlist.mediumsOf(wish.key).includes(medium);
-      wishlist.toggle(wish, medium);
-      const state = placed.get(wish.key);
-      const found = results.find(item => item.wish.key === wish.key)?.result;
-      if (!owner || !adds || !found || found.status === 'published' || (state && !state.error)) return;
-      if (!finder(allAlbums, album => wishKey(album.artist, album.title))(wish.key)) place(wish.key, found);
-    },
-  };
-
-  const tile = (wish: Wish, album: Album | undefined, list: Wishlist, state?: Placed) => {
+  const tile = (wish: Wish, album: Album | undefined, state?: Placed) => {
     const songs = (album && likes?.get(album.id)?.songs.length) ?? 0;
     const cover = (
       <MarkedCover owned={collection.mediumsOf(wish.artist, wish.title)}>
@@ -146,9 +111,9 @@ export function WishlistPicker({
         )}
         <span className="genre-album-title">{wish.title}</span>
         <span className="genre-album-meta">{[wish.artist, wish.year].filter(Boolean).join(' · ')}</span>
-        <WishButtons wishlist={list} wish={wish} small />
+        <WishButtons wishlist={wishlist} wish={wish} small />
         {state && (
-          <span className="genre-album-meta" role="status">
+          <span className="pick-state" role="status">
             {state.error
               ? `Not on the timeline: ${state.error}`
               : state.album
@@ -198,17 +163,16 @@ export function WishlistPicker({
         )}
       </form>
       {asked && listed.length > 0 && <p className="explore-label">On the timeline</p>}
-      <ul className="pick-grid">{drawn.map(album => tile(albumWish(album), album, wishlist))}</ul>
+      <ul className="pick-grid">{drawn.map(album => tile(albumWish(album), album))}</ul>
       {asked && (
         <>
-          {(!answer || elsewhere.length > 0) && <p className="explore-label">Elsewhere on Spotify</p>}
-          <p className="field-hint" aria-live="polite">
-            {answer
-              ? (answer.error ?? (listed.length + elsewhere.length === 0 ? `No record found for "${query}".` : ''))
-              : 'Searching…'}
+          <p className="explore-label" aria-live="polite">
+            Elsewhere on Spotify
+            {searching ? ': searching…' : elsewhere.length === 0 && !answer?.error && ': nothing more'}
           </p>
+          {!searching && answer?.error && <p className="field-hint">{answer.error}</p>}
           <ul className="pick-grid">
-            {elsewhere.map(({wish}) => tile(wish, placed.get(wish.key)?.album, placing, placed.get(wish.key)))}
+            {elsewhere.map(({wish}) => tile(wish, placedOf(wish.key)?.album, placedOf(wish.key)))}
           </ul>
         </>
       )}

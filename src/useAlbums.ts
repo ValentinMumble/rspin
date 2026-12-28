@@ -15,6 +15,8 @@ function sortAlbums(albums: Album[]) {
 /** Every album of the timeline, the oldest first. */
 export function useAlbums() {
   const [allAlbums, setAllAlbums] = useState<Album[]>([]);
+  /** The list is today's, not only the one of the last visit. */
+  const [fresh, setFresh] = useState(false);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
 
   /** The albums of the last visit at once, then the fresh ones if they changed. */
@@ -25,12 +27,13 @@ export function useAlbums() {
       setAllAlbums(sortAlbums(known));
       setLoadState('ready');
     }
-    const fresh = await asked;
-    if (fresh && !same(known, fresh)) {
-      setAllAlbums(sortAlbums(fresh));
-      void keep('albums', fresh);
+    const read = await asked;
+    if (read && !same(known, read)) {
+      setAllAlbums(sortAlbums(read));
+      void keep('albums', read);
     }
-    if (fresh || !known) setLoadState(fresh ? 'ready' : 'error');
+    if (read) setFresh(true);
+    if (read || !known) setLoadState(read ? 'ready' : 'error');
   }, []);
 
   useEffect(() => {
@@ -48,5 +51,5 @@ export function useAlbums() {
     setAllAlbums(current => sortAlbums([...current.filter(item => item.id !== album.id), album]));
   }, []);
 
-  return {allAlbums, loadState, retry, addAlbum};
+  return {allAlbums, fresh, loadState, retry, addAlbum};
 }

@@ -569,6 +569,20 @@ div.pick {
   min-width: 0;
 }
 
+/* Over the cover: a line of its own would push the records under it. */
+.pick-state {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  max-width: calc(100% - 12px);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 11.5px;
+  pointer-events: none;
+}
+
 .wish-similar {
   position: relative;
   flex: 1;

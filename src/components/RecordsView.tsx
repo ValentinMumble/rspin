@@ -7,6 +7,7 @@ import type {Format} from '../shops';
 import {largerBy, SHARP_FROM, SIZES, USUAL} from '../sizes';
 import {oneOf, useStored} from '../stored';
 import type {Album} from '../types';
+import type {PlacedOf} from '../usePlacing';
 import {wishKey} from '../wishes';
 import type {Wishlist} from '../wishlist';
 import type {OpenArtist} from './ArtistPanel';
@@ -28,8 +29,8 @@ export interface WishlistViewProps {
   onOpen: (id: string) => void;
   onArtist: OpenArtist;
   onSuggest: (query: string) => void;
-  /** The owner put an album on the timeline. */
-  onPublished: (album: Album) => void;
+  /** How far a record is on its way to the timeline. */
+  placedOf: PlacedOf;
   /** Connects Spotify, when the visitor has not. */
   onConnect: (() => void) | null;
 }

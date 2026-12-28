@@ -28,14 +28,16 @@ function countryOf(artist: Artist | null) {
   return artist?.country ?? artist?.area?.['iso-3166-1-codes']?.[0] ?? null;
 }
 
-/** Best effort: null when unsure. */
-export async function artistCountry(spotifyArtistId: string, name: string, normalize: (text: string) => string) {
+/** Best effort: null when unsure. Surer with the artist's Spotify id. */
+export async function artistCountry(spotifyArtistId: string | null, name: string, normalize: (text: string) => string) {
   try {
-    const link = await get<{relations?: {artist?: {id: string}}[]}>('url', {
-      resource: `https://open.spotify.com/artist/${spotifyArtistId}`,
-      inc: 'artist-rels',
-    });
-    const mbid = link?.relations?.find(relation => relation.artist)?.artist?.id;
+    const link =
+      spotifyArtistId &&
+      (await get<{relations?: {artist?: {id: string}}[]}>('url', {
+        resource: `https://open.spotify.com/artist/${spotifyArtistId}`,
+        inc: 'artist-rels',
+      }));
+    const mbid = link && link.relations?.find(relation => relation.artist)?.artist?.id;
     if (mbid) {
       await new Promise(resolve => setTimeout(resolve, 1000));
       const country = countryOf(await get<Artist>(`artist/${mbid}`, {}));

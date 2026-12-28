@@ -118,6 +118,17 @@
     animation-name: slide-up;
   }
 
+  /* At the top, above the keyboard, and as tall at each step: its content comes and goes without moving it. */
+  .dialog-backdrop:has(> .is-steady) {
+    padding: max(12px, env(safe-area-inset-top)) 12px 12px;
+  }
+
+  .dialog.is-steady {
+    height: min(560px, 100svh - 24px - env(safe-area-inset-top));
+    max-height: none;
+    overscroll-behavior: contain;
+  }
+
   .panel-cover {
     width: 62%;
     margin: 0 auto;

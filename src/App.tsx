@@ -25,6 +25,7 @@ import {useAlbums} from './useAlbums';
 import {useFilters} from './useFilters';
 import {useGalaxyLinks} from './useGalaxyLinks';
 import {useKeyboard} from './useKeyboard';
+import {usePlacing} from './usePlacing';
 import {backToTop, VIEWS} from './views';
 import {wishKey} from './wishes';
 import {useWishlist} from './wishlist';
@@ -42,7 +43,7 @@ export default function App() {
   const [view, changeView] = useStored('retrospin.view', oneOf(VIEW_KEYS, 'timeline'));
   const [format, changeFormat] = useStored('retrospin.format', oneOf<Format>(['vinyl', 'cd', 'any'], 'vinyl'));
   const [genre, changeGenre] = useStored<string | null>('retrospin.genre', kept => kept);
-  const {allAlbums, loadState, retry, addAlbum} = useAlbums();
+  const {allAlbums, fresh, loadState, retry, addAlbum} = useAlbums();
   const account = useAccount();
   const {likedTracks, owner} = account;
   const likes = useMemo(
@@ -54,6 +55,7 @@ export default function App() {
   const wishlist = useWishlist(owner, allAlbums, format);
   const collection = useCollection(owner);
   const {mediumsOf} = collection;
+  const placedOf = usePlacing(owner && fresh, allAlbums, collection.records, wishlist.wishes, addAlbum);
   const galaxy = useGalaxyLinks(view === 'galaxy');
   const [query, setQuery] = useState('');
   const [centerYear, setCenterYear] = useState(FIRST_YEAR);
@@ -328,7 +330,7 @@ export default function App() {
           onOpen={setSelectedId}
           onArtist={openArtist}
           onSuggest={openSuggest}
-          onPublished={addAlbum}
+          placedOf={placedOf}
           onConnect={loginAvailable ? () => void startLogin() : null}
         />
       )}
