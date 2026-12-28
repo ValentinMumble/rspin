@@ -65,6 +65,9 @@ async function everyPage<T extends Page>(route: string): Promise<T[]> {
 const KNOWN_AS: Record<string, string> = {
   'led zeppelin|untitled': 'Led Zeppelin IV',
   'angelo badalamenti|twin peaks': 'Music From Twin Peaks',
+  'chuck berry|berry is on top': 'Chuck Berry Is on Top',
+  'pink floyd|soundtrack from the film more': 'More',
+  'suicide|alan vega martin rev': 'Suicide: Alan Vega and Martin Rev',
 };
 
 /** "Cluster (4)": Discogs numbers the artists that share a name, and stars the ones written another way. */
@@ -283,30 +286,62 @@ interface Stats {
 /** Pressings whose price is read: the most owned ones are the most sold, and each costs a request (60 a minute). */
 const PRESSINGS = 3;
 
+/** "Eno" and "Brian Eno", "Neil Young With Crazy Horse" and "Neil Young & Crazy Horse". */
+function sameArtist(first: string, second: string) {
+  const [one, other] = [first, second].map(name => ` ${normalize(name.replace(/ with /gi, ' & '))} `);
+  return one.includes(other) || other.includes(one);
+}
+
+/** Whether a search result is this record. */
+function isRecord(item: Found, artist: string, title: string) {
+  const [by, ...rest] = item.title.split(' - ');
+  const name = unnumbered(by);
+  return normalize(knownAs(name, rest.join(' - '))) === normalize(title) && sameArtist(name, artist);
+}
+
+const have = (item: Found) => item.community?.have ?? 0;
+
 /** The pressings of a record, the most owned first. */
 async function pressingsOf(artist: string, title: string, format: 'Vinyl' | 'CD' | null) {
   // A plain search, then only the results that are this record: Discogs' artist filter misses names like "NEU!".
   const query = new URLSearchParams({type: 'release', q: `${artist} ${title}`, per_page: '100'});
   if (format) query.set('format', format);
   const {results} = await discogs<{results: Found[]}>(`database/search?${query}`);
-  const have = (item: Found) => item.community?.have ?? 0;
   const common = results
-    .filter(item => {
-      const [by, ...rest] = item.title.split(' - ');
-      const name = knownAs(unnumbered(by), rest.join(' - '));
-      return normalize(name) === normalize(title) && normalize(unnumbered(by)).includes(normalize(artist));
-    })
+    .filter(item => isRecord(item, artist, title))
     .sort((first, second) => have(second) - have(first));
   return common.filter(item => (item.master_id ?? null) === (common[0].master_id ?? null));
 }
 
+async function ratingOf(pressing: number): Promise<Community> {
+  const release = await discogs<{community?: {rating?: {average: number; count: number}}}>(`releases/${pressing}`);
+  const {average = 0, count = 0} = release.community?.rating ?? {};
+  return {rating: average, votes: count};
+}
+
+/** The main pressing of a record, from the page that gathers them all. Null when it has none. */
+async function mainPressing(artist: string, title: string) {
+  const query = new URLSearchParams({type: 'master', q: `${artist} ${title}`, per_page: '100'});
+  const {results} = await discogs<{results: Found[]}>(`database/search?${query}`);
+  const [master] = results
+    .filter(item => isRecord(item, artist, title))
+    .sort((first, second) => have(second) - have(first));
+  return master ? (await discogs<{main_release: number}>(`masters/${master.id}`)).main_release : null;
+}
+
+/** Under this many votes, it may be a rare pressing: a search gives 100, and a hits album can take them all. */
+const FEW_VOTES = 100;
+
 /** What members give a record: they vote on a pressing, so its most owned one has the most votes. Null with none. */
 export async function communityRating(artist: string, title: string): Promise<Community | null> {
   const [pressing] = await pressingsOf(artist, title, null);
-  if (!pressing) return null;
-  const release = await discogs<{community?: {rating?: {average: number; count: number}}}>(`releases/${pressing.id}`);
-  const {average = 0, count = 0} = release.community?.rating ?? {};
-  return count > 0 ? {rating: average, votes: count} : null;
+  const found = [pressing ? await ratingOf(pressing.id) : {rating: 0, votes: 0}];
+  if (found[0].votes < FEW_VOTES) {
+    const main = await mainPressing(artist, title);
+    if (main && main !== pressing?.id) found.push(await ratingOf(main));
+  }
+  const [best] = found.sort((first, second) => second.votes - first.votes);
+  return best.votes > 0 ? best : null;
 }
 
 /** The cheapest copy for sale among the most common pressings of a record, before shipping. Null when none is. */

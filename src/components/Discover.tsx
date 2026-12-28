@@ -8,11 +8,11 @@ import {normalize} from '../likes';
 import {becauseOf, bestRated, useSuggestions} from '../similar';
 import {isLoved} from '../owned';
 import {oneOf, useStored} from '../stored';
-import type {ArtistRecord, Wish} from '../types';
+import type {ArtistRecord, Ratings, Wish} from '../types';
 import {albumWish, finderOf, wishKey, wishOf} from '../wishes';
 import type {Wishlist} from '../wishlist';
 import {ArtistLink} from './ArtistPanel';
-import {RatingMark} from './CommunityRating';
+import {CommunityRating, RatingMark} from './CommunityRating';
 import {Cover} from './Cover';
 import {MarkedCover} from './Marks';
 import type {WithRecords} from './RecordsView';
@@ -154,7 +154,7 @@ export function Discover(props: WithRecords) {
             {best.length > 0 && (
               <CoverRow title="Best rated that go with your records">
                 {best.map(record => (
-                  <Tile key={record.key} {...props} wishlist={here} record={record} rating={ratings?.[record.key]} />
+                  <Tile key={record.key} {...props} wishlist={here} record={record} ratings={ratings} />
                 ))}
               </CoverRow>
             )}
@@ -172,7 +172,7 @@ export function Discover(props: WithRecords) {
                 }
               >
                 {records.map(record => (
-                  <Tile key={record.key} {...props} wishlist={here} record={record} />
+                  <Tile key={record.key} {...props} wishlist={here} record={record} ratings={ratings} />
                 ))}
               </CoverRow>
             ))}
@@ -188,7 +188,9 @@ export function Discover(props: WithRecords) {
           </>
         )}
         {/* After the suggestions, or these would push them down. */}
-        {(suggestions !== null || error) && <Sets {...props} wishlist={here} wanted={wanted} loved={loved} />}
+        {(suggestions !== null || error) && (
+          <Sets {...props} wishlist={here} wanted={wanted} loved={loved} ratings={ratings} />
+        )}
       </div>
     </>
   );
@@ -208,7 +210,7 @@ function CoverRow({title, note, children}: {title: ReactNode; note?: string; chi
 /** A record with the buttons to want it, or the discs it is owned on. */
 function Tile({
   record,
-  rating,
+  ratings,
   byKey,
   collection,
   wishlist,
@@ -218,11 +220,12 @@ function Tile({
   onSuggest,
 }: WithRecords & {
   record: {artist: string; title: string; year: number | null; cover: string | null};
-  /** What Discogs' members give it, where that is why it is there. */
-  rating?: [number, number];
+  /** What Discogs' members give the records read so far. */
+  ratings: Ratings | null;
 }) {
   const {artist, title, year, cover} = record;
   const album = byKey.get(wishKey(artist, title));
+  const rating = ratings?.[wishKey(artist, title)];
   const owned = collection.mediumsOf(artist, title);
   const action = album ? `Open ${title}` : `${title} is not on the timeline: ${owner ? 'add' : 'suggest'} it`;
   return (
@@ -243,11 +246,16 @@ function Tile({
         <ArtistLink artist={artist} title={title} onArtist={onArtist} />
         {year && ` · ${year}`}
       </span>
-      {rating && (
-        <span className="genre-album-meta">
+      <span className="genre-album-meta">
+        {rating ? (
           <RatingMark rating={rating[0]} votes={rating[1]} />
-        </span>
-      )}
+        ) : ratings ? (
+          <CommunityRating artist={artist} title={title} patient />
+        ) : (
+          // The line is there from the start, so the buttons under it do not move.
+          '\u00a0'
+        )}
+      </span>
       {owned.length === 0 && <WishButtons wishlist={wishlist} wish={wishOf(record)} small />}
     </li>
   );
@@ -262,8 +270,8 @@ const kept = lastAnswers<ArtistRecord[] | null>('discographies');
 const discographies = kept.answers;
 
 /** The artists you have or want two records of or more, the most loved first, with the studio albums you miss first. */
-function Sets(props: WithRecords & {wanted: Wish[]; loved: {key: string}[]}) {
-  const {collection, wishlist, wanted: hunt, loved} = props;
+function Sets(props: WithRecords & {wanted: Wish[]; loved: {key: string}[]; ratings: Ratings | null}) {
+  const {collection, wishlist, wanted: hunt, loved, ratings} = props;
   const {ownedOn} = collection;
   const artists = useMemo(() => {
     const lovedKeys = new Set(loved.map(({key}) => key));
@@ -344,11 +352,11 @@ function Sets(props: WithRecords & {wanted: Wish[]; loved: {key: string}[]}) {
             note={`${owned.length} of ${albums.length} albums on your shelf${wanted ? `, ${wanted} in your hunt` : ''}`}
           >
             {missing.map(record => (
-              <Tile key={record.id} {...props} record={record} />
+              <Tile key={record.id} {...props} record={record} ratings={ratings} />
             ))}
             {owned.length > 0 && <li className="row-split">On your shelf</li>}
             {owned.map(record => (
-              <Tile key={record.id} {...props} record={record} />
+              <Tile key={record.id} {...props} record={record} ratings={ratings} />
             ))}
           </CoverRow>
         );

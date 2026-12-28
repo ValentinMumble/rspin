@@ -9,8 +9,20 @@ const kept = lastAnswers<Community | null>('community');
 const PAUSE = 20_000;
 const TRIES = 3;
 
-/** What Discogs' members think of a record: undefined until it answers, null when nobody voted. */
-export function useCommunity(artist: string, title: string) {
+let turn: Promise<unknown> = Promise.resolve();
+
+/** Asks once the ones before have their answer: a page of covers at once is more than Discogs takes. */
+function inTurn<Value>(ask: () => Promise<Value>) {
+  const mine = turn.then(ask);
+  turn = mine.catch(() => null);
+  return mine;
+}
+
+/**
+ * What Discogs' members think of a record: undefined until it answers, null when nobody voted. `patient` is for the
+ * covers of a page, asked for one after the other.
+ */
+export function useCommunity(artist: string, title: string, patient = false) {
   const key = wishKey(artist, title);
   const [, setAnswered] = useState('');
   useEffect(() => {
@@ -19,8 +31,12 @@ export function useCommunity(artist: string, title: string) {
     let timer = 0;
     const ask = async (tries: number) => {
       try {
-        kept.answers.set(key, await fetchCommunity(artist, title));
-        void kept.save();
+        const read = async () => {
+          if (!wanted || kept.answers.has(key)) return;
+          kept.answers.set(key, await fetchCommunity(artist, title));
+          void kept.save();
+        };
+        await (patient ? inTurn(read) : read());
       } catch {
         const last = await kept.last(key);
         if (last !== undefined) kept.answers.set(key, last);
@@ -33,7 +49,7 @@ export function useCommunity(artist: string, title: string) {
       wanted = false;
       window.clearTimeout(timer);
     };
-  }, [key, artist, title]);
+  }, [key, artist, title, patient]);
   return kept.answers.get(key);
 }
 

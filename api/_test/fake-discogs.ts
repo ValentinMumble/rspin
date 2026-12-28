@@ -9,6 +9,8 @@ export interface Pressing {
   /** How many people own it. */
   have: number;
   master: number | null;
+  /** Too far down for the search of pressings, which stops at 100. */
+  buried?: boolean;
   /** What members give it. */
   rating?: {average: number; count: number};
 }
@@ -31,10 +33,18 @@ export function fakeDiscogs(known: Pressing[], wanted: {id: number; added: strin
   const answer = (url: URL, method: string, body: unknown): Response => {
     if (url.pathname === '/oauth/identity') return Response.json({username: 'tester'});
     if (account.busy) return Response.json({}, {status: 429});
+    const main = Number(url.pathname.match(/^\/masters\/(\d+)$/)?.[1]);
+    if (main) return Response.json({main_release: known.find(item => item.master === main)?.id});
+    if (url.searchParams.get('type') === 'master') {
+      const results = known.map(({artist, title, have, master}) => ({
+        ...{id: master, title: `${artist} - ${title}`, master_id: master, community: {have}},
+      }));
+      return Response.json({results});
+    }
     if (url.pathname === '/database/search') {
       const format = url.searchParams.get('format');
       const results = known
-        .filter(item => !format || item.formats.includes(format))
+        .filter(item => !item.buried && (!format || item.formats.includes(format)))
         .map(({id, artist, title, formats, have, master}) => ({
           ...{id, title: `${artist} - ${title}`, master_id: master, format: formats, community: {have}},
         }));

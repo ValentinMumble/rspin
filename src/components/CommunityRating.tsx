@@ -10,9 +10,9 @@ export function RatingMark({rating, votes}: {rating: number; votes: number}) {
   );
 }
 
-/** The same for any record, asked for when it is shown. */
-export function CommunityRating({artist, title}: {artist: string; title: string}) {
-  const community = useCommunity(artist, title);
+/** The same for any record, asked for when it is shown: `patient` ones wait for each other. */
+export function CommunityRating({artist, title, patient}: {artist: string; title: string; patient?: boolean}) {
+  const community = useCommunity(artist, title, patient);
   if (community === undefined) return <span className="community">★ …</span>;
   return community ? <RatingMark {...community} /> : <span className="community">no votes</span>;
 }

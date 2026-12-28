@@ -156,10 +156,20 @@ describe('what members think', () => {
       pressing(1, 'CAN', 'Tago Mago', {have: 10, rating: {average: 5, count: 2}}),
       pressing(2, 'CAN', 'Tago Mago', {have: 900, rating: {average: 4.62, count: 3820}}),
       pressing(3, 'CAN', 'Future Days', {have: 5000, rating: {average: 4.7, count: 9000}}),
-      pressing(4, 'CAN', 'Landed', {rating: {average: 0, count: 0}}),
+      pressing(4, 'CAN', 'Landed', {master: 9, rating: {average: 0, count: 0}}),
     ]);
     expect(await communityRating('CAN', 'Tago Mago')).toEqual({rating: 4.62, votes: 3820});
     expect(await communityRating('CAN', 'Landed')).toBeNull();
     expect(await communityRating('CAN', 'Monster Movie')).toBeNull();
+  });
+
+  it('is read from the main pressing when the search only gives a rare one, or none', async () => {
+    fakeDiscogs([
+      pressing(1, 'Neil Young With Crazy Horse', 'Zuma', {buried: true, rating: {average: 4.5, count: 2000}}),
+      pressing(2, 'Neil Young & Crazy Horse', 'Zuma', {have: 3, rating: {average: 3, count: 6}}),
+      pressing(3, 'Eno*', 'Another Green World', {master: 2, buried: true, rating: {average: 4.6, count: 900}}),
+    ]);
+    expect(await communityRating('Neil Young & Crazy Horse', 'Zuma')).toEqual({rating: 4.5, votes: 2000});
+    expect(await communityRating('Brian Eno', 'Another Green World')).toEqual({rating: 4.6, votes: 900});
   });
 });
