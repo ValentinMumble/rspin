@@ -92,14 +92,10 @@ export function fakeDiscogs(known: Pressing[], wanted: {id: number; added: strin
     throw new Error(`The fake Discogs does not know ${method} ${url.pathname}`);
   };
   vi.stubEnv('DISCOGS_TOKEN', 'test');
-  vi.stubEnv('ADMIN_SPOTIFY_USER_ID', 'owner');
+  vi.stubEnv('OWNER_KEY', 'owner-token');
   vi.stubGlobal('fetch', async (input: string | URL, init: RequestInit = {}) => {
     const url = new URL(input);
     if (url.host === 'api.discogs.com') return answer(url, init.method ?? 'GET', init.body);
-    if (url.href.startsWith('https://api.spotify.com/v1/me')) {
-      const isOwner = new Headers(init.headers).get('Authorization') === 'Bearer owner-token';
-      return Response.json({id: isOwner ? 'owner' : 'visitor'});
-    }
     throw new Error(`A test tried to reach ${url.href}`);
   });
   return account;

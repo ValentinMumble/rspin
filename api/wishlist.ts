@@ -1,7 +1,7 @@
 import type {BuyPlan} from '../src/types';
 import {addWant, rateWants, removeWants, wantlist} from './_lib/discogs.js';
-import {bearerToken, handle, HttpError, json, readJson} from './_lib/http.js';
-import {isAdmin} from './_lib/spotify.js';
+import {handle, HttpError, json, readJson} from './_lib/http.js';
+import {isOwner} from './_lib/owner.js';
 import {BUY_PLAN, redis} from './_lib/store.js';
 
 /*
@@ -9,7 +9,7 @@ import {BUY_PLAN, redis} from './_lib/store.js';
  */
 
 async function requireOwner(request: Request) {
-  if (!(await isAdmin(bearerToken(request)))) throw new HttpError(403, "Only the site owner's wishlist is here");
+  if (!isOwner(request)) throw new HttpError(403, "Only the site owner's wishlist is here");
 }
 
 /** The wishlist shows without its plan when the store does not answer. */

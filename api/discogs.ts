@@ -1,9 +1,9 @@
 import type {CollectionValue, Community, Copy, Offer, Ratings} from '../src/types';
 import {collection, collectionValue, communityRating, offer, rateCopies} from './_lib/discogs.js';
-import {bearerToken, clientIp, handle, HttpError, json, readJson} from './_lib/http.js';
+import {clientIp, handle, HttpError, json, readJson} from './_lib/http.js';
 import {keepOwned, keptOwned} from './_lib/lists.js';
 import {normalize} from './_lib/names.js';
-import {isAdmin} from './_lib/spotify.js';
+import {isOwner} from './_lib/owner.js';
 import {COMMUNITY, offerKey, OWNED_VALUE, rateLimit, redis} from './_lib/store.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -14,6 +14,16 @@ function recordIn(params: URLSearchParams) {
   const title = (params.get('title') ?? '').trim();
   if (!artist || !title || artist.length > 200 || title.length > 300) throw new HttpError(400, 'Give a record');
   return {artist, title};
+}
+
+/**
+ * Visitors' questions to Discogs: so many for one of them, and for all of them together, as the key has 60 requests a
+ * minute and one question takes up to 5. The rest is the owner's.
+ */
+async function askDiscogs(kind: string, request: Request) {
+  if (isOwner(request)) return;
+  await rateLimit(`${kind}:${clientIp(request)}`, 200, 3600);
+  await rateLimit('discogs:all', 8, 60);
 }
 
 type Rated = [rating: number, votes: number, day: number];
@@ -36,7 +46,7 @@ async function community(request: Request, params: URLSearchParams) {
   const key = `${normalize(artist)}|${normalize(title)}`;
   let known = await store.hget<Rated>(COMMUNITY, key);
   if (!known || today() - known[2] >= (known[1] > 0 ? 30 : 1)) {
-    await rateLimit(`community:${clientIp(request)}`, 200, 3600);
+    await askDiscogs('community', request);
     const fresh = await communityRating(artist, title);
     known = [fresh?.rating ?? 0, fresh?.votes ?? 0, today()];
     await store.hset(COMMUNITY, {[key]: known});
@@ -56,7 +66,7 @@ async function price(request: Request, params: URLSearchParams) {
   const key = offerKey(`${normalize(artist)}|${normalize(title)}|${format ?? 'any'}`);
   let answer = await store.get<{offer: Offer | null}>(key);
   if (!answer) {
-    await rateLimit(`offer:${clientIp(request)}`, 200, 3600);
+    await askDiscogs('offer', request);
     answer = {offer: await offer(artist, title, format)};
     await store.set(key, answer, {ex: DAY / 1000});
   }
@@ -65,7 +75,7 @@ async function price(request: Request, params: URLSearchParams) {
 
 /** The records the owner has. Read again once a day, or now with ?refresh. Null while the site has no Discogs key. */
 async function owned(request: Request, refresh: boolean) {
-  if (!(await isAdmin(bearerToken(request)))) throw new HttpError(403, "Only the site owner's collection is here");
+  if (!isOwner(request)) throw new HttpError(403, "Only the site owner's collection is here");
   if (!process.env.DISCOGS_TOKEN) return json({records: null, readAt: null});
   const kept = await keptOwned();
   // A collection kept before records had their stars and copies is read again.
@@ -95,7 +105,7 @@ async function rate(copies: Copy[], rating: number) {
 
 /** What the owner's collection is worth. Read again once a day. Null while the site has no Discogs key. */
 async function value(request: Request) {
-  if (!(await isAdmin(bearerToken(request)))) throw new HttpError(403, "Only the site owner's collection is here");
+  if (!isOwner(request)) throw new HttpError(403, "Only the site owner's collection is here");
   if (!process.env.DISCOGS_TOKEN) return json({value: null});
   const store = redis();
   const kept = await store.get<{value: CollectionValue; readAt: string}>(OWNED_VALUE);
@@ -124,7 +134,7 @@ export function GET(request: Request) {
 /** POST /api/discogs { rate: [{ id, instance, folder }], rating: 0 to 5 }: stars a record of the collection (owner only). */
 export function POST(request: Request) {
   return handle(async () => {
-    if (!(await isAdmin(bearerToken(request)))) throw new HttpError(403, 'Only the site owner can rate these records');
+    if (!isOwner(request)) throw new HttpError(403, 'Only the site owner can rate these records');
     const {rate: copies, rating} = await readJson(request);
     const isRating = Number.isInteger(rating) && (rating as number) >= 0 && (rating as number) <= 5;
     if (!isRating || !Array.isArray(copies) || copies.length === 0 || copies.length > 20 || !copies.every(isCopy)) {

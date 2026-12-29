@@ -1,7 +1,8 @@
 import {useEffect, useState} from 'react';
-import {fetchSuggestions} from './api';
+import {fetchSuggestions, RequestError} from './api';
 import {same} from './cache';
 import {messageOf} from './errors';
+import {forgetOwnerKey, ownerKey} from './owner';
 import {
   cachedLikedTracks,
   completeLogin,
@@ -16,7 +17,7 @@ import {
 // Started once, outside React, so a double-run effect in development cannot use the login code twice.
 const loginFinished = loginAvailable ? completeLogin() : Promise.resolve(false);
 
-/** The Spotify account connected here, its liked songs, and whether it is the site owner's. */
+/** The Spotify account connected here, its liked songs, and whether this is the site owner's browser. */
 export function useAccount() {
   const [likedTracks, setLikedTracks] = useState<LikedTrack[] | null>(() =>
     isLoggedIn() ? cachedLikedTracks() : null,
@@ -28,6 +29,27 @@ export function useAccount() {
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Only the site owner may read the review queue: a refusal (403) means the key is wrong, and it is forgotten. Any other
+  // error (no connection) says nothing about it: the next visit tries again.
+  useEffect(() => {
+    if (!ownerKey()) return;
+    let cancelled = false;
+    const checkOwner = async () => {
+      try {
+        const suggestions = await fetchSuggestions();
+        if (cancelled) return;
+        setOwner(true);
+        setPendingCount(suggestions.length);
+      } catch (problem) {
+        if (!cancelled && problem instanceof RequestError && problem.status === 403) forgetOwnerKey();
+      }
+    };
+    void checkOwner();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     const sync = async () => {
@@ -35,16 +57,6 @@ export function useAccount() {
         await loginFinished;
         if (!isLoggedIn()) return;
         setSyncing(true);
-        // Only the site owner may read the review queue: a refusal just means a regular visitor.
-        // Checked at once, so the owner's Add button shows without waiting for the liked songs.
-        const checkOwner = async () => {
-          const suggestions = await fetchSuggestions().catch(() => null);
-          if (!cancelled && suggestions) {
-            setOwner(true);
-            setPendingCount(suggestions.length);
-          }
-        };
-        void checkOwner();
         const [profile, tracks] = await Promise.all([fetchProfile(), fetchLikedTracks()]);
         if (cancelled) return;
         setName(profile.name);
@@ -69,7 +81,6 @@ export function useAccount() {
     logout();
     setLikedTracks(null);
     setName(null);
-    setOwner(false);
   };
 
   return {likedTracks, name, owner, pendingCount, setPendingCount, syncing, error, disconnect};

@@ -37,18 +37,13 @@ let found: object[] = [];
 beforeEach(() => {
   saved.length = 0;
   found = [{...onSpotify, id: 'B'.repeat(22), name: 'Another Record'}, onSpotify];
-  for (const [name, value] of Object.entries({DISCOGS_TOKEN: 'x', ADMIN_SPOTIFY_USER_ID: 'owner'}))
-    vi.stubEnv(name, value);
+  for (const [name, value] of Object.entries({DISCOGS_TOKEN: 'x', OWNER_KEY: 'owner-token'})) vi.stubEnv(name, value);
   for (const name of ['SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET']) vi.stubEnv(name, 'x');
-  vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) => {
+  vi.stubGlobal('fetch', async (input: string) => {
     const {host, pathname} = new URL(input);
     if (pathname === '/releases/5') return Response.json(release);
     if (pathname === '/masters/7') return Response.json({year: 1983});
     if (host === 'accounts.spotify.com') return Response.json({access_token: 'app', expires_in: 3600});
-    if (pathname === '/v1/me') {
-      const owner = new Headers(init.headers).get('Authorization') === 'Bearer owner-token';
-      return Response.json({id: owner ? 'owner' : 'visitor'});
-    }
     if (pathname === '/v1/search') return Response.json({albums: {items: found}});
     if (pathname.startsWith('/v1/albums/')) return Response.json(onSpotify);
     if (host === 'musicbrainz.org') return Response.json({relations: [{artist: {id: 'm'}}], country: 'GB'});

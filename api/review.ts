@@ -1,20 +1,20 @@
 import type {Album, SceneKey} from '../src/types';
 import {publish} from './_lib/album.js';
-import {bearerToken, handle, HttpError, json, readJson} from './_lib/http.js';
+import {handle, HttpError, json, readJson} from './_lib/http.js';
 import {removeAlbum} from './_lib/lists.js';
 import {SCENE_KEYS} from './_lib/scene.js';
-import {isAdmin} from './_lib/spotify.js';
+import {isOwner} from './_lib/owner.js';
 import {ALBUMS, PENDING, redis, SPOTIFY_IDS, type Suggestion} from './_lib/store.js';
 import {cleanNote, cleanYear} from './suggest.js';
 
-async function requireAdmin(request: Request) {
-  if (!(await isAdmin(bearerToken(request)))) throw new HttpError(403, 'Only the site owner can review suggestions');
+function requireOwner(request: Request) {
+  if (!isOwner(request)) throw new HttpError(403, 'Only the site owner can review suggestions');
 }
 
 /** GET /api/review: the suggestions waiting for review, oldest first. Owner only. */
 export function GET(request: Request) {
   return handle(async () => {
-    await requireAdmin(request);
+    requireOwner(request);
     const pending = (await redis().hgetall<Record<string, Suggestion>>(PENDING)) ?? {};
     const suggestions = Object.values(pending).sort((first, second) =>
       first.suggestedAt.localeCompare(second.suggestedAt),
@@ -30,7 +30,7 @@ export function GET(request: Request) {
  */
 export function POST(request: Request) {
   return handle(async () => {
-    await requireAdmin(request);
+    requireOwner(request);
     const body = await readJson(request);
     const store = redis();
     if (body.action === 'remove') {

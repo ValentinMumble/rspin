@@ -18,16 +18,15 @@ async function accessToken() {
   return appToken.value;
 }
 
-async function get<T>(pathOrUrl: string, token?: string): Promise<T> {
+async function get<T>(pathOrUrl: string): Promise<T> {
   const url = pathOrUrl.startsWith('https://') ? pathOrUrl : `https://api.spotify.com/v1/${pathOrUrl}`;
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const response = await fetch(url, {headers: {Authorization: `Bearer ${token ?? (await accessToken())}`}});
+    const response = await fetch(url, {headers: {Authorization: `Bearer ${await accessToken()}`}});
     if (response.status === 429) {
       await new Promise(resolve => setTimeout(resolve, Number(response.headers.get('Retry-After') ?? '1') * 1000));
       continue;
     }
     if (response.status === 404) throw new HttpError(404, 'Spotify does not know this album');
-    if (response.status === 401 && token) throw new HttpError(401, 'Your Spotify session ended, connect again');
     if (!response.ok) throw new HttpError(502, `Spotify answered ${response.status}`);
     return (await response.json()) as T;
   }
@@ -114,22 +113,4 @@ export async function albumDetails(spotifyId: string): Promise<AlbumDetails> {
     release: album.release_date,
     precision: album.release_date_precision,
   };
-}
-
-const adminChecks = new Map<string, {admin: boolean; until: number}>();
-
-/** True when the bearer token belongs to the site owner's Spotify account. */
-export async function isAdmin(userToken: string | null) {
-  if (!userToken) return false;
-  const known = adminChecks.get(userToken);
-  if (known && Date.now() < known.until) return known.admin;
-  let admin = false;
-  try {
-    const me = await get<{id: string}>('me', userToken);
-    admin = me.id === process.env.ADMIN_SPOTIFY_USER_ID;
-  } catch {
-    admin = false;
-  }
-  adminChecks.set(userToken, {admin, until: Date.now() + 10 * 60 * 1000});
-  return admin;
 }

@@ -49,8 +49,9 @@ colours and fonts.
   links and songs from Spotify, the band's country from [MusicBrainz](https://musicbrainz.org), and the tags from
   [Last.fm](https://www.last.fm), which give the scene and the genres. Suggestions wait for review. The
   records added from the owner's shelf have their genres from Discogs.
-- The site owner (the Spotify account in `ADMIN_SPOTIFY_USER_ID`) sees a Review button when some are
-  waiting, to approve or reject them, and can correct the scene or year. The owner's own suggestions go live at once.
+- The site owner opens the site once as `/#owner=<OWNER_KEY>`: the key stays in that browser. They see a Review button
+  when some are waiting, to approve or reject them, and can correct the scene or year. Their own suggestions go live at
+  once.
 - Similar artists come from [Deezer](https://developers.deezer.com/api) (and from Last.fm for the first 440 albums,
   fetched before it closed its free API on 1 December 2026), and so do the best-liked albums of artists not here yet.
 - Servers keep the big lists in memory and in Vercel's cache, and read from Redis only what changed. A script that
@@ -82,7 +83,7 @@ address), with the variables of `.env.local` (`vercel env pull .env.local`). It 
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | API, data scripts | Spotify app access for search and album details |
 | `LASTFM_API_KEY` | API, data scripts | Last.fm tags (scene and genres). A key needs Last.fm Pro since December 2026 |
 | `DISCOGS_TOKEN` | API | The owner's personal key (Discogs, Settings, Developers), for their wishlist, the records they own and used prices. Optional |
-| `ADMIN_SPOTIFY_USER_ID` | API | Spotify user id of the site owner, who reviews suggestions |
+| `OWNER_KEY` | API | Any long random string (`openssl rand -hex 24`): the site owner's key |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | API, seed script | Added by Vercel when the Upstash Redis store is connected |
 
 For the login, add `http://127.0.0.1:5190/` and the deployed address (with the trailing slash) to the Spotify app's

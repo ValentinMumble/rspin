@@ -1,4 +1,4 @@
-import {currentAccessToken} from './spotify';
+import {ownerKey} from './owner';
 import type {
   Album,
   ArtistRecord,
@@ -14,20 +14,30 @@ import type {
   Wish,
 } from './types';
 
+export class RequestError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
 // Query values use encodeURIComponent (spaces as %20): a "+" for a space does not survive every proxy.
-async function request<T>(path: string, init: RequestInit = {}, withLogin = false): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, asOwner = false): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body) headers.set('Content-Type', 'application/json');
-  if (withLogin) {
-    const token = await currentAccessToken();
-    if (token) headers.set('Authorization', `Bearer ${token}`);
-  }
+  const key = asOwner ? ownerKey() : null;
+  if (key) headers.set('Authorization', `Bearer ${key}`);
   const response = await fetch(path, {...init, headers}).catch(() => null);
   if (!response) throw new Error('No connection to Rspin');
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok || data === null) {
     const message = (data as {error?: string} | null)?.error;
-    throw new Error(message ?? `The server answered ${response.ok ? 'with a page' : response.status}`);
+    throw new RequestError(
+      response.status,
+      message ?? `The server answered ${response.ok ? 'with a page' : response.status}`,
+    );
   }
   return data as T;
 }
@@ -127,13 +137,13 @@ export function rateOwned(copies: Copy[], rating: number) {
 
 export async function fetchOffer(artist: string, title: string, format: string) {
   const query = [listOf('artist', [artist]), listOf('title', [title]), listOf('format', [format])].join('&');
-  return (await request<{offer: Offer | null}>(`/api/discogs?${query}`)).offer;
+  return (await request<{offer: Offer | null}>(`/api/discogs?${query}`, {}, true)).offer;
 }
 
 /** What Discogs' members think of a record, or null when nobody voted. */
 export async function fetchCommunity(artist: string, title: string) {
   const query = [listOf('artist', [artist]), listOf('title', [title])].join('&');
-  return (await request<{community: Community | null}>(`/api/discogs?community=1&${query}`)).community;
+  return (await request<{community: Community | null}>(`/api/discogs?community=1&${query}`, {}, true)).community;
 }
 
 /** The same for every record read so far. */

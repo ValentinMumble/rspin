@@ -1,7 +1,7 @@
 import {albumOf, buildAlbum, buildFromDiscogs, publish} from './_lib/album.js';
 import {recordOf} from './_lib/discogs.js';
-import {bearerToken, clientIp, handle, HttpError, json, readJson} from './_lib/http.js';
-import {isAdmin} from './_lib/spotify.js';
+import {clientIp, handle, HttpError, json, readJson} from './_lib/http.js';
+import {isOwner} from './_lib/owner.js';
 import {PENDING, rateLimit, redis, SPOTIFY_IDS} from './_lib/store.js';
 
 export function cleanNote(value: unknown) {
@@ -31,21 +31,21 @@ async function place(id: number) {
 
 /**
  * POST /api/suggest { spotifyId, note?, year? }: suggests an album. The server fetches everything else.
- * Suggestions wait for the owner's review; the owner's own suggestions (Spotify token in Authorization) go live.
+ * Suggestions wait for the owner's review; the owner's own suggestions (their key in Authorization) go live.
  * POST /api/suggest { discogsId }: puts a record on the timeline from one of its pressings (owner only).
  */
 export function POST(request: Request) {
   return handle(async () => {
     const body = await readJson(request);
     if (body.discogsId !== undefined) {
-      if (!(await isAdmin(bearerToken(request)))) throw new HttpError(403, 'Only the site owner adds records this way');
+      if (!isOwner(request)) throw new HttpError(403, 'Only the site owner adds records this way');
       if (!Number.isSafeInteger(body.discogsId)) throw new HttpError(400, 'Not a record');
       return place(body.discogsId as number);
     }
     const spotifyId = String(body.spotifyId ?? '');
     const note = cleanNote(body.note);
     const year = cleanYear(body.year);
-    const admin = await isAdmin(bearerToken(request));
+    const admin = isOwner(request);
     if (!admin) await rateLimit(`suggest:${clientIp(request)}`, 10, 3600);
     const store = redis();
     if (await store.sismember(SPOTIFY_IDS, spotifyId))
