@@ -12,10 +12,10 @@ around it, and its popular albums that are not on the timeline yet.
 
 The Records view has three parts:
 - **Shelf:** the owner's Discogs collection in Cover Flow (the vinyl or the CD sliding out of its cover, covers up to
-  2,000 px), as spines or as a grid, with a letter bar to jump along it, a record for tonight (calm or loud, rolled
-  again with the dice) with others to play after it, the records whose birthday is this week and what Discogs thinks
-  the shelf is worth. The owner's stars on a record are Discogs' own. Owned records carry a small vinyl or CD on their
-  cover everywhere.
+  2,000 px), as spines or as a grid, with a letter bar to jump along it, a record for tonight with its link to today
+  (a birthday, a song about Monday or midnight, the cover's color, a fact), rolled again with the dice, others to play
+  after it, the records whose birthday is this week and what Discogs thinks the shelf is worth. The owner's stars on a
+  record are Discogs' own. Owned records carry a small vinyl or CD on their cover everywhere.
 - **Hunt:** the records you want, picked from your liked songs or found on Spotify as you type, each with a search on
   Discogs (sellers in France), Leboncoin, Momox, Vinted and Fnac, Discogs' lowest price worldwide, and a priority from
   one to five stars. Two sleeves mean it is wanted on vinyl and on CD. The owner's buy plan groups the cheapest copies
@@ -113,6 +113,9 @@ SPOTIFY_ENV_FILE=<file with SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET> npm run
 Albums that came in through suggestions are left alone. Last, `scripts/build_tags.py` gives every album without tags
 its Last.fm tags (the env file must also hold `LASTFM_API_KEY`). `scripts/suggest_albums.py` lists popular albums
 missing from the catalog, scene by scene, from Last.fm listeners.
+
+`scripts/build_matches.py` writes `src/matches.json`, the musicians' birthdays (Wikidata) and the covers' main colors for
+the record for tonight. Run it again now and then, for the albums added since.
 
 Which tags count as genres (and which spellings are the same genre) is decided in the page, in `src/genres.ts`, so
 it changes without touching the data.

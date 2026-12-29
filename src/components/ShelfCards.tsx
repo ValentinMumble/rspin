@@ -2,8 +2,9 @@ import {useEffect, useMemo, useState, type CSSProperties} from 'react';
 import {fetchCollectionValue} from '../api';
 import {mediumNames} from '../owned';
 import {normalize} from '../likes';
-import {birthdays, dayNumber, moodOf, MOODS, pickOne, whenIs, type Mood} from '../shelf';
+import {birthdays, moodOf, MOODS, pickOne, whenIs, type Mood} from '../shelf';
 import {artistKeys, loadSimilar} from '../similar';
+import {linksOf, loadMatches, pickOfTheDay, reasonOf, throwFor, type Matches, type Pick as Picked} from '../tonight';
 import type {CollectionValue, Owned} from '../types';
 import {wishKey} from '../wishes';
 import {Cover} from './Cover';
@@ -35,9 +36,30 @@ export function ShelfCards(props: WithRecords & TonightProps) {
   );
 }
 
-/** A record to play tonight, picked again with the dice, calm or loud from its tags. */
-function Tonight({records, pickedKey, onPick, byKey, owner, onOpen, onSuggest}: WithRecords & TonightProps) {
-  const [today] = useState(() => new Date());
+/** The time now, read again when the page comes back an hour or more later: on a phone it stays open for days. */
+function useHour() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const look = () => {
+      const time = new Date();
+      if (!document.hidden)
+        setNow(before =>
+          time.toDateString() + time.getHours() === before.toDateString() + before.getHours() ? before : time,
+        );
+    };
+    document.addEventListener('visibilitychange', look);
+    return () => document.removeEventListener('visibilitychange', look);
+  }, []);
+  return now;
+}
+
+/** A record to play tonight and why, picked again with the dice, calm or loud from its tags. */
+function Tonight({records, pickedKey, onPick, byKey, likes, owner, onOpen, onSuggest}: WithRecords & TonightProps) {
+  const today = useHour();
+  const [matches, setMatches] = useState<Matches | null>(null);
+  useEffect(() => {
+    void loadMatches().then(setMatches);
+  }, []);
   const [mood, setMood] = useState<Mood>('any');
   const [face, setFace] = useState(3);
   /** The last throw, and whether it is still rolling. */
@@ -53,11 +75,24 @@ function Tonight({records, pickedKey, onPick, byKey, owner, onOpen, onSuggest}: 
           }),
     [records, byKey, mood],
   );
-  const picked =
-    records.find(({key}) => key === pickedKey) ??
-    candidates[(dayNumber(today) * 31) % Math.max(1, candidates.length)] ??
-    null;
+  const links = useMemo(
+    () => (matches ? linksOf(records, byKey, today, matches, likes) : []),
+    [records, byKey, today, matches, likes],
+  );
+  const ofTheDay = useMemo(() => pickOfTheDay(links, candidates, today), [links, candidates, today]);
+  /** What the dice said last, and the records it showed: it goes round the shelf before one comes back. */
+  const [last, setLast] = useState<Picked | null>(null);
+  const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
+  const now =
+    pickedKey === null
+      ? matches && ofTheDay
+      : last?.key === pickedKey
+        ? last
+        : {key: pickedKey, reason: reasonOf(links, pickedKey)};
+  const picked = records.find(({key}) => key === now?.key) ?? null;
   const album = picked && byKey.get(picked.key);
+  /** When it came out: Discogs gives the year of the pressing. */
+  const year = album?.year ?? picked?.year;
   const thrown = rolling && roll?.to === picked?.key ? roll : null;
   const smallOf = (record: Owned) => byKey.get(record.key)?.spotify?.coverSmall ?? record.cover;
   const open = (record: Owned) => {
@@ -66,9 +101,14 @@ function Tonight({records, pickedKey, onPick, byKey, owner, onOpen, onSuggest}: 
     else onSuggest(`${record.artist} ${record.title}`);
   };
   const throwDice = () => {
-    const next = pickOne(candidates, picked);
-    onPick(next?.key ?? null);
-    if (!next || !canRoll()) return;
+    const before = pickedKey === null ? ofTheDay : last;
+    const pick = throwFor(links, candidates, {key: picked?.key ?? null, kind: before?.kind ?? null, shown});
+    const next = records.find(({key}) => key === pick?.key);
+    if (!pick || !next) return;
+    setLast(pick);
+    setShown(keys => new Set(candidates.every(({key}) => keys.has(key)) ? [pick.key] : [...keys, pick.key]));
+    onPick(pick.key);
+    if (!canRoll()) return;
     setFace(pickOne(FACES, face) ?? face);
     const others = Array.from({length: 4}, () => pickOne(candidates, next));
     const sides = [picked, ...others].map(record => record && smallOf(record));
@@ -110,13 +150,16 @@ function Tonight({records, pickedKey, onPick, byKey, owner, onOpen, onSuggest}: 
             <b>{picked.title}</b>
             <span className="genre-album-meta">
               {picked.artist}
-              {picked.year && ` · ${picked.year}`}
+              {year && ` · ${year}`}
               {picked.mediums.length > 0 && ` · ${mediumNames(picked.mediums)}`}
             </span>
+            {now?.reason && <span className="pick-why">{now.reason}</span>}
           </span>
         </button>
-      ) : (
+      ) : matches ? (
         <p className="field-hint">No {mood} record on the timeline yet.</p>
+      ) : (
+        <span className="roll-stage" />
       )}
       <div className="moods" role="group" aria-label="Mood">
         {MOODS.map(({key, label}) => (

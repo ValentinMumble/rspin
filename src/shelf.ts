@@ -83,8 +83,8 @@ export function ofTheDay<T>(records: T[], today: Date): T | null {
   return records[(dayNumber(today) * 7919) % records.length];
 }
 
-export interface Birthday {
-  album: Album;
+export interface Birthday<Dated = Album> {
+  album: Dated;
   /** How old it is this year. */
   years: number;
   /** Days from today to its birthday, from -3 to 3. */
@@ -92,8 +92,8 @@ export interface Birthday {
 }
 
 /** Records whose release day comes within three days of today, the closest first, then the oldest. */
-export function birthdays(albums: Album[], today: Date, spread = 3): Birthday[] {
-  const found: Birthday[] = [];
+export function birthdays<Dated extends {date: string}>(albums: Dated[], today: Date, spread = 3): Birthday<Dated>[] {
+  const found: Birthday<Dated>[] = [];
   for (const album of albums) {
     const [year, month, day] = album.date.split('-').map(Number);
     if (!month || !day) continue;
