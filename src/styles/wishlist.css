@@ -507,6 +507,22 @@
   overflow: hidden auto;
 }
 
+/* Discover's field, with nothing typed: the page is under it. */
+.picker.is-closed {
+  flex: none;
+  padding-bottom: 0;
+  overflow: visible;
+}
+
+.is-closed .picker-find {
+  margin-bottom: 0;
+}
+
+/* The page's light can be as grey as the usual one. */
+.is-closed .search::placeholder {
+  color: var(--muted);
+}
+
 .picker-find {
   position: sticky;
   top: 0;

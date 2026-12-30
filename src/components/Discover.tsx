@@ -18,6 +18,7 @@ import {MarkedCover} from './Marks';
 import {OrderMenu} from './OrderMenu';
 import type {WithRecords} from './RecordsView';
 import {WishButtons} from './WishButtons';
+import {WishlistPicker} from './WishlistPicker';
 import {WishlistSimilar, type MapRecord} from './WishlistSimilar';
 
 const SIZES = {known: 28, missing: 20};
@@ -35,7 +36,10 @@ const MOST_ROWS = 8;
 const LEAST_IN_ROW = 2;
 const MOST_RATED = 20;
 
-/** Records to get: the ones that go with the records you love, then what you miss by the artists you love most. */
+/**
+ * Records to get: the ones that go with the records you love, then what you miss by the artists you love most. Or the
+ * ones that go with any record, found by name.
+ */
 export function Discover(props: WithRecords) {
   const {allAlbums, wishlist, collection} = props;
   const [display, setDisplay] = useStored<Display>('retrospin.discover-display', oneOf(['covers', 'map'], 'covers'));
@@ -60,7 +64,7 @@ export function Discover(props: WithRecords) {
   }, [wanted, shelf, lovedBefore]);
   /** With no stars given, the hunt says what you like. */
   const hearts = loved.length > 0 ? loved : wanted;
-  /** The only record the map is about, when one was asked for. */
+  /** The only record the page is about, when one was asked for. */
   const [around, setAround] = useState<MapRecord | null>(null);
   const seeds = useMemo<MapRecord[]>(() => (around ? [around] : hearts), [around, hearts]);
   const here: Wishlist = {
@@ -82,19 +86,22 @@ export function Discover(props: WithRecords) {
     isHere,
   );
   const ratings = useRatings();
-  const best = useMemo(
-    () => (similar && ratings ? bestRated(seeds, similar, allAlbums, ratings, isHere, MOST_RATED).map(albumWish) : []),
-    [seeds, similar, allAlbums, ratings, isHere],
-  );
+  const best = useMemo(() => {
+    if (!similar || !ratings) return [];
+    const skip = (artist: string, title: string) => isHere(artist, title) || wishKey(artist, title) === around?.key;
+    return bestRated(seeds, similar, allAlbums, ratings, skip, MOST_RATED).map(albumWish);
+  }, [seeds, similar, allAlbums, ratings, isHere, around]);
   /** Not before the ratings: their row comes first. */
   const rows = useMemo(() => {
     const isBest = finderOf(best);
     const others = ratings ? (suggestions ?? []).filter(({key}) => !isBest(key)) : [];
+    if (around) return others.length > 0 ? [{because: around.key, records: others}] : [];
     return becauseOf(others, MOST_ROWS, LEAST_IN_ROW);
-  }, [suggestions, best, ratings]);
+  }, [suggestions, best, ratings, around]);
   const titleOf = new Map(seeds.map(record => [record.key, record.title]));
   const hasSeeds = seeds.length > 0;
-  useBackdrop(rows[0]?.records[0]?.cover);
+  const start = around ? around.title : 'your records';
+  useBackdrop(around ? around.cover : rows[0]?.records[0]?.cover);
   useKeptCovers(
     'discover',
     around || searching || error || !suggestions ? null : [...best, ...suggestions].map(({cover}) => cover),
@@ -118,15 +125,7 @@ export function Discover(props: WithRecords) {
             )}
             <div className="view-switch" role="group" aria-label="Show the suggestions as">
               {DISPLAYS.map(({key, label}) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={display === key}
-                  onClick={() => {
-                    setAround(null);
-                    setDisplay(key);
-                  }}
-                >
+                <button key={key} type="button" aria-pressed={display === key} onClick={() => setDisplay(key)}>
                   {label}
                 </button>
               ))}
@@ -134,71 +133,142 @@ export function Discover(props: WithRecords) {
           </div>
         )}
       </header>
-      <div className="discover">
-        {!hasSeeds && (
-          <p className="field-hint">
-            {shelf ? 'Give a record 4 or 5 stars, or add one in Hunt' : 'Add a record in Hunt'}, and records that go
-            with it show up here.
-          </p>
-        )}
-        {hasSeeds && display === 'map' && (
-          <section className="discover-map" aria-label="Around your records">
-            <WishlistSimilar
-              {...props}
-              wishlist={here}
-              seeds={seeds}
-              suggestions={suggestions}
-              searching={searching}
-              error={error}
-              around={around}
-              onAround={setAround}
-            />
-          </section>
-        )}
-        {hasSeeds && display === 'covers' && (
-          <>
-            {best.length > 0 && (
-              <CoverRow title="Best rated that go with your records">
-                {sortRow(best, order, ratings).map(record => (
-                  <Tile key={record.key} {...props} wishlist={here} record={record} ratings={ratings} />
-                ))}
-              </CoverRow>
-            )}
-            {rows.map(({because, records}) => (
-              <CoverRow
-                key={because ?? 'others'}
-                title={
-                  because ? (
-                    <>
-                      Because you {loved.length > 0 ? 'love' : 'want'} <b>{titleOf.get(because)}</b>
-                    </>
-                  ) : (
-                    'More that goes with your records'
-                  )
-                }
-              >
-                {sortRow(records, order, ratings).map(record => (
-                  <Tile key={record.key} {...props} wishlist={here} record={record} ratings={ratings} />
-                ))}
-              </CoverRow>
-            ))}
-            {error ? (
-              <p className="field-hint">No suggestions: {error}</p>
-            ) : suggestions === null || searching ? (
-              <p className="field-hint">
-                {rows.length ? 'Looking for more…' : 'Looking for records that go with yours…'}
-              </p>
-            ) : (
-              rows.length === 0 && <p className="field-hint">Nothing found that goes with your records yet.</p>
-            )}
-          </>
-        )}
-        {/* After the suggestions, or these would push them down. */}
-        {(suggestions !== null || error) && (
-          <Sets {...props} wishlist={here} wanted={wanted} loved={loved} ratings={ratings} order={order} />
-        )}
-      </div>
+      <WishlistPicker {...props} wishlist={here} typing={false} onPick={setAround}>
+        <div className="discover">
+          {!hasSeeds && (
+            <p className="field-hint">
+              {shelf ? 'Give a record 4 or 5 stars, or find one above' : 'Find a record above'}, and records that go
+              with it show up here.
+            </p>
+          )}
+          {hasSeeds && display === 'map' && (
+            <section className="discover-map" aria-label="Around your records">
+              <WishlistSimilar
+                {...props}
+                wishlist={here}
+                seeds={seeds}
+                suggestions={suggestions}
+                searching={searching}
+                error={error}
+                around={around}
+                onAround={setAround}
+              />
+            </section>
+          )}
+          {hasSeeds && display === 'covers' && (
+            <>
+              {around && (
+                <Around
+                  {...props}
+                  wishlist={here}
+                  record={around}
+                  hasOthers={hearts.length > 0}
+                  onBack={() => setAround(null)}
+                />
+              )}
+              {best.length > 0 && (
+                <CoverRow title={<>Best rated that go with {around ? <b>{around.title}</b> : 'your records'}</>}>
+                  {sortRow(best, order, ratings).map(record => (
+                    <Tile key={record.key} {...props} wishlist={here} record={record} ratings={ratings} />
+                  ))}
+                </CoverRow>
+              )}
+              {rows.map(({because, records}) => (
+                <CoverRow
+                  key={because ?? 'others'}
+                  title={
+                    around ? (
+                      <>
+                        More that goes with <b>{around.title}</b>
+                      </>
+                    ) : because ? (
+                      <>
+                        Because you {loved.length > 0 ? 'love' : 'want'} <b>{titleOf.get(because)}</b>
+                      </>
+                    ) : (
+                      'More that goes with your records'
+                    )
+                  }
+                >
+                  {sortRow(records, order, ratings).map(record => (
+                    <Tile key={record.key} {...props} wishlist={here} record={record} ratings={ratings} />
+                  ))}
+                </CoverRow>
+              ))}
+              {error ? (
+                <p className="field-hint">No suggestions: {error}</p>
+              ) : suggestions === null || searching ? (
+                <p className="field-hint">
+                  {rows.length
+                    ? 'Looking for more…'
+                    : `Looking for records that go with ${around ? around.title : 'yours'}…`}
+                </p>
+              ) : (
+                rows.length + best.length === 0 && (
+                  <p className="field-hint">Nothing found that goes with {start} yet.</p>
+                )
+              )}
+            </>
+          )}
+          {/* After the suggestions, or these would push them down. */}
+          {!around && (suggestions !== null || error) && (
+            <Sets {...props} wishlist={here} wanted={wanted} loved={loved} ratings={ratings} order={order} />
+          )}
+        </div>
+      </WishlistPicker>
     </>
+  );
+}
+
+/** The record that was looked for, over the ones that go with it. */
+function Around({
+  record,
+  hasOthers,
+  onBack,
+  byKey,
+  collection,
+  wishlist,
+  owner,
+  onOpen,
+  onArtist,
+  onSuggest,
+}: WithRecords & {record: MapRecord; hasOthers: boolean; onBack: () => void}) {
+  const {key, artist, title, year, cover} = record;
+  const album = byKey.get(key);
+  const open = () => (album ? onOpen(album.id) : onSuggest(`${artist} ${title}`));
+  const action = album ? 'Open' : owner ? 'Add to timeline' : 'Suggest';
+  const owned = collection.mediumsOf(artist, title);
+  return (
+    <section className="around" aria-label={title}>
+      <button type="button" className="toggle" onClick={onBack}>
+        ‹ {hasOthers ? 'All your records' : 'Back'}
+      </button>
+      <button type="button" className="wish-cover" title={`${action}: ${title}`} onClick={open}>
+        <MarkedCover owned={owned}>
+          <Cover src={cover} title={title} />
+        </MarkedCover>
+      </button>
+      <div>
+        <b>{title}</b>
+        <span className="genre-album-meta">
+          <ArtistLink artist={artist} title={title} onArtist={onArtist} />
+          {year && ` · ${year}`}
+        </span>
+        <span className="genre-album-meta">
+          <CommunityRating artist={artist} title={title} />
+        </span>
+        <div className="around-actions">
+          {owned.length > 0 ? (
+            <span className="cover-owned">On your shelf</span>
+          ) : (
+            <WishButtons wishlist={wishlist} wish={wishOf(record)} small />
+          )}
+          <button type="button" className="toggle" onClick={open}>
+            {action}
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }
 

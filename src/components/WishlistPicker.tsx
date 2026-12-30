@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useState, type ReactNode} from 'react';
 import {searchAlbums, type SearchResult} from '../api';
 import {messageOf} from '../errors';
 import {normalize, tidy} from '../likes';
@@ -15,9 +15,17 @@ import {WishButtons} from './WishButtons';
 /** How long the typing stops before Spotify is asked. */
 const PAUSE = 350;
 
+const NONE: Album[] = [];
+
+/** The results are there already when Search or a cover is tapped. */
+function hideKeyboard() {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+
 /**
  * Records to star, on vinyl or on CD: the ones you like on Spotify first, or any by name. The timeline's show at once,
- * Spotify's a moment after.
+ * Spotify's a moment after. In Discover, the field alone over the page (`children`) until something is typed, and a
+ * cover picks its record.
  */
 export function WishlistPicker({
   allAlbums,
@@ -29,12 +37,15 @@ export function WishlistPicker({
   placedOf,
   onOpen,
   onConnect,
-}: WishlistViewProps & WithSize & {typing: boolean}) {
+  onPick,
+  children,
+}: WishlistViewProps & WithSize & {typing: boolean; onPick?: (record: Wish) => void; children?: ReactNode}) {
   const [find, setFind] = useState('');
   const [found, setFound] = useState<{query: string; results: SearchResult[]; error: string | null} | null>(null);
   const query = find.trim();
   const needle = normalize(find);
   const asked = query.length >= 2;
+  const closed = Boolean(onPick) && !asked;
   /** The last answer stays while the next one comes: the page would jump at each letter. */
   const answer = asked ? found : null;
   const searching = asked && found?.query !== query;
@@ -57,6 +68,7 @@ export function WishlistPicker({
   }, [asked, query]);
 
   const records = useMemo(() => {
+    if (closed) return NONE;
     const songs = (album: Album) => likes?.get(album.id)?.songs.length ?? 0;
     const artist = (album: Album) => likes?.get(album.id)?.artistLikes ?? 0;
     // From the start of a word: "can" is not "American".
@@ -64,7 +76,7 @@ export function WishlistPicker({
       ? allAlbums.filter(album => ` ${normalize(`${album.artist} ${album.title}`)}`.includes(` ${needle}`))
       : allAlbums;
     return [...listed].sort((first, second) => songs(second) - songs(first) || artist(second) - artist(first));
-  }, [allAlbums, likes, needle]);
+  }, [allAlbums, likes, needle, closed]);
 
   const results = useMemo(
     () =>
@@ -97,7 +109,20 @@ export function WishlistPicker({
     );
     return (
       <li key={wish.key}>
-        {album ? (
+        {onPick ? (
+          <button
+            type="button"
+            className="pick"
+            title={`What goes with ${wish.title}`}
+            onClick={() => {
+              hideKeyboard();
+              setFind('');
+              onPick(wish);
+            }}
+          >
+            {cover}
+          </button>
+        ) : album ? (
           <button type="button" className="pick" title={`Open ${wish.title}`} onClick={() => onOpen(album.id)}>
             {cover}
           </button>
@@ -125,14 +150,13 @@ export function WishlistPicker({
     );
   };
 
-  return (
-    <div className="picker">
+  const picker = (
+    <div className={closed ? 'picker is-closed' : 'picker'}>
       <form
         className="picker-find"
         onSubmit={event => {
           event.preventDefault();
-          // Puts a phone's keyboard away: the results are there already.
-          if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+          hideKeyboard();
         }}
       >
         <input
@@ -145,7 +169,8 @@ export function WishlistPicker({
           value={find}
           onChange={event => setFind(event.target.value)}
         />
-        {!asked && (
+        {onPick && asked && <p className="field-hint">Tap a cover to see what goes with it.</p>}
+        {!onPick && !asked && (
           <p className="field-hint">
             Tap Vinyl or CD under the records you want.
             {likes
@@ -177,5 +202,11 @@ export function WishlistPicker({
         </>
       )}
     </div>
+  );
+  return (
+    <>
+      {picker}
+      {!asked && children}
+    </>
   );
 }
