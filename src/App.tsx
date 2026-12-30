@@ -6,7 +6,6 @@ import {Filters} from './components/Filters';
 import {Galaxy} from './components/Galaxy';
 import {GenresView} from './components/GenresView';
 import {Panel} from './components/Panel';
-import {ReviewDialog} from './components/ReviewDialog';
 import {SuggestDialog} from './components/SuggestDialog';
 import {Timeline, type TimelineHandle} from './components/Timeline';
 import {Intro, NoAlbum, Outro} from './components/TimelineTexts';
@@ -46,22 +45,22 @@ export default function App() {
   const [genre, changeGenre] = useStored<string | null>('retrospin.genre', kept => kept);
   const {allAlbums, fresh, loadState, retry, addAlbum} = useAlbums();
   const account = useAccount();
-  const {likedTracks, owner} = account;
+  const {likedTracks} = account;
   const likes = useMemo(
     () => (likedTracks && allAlbums.length ? matchLikes(allAlbums, likedTracks) : null),
     [allAlbums, likedTracks],
   );
   const filters = useFilters(allAlbums, likes);
   const {albums} = filters;
-  const wishlist = useWishlist(owner, allAlbums, format);
-  const collection = useCollection(owner);
+  const wishlist = useWishlist(allAlbums, format);
+  const collection = useCollection();
   const {mediumsOf} = collection;
-  const placedOf = usePlacing(owner && fresh, allAlbums, collection.records, wishlist.wishes, addAlbum);
+  const placedOf = usePlacing(fresh, allAlbums, collection.records, wishlist.wishes, addAlbum);
   const galaxy = useGalaxyLinks(view === 'galaxy');
   const [query, setQuery] = useState('');
   const [centerYear, setCenterYear] = useState(FIRST_YEAR);
-  const [dialog, setDialog] = useState<'suggest' | 'review' | null>(null);
-  const [suggestQuery, setSuggestQuery] = useState('');
+  /** What the form to add an album starts with. Null while it is closed. */
+  const [suggestQuery, setSuggestQuery] = useState<string | null>(null);
   /** On phones the scene and country filters fold away behind a Filters button. */
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedId, setAlbumId] = useState<string | null>(
@@ -151,10 +150,7 @@ export default function App() {
     setQuery('');
     filters.clear();
   };
-  const openSuggest = (search = '') => {
-    setSuggestQuery(search);
-    setDialog('suggest');
-  };
+  const openSuggest = (search = '') => setSuggestQuery(search);
   const openArtist = (name: string, title: string) => {
     // From the album's panel, that album stays behind to go back to. From a list, none does.
     if (selected?.artist !== name || selected.title !== title) setAlbumId(null);
@@ -236,7 +232,6 @@ export default function App() {
         account={account}
         liked={likes !== null}
         onSuggest={() => openSuggest()}
-        onReview={() => setDialog('review')}
       />
       <Dock view={view} onView={changeView} />
       <Filters
@@ -284,7 +279,7 @@ export default function App() {
             onStart={() => timelineRef.current?.scrollToYear(years.first)}
           />
         }
-        outro={<Outro owner={owner} onSuggest={() => openSuggest()} />}
+        outro={<Outro onSuggest={() => openSuggest()} />}
         empty={<NoAlbum loadState={loadState} onRetry={retry} filtered={filters.count > 0} onClear={clearFilters} />}
       />
 
@@ -309,7 +304,6 @@ export default function App() {
           allAlbums={allAlbums}
           likes={likes}
           genre={genre}
-          owner={owner}
           litGenre={litGenre}
           selectedId={selectedId}
           onGenre={changeGenre}
@@ -326,7 +320,6 @@ export default function App() {
           likes={likes}
           wishlist={wishlist}
           collection={collection}
-          owner={owner}
           format={format}
           onFormat={changeFormat}
           selectedId={selectedId}
@@ -383,7 +376,6 @@ export default function App() {
               likes={likes}
               wishlist={wishlist}
               mediumsOf={mediumsOf}
-              owner={owner}
               onOpen={jumpTo}
               onSuggest={openSuggest}
             />
@@ -406,7 +398,6 @@ export default function App() {
                   travelTo(selected.id);
                 }}
                 allAlbums={allAlbums}
-                owner={owner}
                 lit={lit?.seedId === selected.id}
                 wishlist={wishlist}
                 format={format}
@@ -424,17 +415,13 @@ export default function App() {
         </Panel>
       )}
 
-      {dialog === 'suggest' && (
+      {suggestQuery !== null && (
         <SuggestDialog
           key={suggestQuery}
-          owner={owner}
           initialQuery={suggestQuery}
-          onClose={() => setDialog(null)}
+          onClose={() => setSuggestQuery(null)}
           onPublished={addAlbum}
         />
-      )}
-      {dialog === 'review' && (
-        <ReviewDialog onClose={() => setDialog(null)} onPublished={addAlbum} onCountChange={account.setPendingCount} />
       )}
     </div>
   );

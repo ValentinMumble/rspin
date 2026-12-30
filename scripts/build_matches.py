@@ -3,7 +3,7 @@
 
     python3 scripts/build_matches.py
 
-Reads the albums from the live site, birthdays from Wikidata (by Spotify artist id, no key), and covers from
+Reads the albums from the live site (with OWNER_KEY from .env.local), birthdays from Wikidata (by Spotify artist id, no key), and covers from
 Spotify's image server. Needs Pillow. Answers are cached in scripts/.cache/matches.json, so running it again
 after adding albums only asks for the new ones. Only covers with one clear color are kept.
 """
@@ -37,9 +37,14 @@ HUMAN = "Q5"
 TO_THE_DAY = 11
 
 
-def read(url, data=None, timeout=25):
-    with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=AGENT), timeout=timeout) as answer:
+def read(url, data=None, timeout=25, headers=AGENT):
+    with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers), timeout=timeout) as answer:
         return answer.read()
+
+
+def owner_key():
+    lines = (HERE.parent / ".env.local").read_text().splitlines()
+    return next(line.split("=", 1)[1].strip("\"' ") for line in lines if line.startswith("OWNER_KEY="))
 
 
 def patient(url, data=None):
@@ -137,7 +142,8 @@ def color_of(cover):
 
 
 def main():
-    albums = json.loads(read("https://rspin.vumble.dev/api/albums"))["albums"]
+    private = {**AGENT, "Authorization": f"Bearer {owner_key()}"}
+    albums = json.loads(read("https://rspin.vumble.dev/api/albums", headers=private))["albums"]
     known = json.loads(CACHE.read_text()) if CACHE.exists() else {"people": {}, "colors": {}}
     people, colors = known["people"], known["colors"]
     spotify = [(album["id"], album["spotify"]) for album in albums if album["spotify"]]

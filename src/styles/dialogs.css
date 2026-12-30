@@ -1,4 +1,4 @@
-/* Dialogs: suggest an album, review suggestions */
+/* The form to add an album, and the lock screen */
 
 .count-badge {
   margin-left: 6px;
@@ -95,8 +95,7 @@
   color: var(--ink);
 }
 
-.results,
-.reviews {
+.results {
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
@@ -165,15 +164,13 @@
 }
 
 .suggest-picked,
-.suggest-done,
-.review {
+.suggest-done {
   display: flex;
   gap: 14px;
 }
 
 .suggest-picked img,
-.suggest-done img,
-.review img {
+.suggest-done img {
   flex: none;
   width: 96px;
   height: 96px;
@@ -212,9 +209,7 @@
 }
 
 .field input,
-.field textarea,
-.review-fields select,
-.review-fields input {
+.field textarea {
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -233,9 +228,7 @@
 }
 
 .field input:focus,
-.field textarea:focus,
-.review-fields select:focus,
-.review-fields input:focus {
+.field textarea:focus {
   outline: none;
   border-color: var(--accent);
 }
@@ -246,35 +239,27 @@
   color: var(--faint);
 }
 
-.review {
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-}
-
-.review-body {
-  flex: 1;
-  min-width: 0;
-}
-
-.review-note {
-  margin: 6px 0;
-  font-size: 13.5px;
-  line-height: 1.45;
-}
-
-.review-fields {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+.locked {
+  display: grid;
+  place-content: center;
   gap: 8px;
-  margin-top: 8px;
+  height: 100%;
+  min-height: 100dvh;
+  padding: 24px;
 }
 
-.review-fields input {
-  width: 84px;
+.locked h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-weight: 400;
 }
 
-.review-fields .go {
-  margin-top: 0;
-  padding: 7px 14px;
+.locked p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.locked .field input {
+  width: min(320px, 100%);
 }

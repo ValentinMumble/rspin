@@ -1,8 +1,8 @@
 # 📀 Rspin
 
-A horizontal timeline of rock records, from Elvis Presley's first LP (1956) to today. Live at
-[rspin.vumble.dev](https://rspin.vumble.dev). Scroll, drag or use the
-arrow keys to travel through the years. The covers turn as they pass, Cover Flow style. Click a record to read a
+A horizontal timeline of rock records, from Elvis Presley's first LP (1956) to today, and the records its owner has and
+wants. The site is private: it opens only with its owner's key. Scroll, drag or use the arrow keys to travel through the
+years. The covers turn as they pass, Cover Flow style. Click a record to read a
 short note about it, play it with the Spotify player and open its page on Discogs.
 
 You can filter by scene, by the band's country, by name, and, once you connect Spotify, show only the artists from
@@ -27,7 +27,7 @@ The Records view has three parts:
 
 An album's page and the map's cards show what Discogs' members give a record, and how many voted.
 
-While the owner has the site open, any record in their Discogs collection or wantlist that the timeline lacks is added
+While the site is open, any record in their Discogs collection or wantlist that the timeline lacks is added
 to it, with its first year and genres from Discogs.
 
 On phones the views are on a dock at the bottom. A slider (a button on phones) makes the covers larger. The round
@@ -43,22 +43,20 @@ colours and fonts.
 ## How it works
 
 - The albums live in a Redis store (Upstash, connected to the Vercel project) under `retrospin:*` keys (the app's
-  first name, kept so no data moves). The page loads them from `GET /api/albums`, which the CDN caches for five
-  minutes.
-- Anyone can suggest an album: search Spotify, pick the record, add an optional note. The server fetches the cover,
-  links and songs from Spotify, the band's country from [MusicBrainz](https://musicbrainz.org), and the tags from
-  [Last.fm](https://www.last.fm), which give the scene and the genres. Suggestions wait for review. The
-  records added from the owner's shelf have their genres from Discogs.
-- The site owner opens the site once as `/#owner=<OWNER_KEY>`: the key stays in that browser. They see a Review button
-  when some are waiting, to approve or reject them, and can correct the scene or year. Their own suggestions go live at
-  once.
+  first name, kept so no data moves). The page loads them from `GET /api/albums`.
+- Every route of the API answers 401 without the owner's key. The owner opens the site once as `/#owner=<OWNER_KEY>`, or
+  pastes the key on the lock screen: it stays in that browser.
+- To add an album: search Spotify, pick the record, add an optional note. The server fetches the cover, links and songs
+  from Spotify, the band's country from [MusicBrainz](https://musicbrainz.org), and the tags from
+  [Last.fm](https://www.last.fm), which give the scene and the genres. The records added from the owner's shelf have
+  their genres from Discogs.
 - Similar artists come from [Deezer](https://developers.deezer.com/api) (and from Last.fm for the first 440 albums,
   fetched before it closed its free API on 1 December 2026), and so do the best-liked albums of artists not here yet.
 - Servers keep the big lists in memory and in Vercel's cache, and read from Redis only what changed. A script that
   writes an album there directly adds its id to `retrospin:albums-changes`.
 - An artist's studio albums come from MusicBrainz, with covers from Deezer, and stay in Redis for a month.
-- The wishlist stays in your browser, each record on vinyl, on CD or on both. The owner's is their Discogs wantlist: a
-  format tapped adds the record's most common pressing in it, and the priority is the want's Discogs rating.
+- The wishlist is the owner's Discogs wantlist, each record on vinyl, on CD or on both: a format tapped
+  adds the record's most common pressing in it, and the priority is the want's Discogs rating.
 - A service worker keeps the app, its fonts, the last albums and the covers of the records you own and want on your
   device: it opens at once, even offline, with the last suggestions. Discogs prices stay half a day.
 - "Connect Spotify" logs in from the browser (authorization code flow with PKCE, no server, no secret) and marks
@@ -83,7 +81,7 @@ address), with the variables of `.env.local` (`vercel env pull .env.local`). It 
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | API, data scripts | Spotify app access for search and album details |
 | `LASTFM_API_KEY` | API, data scripts | Last.fm tags (scene and genres). A key needs Last.fm Pro since December 2026 |
 | `DISCOGS_TOKEN` | API | The owner's personal key (Discogs, Settings, Developers), for their wishlist, the records they own and used prices. Optional |
-| `OWNER_KEY` | API | Any long random string (`openssl rand -hex 24`): the site owner's key |
+| `OWNER_KEY` | API | Any long random string (`openssl rand -hex 24`): the key that opens the site |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | API, seed script | Added by Vercel when the Upstash Redis store is connected |
 
 For the login, add `http://127.0.0.1:5190/` and the deployed address (with the trailing slash) to the Spotify app's
@@ -111,7 +109,7 @@ SPOTIFY_ENV_FILE=<file with SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET> npm run
 
 `scripts/build_data.py` fetches each album from Spotify and MusicBrainz (answers cached in `scripts/.cache/`), then
 `scripts/seed_redis.py` adds or updates the catalog albums in Redis and removes the ones that left the catalog.
-Albums that came in through suggestions are left alone. Last, `scripts/build_tags.py` gives every album without tags
+Albums added from the site are left alone. Last, `scripts/build_tags.py` gives every album without tags
 its Last.fm tags (the env file must also hold `LASTFM_API_KEY`). `scripts/suggest_albums.py` lists popular albums
 missing from the catalog, scene by scene, from Last.fm listeners.
 

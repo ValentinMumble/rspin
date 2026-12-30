@@ -9,20 +9,18 @@ import {Stars} from './Stars';
 export function RecordStars({
   artist,
   title,
-  owner,
   collection,
   wishlist,
 }: {
   artist: string;
   title: string;
-  owner: boolean;
   collection: Collection;
   wishlist: Wishlist;
 }) {
   const [rated, setRated] = useState(false);
   const [record] = ownedOf(collection.records ?? [], artist, title);
   if (record) {
-    if (!owner || !record.copies?.length) return null;
+    if (!record.copies?.length) return null;
     return (
       <>
         <Stars

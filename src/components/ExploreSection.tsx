@@ -8,8 +8,6 @@ import type {Album} from '../types';
 interface ExploreSectionProps {
   album: Album;
   allAlbums: Album[];
-  /** The site owner adds albums directly; visitors suggest them. */
-  owner: boolean;
   lit: boolean;
   onJump: (id: string) => void;
   onSuggest: (query: string) => void;
@@ -19,7 +17,7 @@ interface ExploreSectionProps {
 const GROUP_SIZE = 6;
 const MISSING_SIZE = 4;
 
-export function ExploreSection({album, allAlbums, owner, lit, onJump, onSuggest, onLight}: ExploreSectionProps) {
+export function ExploreSection({album, allAlbums, lit, onJump, onSuggest, onLight}: ExploreSectionProps) {
   const [similar, setSimilar] = useState<SimilarArtist[] | null>(null);
   const [missingAlbums, setMissingAlbums] = useState<TopAlbum[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -154,7 +152,7 @@ export function ExploreSection({album, allAlbums, owner, lit, onJump, onSuggest,
                   <span className="result-meta">{item.artist}</span>
                 </span>
                 <button type="button" className="text-button" onClick={() => onSuggest(`${item.artist} ${item.title}`)}>
-                  {owner ? 'Add' : 'Suggest'}
+                  Add
                 </button>
               </li>
             ))}

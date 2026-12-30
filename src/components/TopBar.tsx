@@ -26,7 +26,6 @@ interface TopBarProps {
   /** The liked songs are there. */
   liked: boolean;
   onSuggest: () => void;
-  onReview: () => void;
 }
 
 export function TopBar({
@@ -45,9 +44,8 @@ export function TopBar({
   account,
   liked,
   onSuggest,
-  onReview,
 }: TopBarProps) {
-  const {owner, pendingCount, syncing} = account;
+  const {syncing} = account;
   /** Adding to the timeline and showing only one's artists change nothing on Records. */
   const onRecords = view === 'wishlist';
   const currentDecade = year - (year % 10);
@@ -117,20 +115,9 @@ export function TopBar({
       </div>
       <div className="actions">
         {!onRecords && (
-          <button
-            type="button"
-            className="toggle"
-            onClick={onSuggest}
-            aria-label={owner ? 'Add an album' : 'Suggest an album'}
-            title={owner ? 'Add an album' : 'Suggest an album'}
-          >
+          <button type="button" className="toggle" onClick={onSuggest} aria-label="Add an album" title="Add an album">
             <span aria-hidden="true">+</span>
-            <span className="wide-label">{owner ? ' Add' : ' Suggest'}</span>
-          </button>
-        )}
-        {owner && pendingCount > 0 && (
-          <button type="button" className="toggle" onClick={onReview}>
-            Review<b className="count-badge">{pendingCount}</b>
+            <span className="wide-label"> Add</span>
           </button>
         )}
         {liked

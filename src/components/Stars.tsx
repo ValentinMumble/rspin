@@ -1,6 +1,6 @@
 const STARS = [1, 2, 3, 4, 5];
 
-/** One to five stars, kept on Discogs for the owner. Clear, or the same star again, takes them off. */
+/** One to five stars, kept on Discogs. Clear, or the same star again, takes them off. */
 export function Stars({
   label,
   name,

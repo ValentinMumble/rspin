@@ -17,7 +17,7 @@ const FORMAT_KEYS = FORMATS.map(({key}) => key);
 export function Hunt(props: WithRecords) {
   const {wishlist, size, onSize, large} = props;
   const {wishes, plan} = wishlist;
-  /** A visitor with no record yet starts on the search. Discogs' list comes a little later than the page. */
+  /** With no record yet it starts on the search. Discogs' list comes a little later than the page. */
   const [adding, setAdding] = useState(wishes.length === 0 && !wishlist.onDiscogs);
   /** Add was tapped: the search takes the typing. Not when the page opens on it, which would bring up a keyboard. */
   const [asked, setAsked] = useState(false);

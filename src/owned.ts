@@ -63,7 +63,7 @@ function newsOf(known: Owned[], fresh: Owned[]) {
 }
 
 /** The owner's Discogs collection: the one from the last visit at once, then the fresh one. */
-export function useCollection(owner: boolean): Collection {
+export function useCollection(): Collection {
   const [records, setRecords] = useState<Owned[] | null>(load);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,10 +93,10 @@ export function useCollection(owner: boolean): Collection {
   }, []);
 
   useEffect(() => {
-    // The state changes once the owner is known, not while the page renders.
+    // The state changes once Discogs answers, not while the page renders.
     // oxlint-disable-next-line react/set-state-in-effect
-    if (owner) void read(false);
-  }, [owner, read]);
+    void read(false);
+  }, [read]);
 
   const refresh = async () => {
     const known = records ?? [];

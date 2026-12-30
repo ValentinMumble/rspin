@@ -1,6 +1,7 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
+import {Private} from './components/Private';
 import {followDeploys} from './deploys';
 import './fonts/poster.css';
 import './index.css';
@@ -19,6 +20,8 @@ followDeploys();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <Private>
+      <App />
+    </Private>
   </StrictMode>,
 );

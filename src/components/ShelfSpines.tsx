@@ -9,7 +9,6 @@ export function ShelfSpines({
   records,
   sections,
   byKey,
-  owner,
   onOpen,
   onSuggest,
 }: WithRecords & {records: Owned[]; sections: string[]}) {
@@ -22,9 +21,7 @@ export function ShelfSpines({
         const cover = album?.spotify?.coverSmall ?? record.cover;
         const section = sections[index];
         const starts = section !== sections[index - 1];
-        const action = album
-          ? `Open ${record.title}`
-          : `${record.title} is not on the timeline: ${owner ? 'add' : 'suggest'} it`;
+        const action = album ? `Open ${record.title}` : `${record.title} is not on the timeline: add it`;
         return [
           starts && (
             <li key={`jump ${section}`} className="spine-divider" data-jump={section} aria-hidden="true">

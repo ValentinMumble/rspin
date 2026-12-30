@@ -19,7 +19,6 @@ export function WishlistWall({
   order,
   wishlist,
   collection,
-  owner,
   format,
   large,
   selectedId,
@@ -37,7 +36,7 @@ export function WishlistWall({
         const album = byKey.get(wish.key);
         const {artist, title, year} = wish;
         const owned = collection.ownedOn(artist, title);
-        const action = album ? `Open ${title}` : `${title} is not on the timeline: ${owner ? 'add' : 'suggest'} it`;
+        const action = album ? `Open ${title}` : `${title} is not on the timeline: add it`;
         const on = wishedOn(wish);
         // Wanted on vinyl and on CD: two sleeves, one behind the other.
         const stacked = on.includes('vinyl') && on.includes('cd');

@@ -53,7 +53,6 @@ export function WishlistSimilar({
   error,
   around,
   onAround,
-  owner,
   collection,
   format,
   byKey,
@@ -119,7 +118,6 @@ export function WishlistSimilar({
                 key={picked.key}
                 artist={picked.artist}
                 title={picked.title}
-                owner={owner}
                 collection={collection}
                 wishlist={wishlist}
               />
@@ -144,13 +142,8 @@ export function WishlistSimilar({
                     Listen
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    className="toggle"
-                    onClick={open}
-                    title={owner ? 'Add it to the timeline' : 'Suggest it for the timeline'}
-                  >
-                    {owner ? 'Add to timeline' : 'Suggest'}
+                  <button type="button" className="toggle" onClick={open} title="Add it to the timeline">
+                    Add to timeline
                   </button>
                 )}
               </div>

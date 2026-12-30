@@ -71,7 +71,7 @@ beforeEach(() => {
 });
 afterEach(() => act(async () => root.unmount()));
 
-it('waits for the owner and the whole timeline', async () => {
+it('waits for the whole timeline', async () => {
   await open(false);
   expect(api.placeRecord).not.toHaveBeenCalled();
 });

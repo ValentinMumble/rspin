@@ -1,16 +1,15 @@
 import {albumOf, buildAlbum, buildFromDiscogs, publish} from './_lib/album.js';
 import {recordOf} from './_lib/discogs.js';
-import {clientIp, handle, HttpError, json, readJson} from './_lib/http.js';
-import {isOwner} from './_lib/owner.js';
-import {PENDING, rateLimit, redis, SPOTIFY_IDS} from './_lib/store.js';
+import {handle, HttpError, json, readJson} from './_lib/http.js';
+import {redis, SPOTIFY_IDS} from './_lib/store.js';
 
-export function cleanNote(value: unknown) {
+function cleanNote(value: unknown) {
   if (typeof value !== 'string') return '';
   const printable = Array.from(value, char => (char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127 ? ' ' : char));
   return printable.join('').trim().slice(0, 280);
 }
 
-export function cleanYear(value: unknown) {
+function cleanYear(value: unknown) {
   if (value === undefined || value === null || value === '') return null;
   const year = Number(value);
   if (!Number.isInteger(year) || year < 1940 || year > new Date().getFullYear() + 1) {
@@ -23,39 +22,28 @@ export function cleanYear(value: unknown) {
 async function place(id: number) {
   const record = await recordOf(id);
   const known = await albumOf(record.key, null);
-  if (known) return json({status: 'published', album: known});
+  if (known) return json({album: known});
   const album = await buildFromDiscogs(record);
   const twin = album.spotify && (await albumOf(record.key, album.spotify.id));
-  return json({status: 'published', album: twin || (await publish(album))}, {status: twin ? 200 : 201});
+  return json({album: twin || (await publish(album))}, {status: twin ? 200 : 201});
 }
 
 /**
- * POST /api/suggest { spotifyId, note?, year? }: suggests an album. The server fetches everything else.
- * Suggestions wait for the owner's review; the owner's own suggestions (their key in Authorization) go live.
- * POST /api/suggest { discogsId }: puts a record on the timeline from one of its pressings (owner only).
+ * POST /api/suggest { spotifyId, note?, year? }: puts an album on the timeline. The server fetches everything else.
+ * POST /api/suggest { discogsId }: puts a record on the timeline from one of its pressings.
  */
 export function POST(request: Request) {
-  return handle(async () => {
+  return handle(request, async () => {
     const body = await readJson(request);
     if (body.discogsId !== undefined) {
-      if (!isOwner(request)) throw new HttpError(403, 'Only the site owner adds records this way');
       if (!Number.isSafeInteger(body.discogsId)) throw new HttpError(400, 'Not a record');
       return place(body.discogsId as number);
     }
     const spotifyId = String(body.spotifyId ?? '');
     const note = cleanNote(body.note);
     const year = cleanYear(body.year);
-    const admin = isOwner(request);
-    if (!admin) await rateLimit(`suggest:${clientIp(request)}`, 10, 3600);
-    const store = redis();
-    if (await store.sismember(SPOTIFY_IDS, spotifyId))
+    if (await redis().sismember(SPOTIFY_IDS, spotifyId))
       throw new HttpError(409, 'This album is already on the timeline');
-    if (!admin && (await store.hexists(PENDING, spotifyId))) {
-      throw new HttpError(409, 'Someone already suggested this album, it is waiting for review');
-    }
-    const album = await buildAlbum(spotifyId, {note, year});
-    if (admin) return json({status: 'published', album: await publish(album)}, {status: 201});
-    await store.hset(PENDING, {[spotifyId]: {...album, suggestedAt: new Date().toISOString()}});
-    return json({status: 'pending', album}, {status: 201});
+    return json({album: await publish(await buildAlbum(spotifyId, {note, year}))}, {status: 201});
   });
 }

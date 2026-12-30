@@ -28,8 +28,8 @@ const kept = new Map<string, string>();
 
 let root: Root | null = null;
 
-function Page({owner, format, show}: {owner: boolean; format: Format; show: (list: Wishlist) => void}) {
-  const list = useWishlist(owner, NO_ALBUMS, format);
+function Page({format, show}: {format: Format; show: (list: Wishlist) => void}) {
+  const list = useWishlist(NO_ALBUMS, format);
   useEffect(() => {
     show(list);
   });
@@ -37,11 +37,11 @@ function Page({owner, format, show}: {owner: boolean; format: Format; show: (lis
 }
 
 /** Opens the page, as after a reload: only what the browser keeps is left of the last visit. */
-async function open({owner = true, format = 'any' as Format} = {}) {
+async function open({format = 'any' as Format} = {}) {
   await act(async () => root?.unmount());
   const page = {} as {list: Wishlist};
   root = createRoot(document.createElement('div'));
-  await act(async () => root?.render(<Page owner={owner} format={format} show={list => (page.list = list)} />));
+  await act(async () => root?.render(<Page format={format} show={list => (page.list = list)} />));
   return page;
 }
 
@@ -151,20 +151,6 @@ describe("the owner's, on Discogs", () => {
     expect(next.list.wishes).toHaveLength(2);
     discogs.calls = [];
     await open();
-    expect(discogs.calls).toEqual([]);
-  });
-});
-
-describe("a visitor's, in their browser", () => {
-  it('never goes to Discogs, and is there at the next visit', async () => {
-    const page = await open({owner: false});
-    await tap(page, tago, 'cd');
-    await tap(page, neu, undefined);
-    await tap(page, neu, undefined);
-    const next = await open({owner: false});
-    expect(next.list.wishes.map(({title}) => title)).toEqual(['Tago Mago']);
-    expect(next.list.mediumsOf(tago.key)).toEqual(['cd']);
-    expect(api.fetchWishlist).not.toHaveBeenCalled();
     expect(discogs.calls).toEqual([]);
   });
 });

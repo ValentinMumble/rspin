@@ -33,7 +33,6 @@ export function ShelfFlow({
   onIndex,
   byKey,
   collection,
-  owner,
   onOpen,
   onSuggest,
   onArtist,
@@ -177,7 +176,7 @@ export function ShelfFlow({
           {front.year && ` · ${front.year}`}
           {front.mediums.length > 0 && ` · ${mediumNames(front.mediums)}`}
         </span>
-        {owner && front.copies && (
+        {front.copies && (
           <Stars
             label={`Your stars for ${front.title}`}
             name="Rating"
@@ -187,7 +186,7 @@ export function ShelfFlow({
         )}
         <div className="flow-actions">
           <button type="button" className="go" onClick={() => open(front)}>
-            {album ? 'Listen' : owner ? 'Add to timeline' : 'Suggest'}
+            {album ? 'Listen' : 'Add to timeline'}
           </button>
           <button type="button" className="toggle" onClick={() => onGoesWith(front.key)}>
             Goes with it

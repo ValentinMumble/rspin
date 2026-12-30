@@ -42,7 +42,7 @@ export function localApi(mode: string): Plugin {
           const result = await route(server, request, url);
           response.statusCode = result.status;
           result.headers.forEach((value, key) => response.setHeader(key, value));
-          // The addresses are cached for days on the CDN: never in the browser here, where the code changes.
+          // The browser keeps some answers for days: never here, where the code changes.
           response.setHeader('Cache-Control', 'no-store');
           response.end(Buffer.from(await result.arrayBuffer()));
         };

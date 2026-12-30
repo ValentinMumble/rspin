@@ -1,16 +1,7 @@
 import type {BuyPlan} from '../src/types';
 import {addWant, rateWants, removeWants, wantlist} from './_lib/discogs.js';
 import {handle, HttpError, json, readJson} from './_lib/http.js';
-import {isOwner} from './_lib/owner.js';
 import {BUY_PLAN, redis} from './_lib/store.js';
-
-/*
- * The owner's wishlist is their Discogs wantlist. Visitors keep theirs in their own browser: nothing of it comes here.
- */
-
-async function requireOwner(request: Request) {
-  if (!isOwner(request)) throw new HttpError(403, "Only the site owner's wishlist is here");
-}
 
 /** The wishlist shows without its plan when the store does not answer. */
 async function buyPlan() {
@@ -24,10 +15,9 @@ async function buyPlan() {
 const isText = (value: unknown, most: number): value is string =>
   typeof value === 'string' && value.trim().length > 0 && value.length <= most;
 
-/** GET /api/wishlist: the owner's wishlist, null while the site has no Discogs key, and their buy plan. */
+/** GET /api/wishlist: the owner's wishlist, their Discogs wantlist, null while the site has no Discogs key, and their buy plan. */
 export function GET(request: Request) {
-  return handle(async () => {
-    await requireOwner(request);
+  return handle(request, async () => {
     if (!process.env.DISCOGS_TOKEN) return json({wishes: null, plan: null});
     const [wishes, plan] = await Promise.all([wantlist(), buyPlan()]);
     return json({wishes, plan});
@@ -40,8 +30,7 @@ export function GET(request: Request) {
  * POST /api/wishlist { rate: [Discogs' ids of its pressings], rating: 0 to 5 }: says how much it is wanted.
  */
 export function POST(request: Request) {
-  return handle(async () => {
-    await requireOwner(request);
+  return handle(request, async () => {
     const {add, format, remove, rate, rating} = await readJson(request);
     const ids = (list: unknown): list is number[] =>
       Array.isArray(list) && list.length <= 50 && list.every(Number.isSafeInteger);

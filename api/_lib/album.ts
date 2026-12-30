@@ -7,7 +7,7 @@ import {artistCountry} from './musicbrainz.js';
 import {normalize, slug, tidy} from './names.js';
 import {detectScene, fetchTags, mergeTags} from './scene.js';
 import {albumDetails, searchAlbums, type AlbumDetails} from './spotify.js';
-import {ALBUMS, PENDING, redis, SIMILAR, SPOTIFY_IDS} from './store.js';
+import {ALBUMS, redis, SIMILAR, SPOTIFY_IDS} from './store.js';
 
 /** Builds a timeline album from a Spotify album: cover, links, songs, plus scene (Last.fm) and country (MusicBrainz). */
 export async function buildAlbum(spotifyId: string, options: {note: string; year: number | null}): Promise<Album> {
@@ -86,17 +86,14 @@ export async function albumOf(key: string, spotifyId: string | null) {
   );
 }
 
-/** Puts an album on the timeline (and takes it out of the review queue). */
+/** Puts an album on the timeline. */
 export async function publish(album: Album) {
   const store = redis();
   const taken = await store.hget<Album>(ALBUMS, album.id);
   // Same artist and title as another record (e.g. Weezer's several "Weezer"): keep both apart by year.
   const stored = taken && taken.spotify?.id !== album.spotify?.id ? {...album, id: `${album.id}-${album.year}`} : album;
   await saveAlbum(stored);
-  if (stored.spotify) {
-    await store.sadd(SPOTIFY_IDS, stored.spotify.id);
-    await store.hdel(PENDING, stored.spotify.id);
-  }
+  if (stored.spotify) await store.sadd(SPOTIFY_IDS, stored.spotify.id);
   await rememberSimilarArtists(stored.artist);
   return stored;
 }

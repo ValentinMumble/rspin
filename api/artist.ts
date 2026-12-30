@@ -1,9 +1,9 @@
 import type {ArtistRecord} from '../src/types';
 import {albumCovers, coverKey} from './_lib/deezer.js';
-import {clientIp, handle, HttpError, json} from './_lib/http.js';
+import {handle, HttpError, json, keptFor} from './_lib/http.js';
 import {artistAlbums, eachOnce} from './_lib/musicbrainz.js';
 import {normalize} from './_lib/names.js';
-import {artistKey, rateLimit, redis} from './_lib/store.js';
+import {artistKey, redis} from './_lib/store.js';
 
 const MONTH = 30 * 24 * 60 * 60;
 
@@ -27,7 +27,7 @@ async function albumsOf(artist: string, title: string): Promise<ArtistRecord[]> 
  * their albums, to tell apart artists with the same name.
  */
 export function GET(request: Request) {
-  return handle(async () => {
+  return handle(request, async () => {
     const params = new URL(request.url).searchParams;
     const name = (params.get('name') ?? '').trim();
     const title = (params.get('title') ?? '').trim();
@@ -36,15 +36,11 @@ export function GET(request: Request) {
     const key = artistKey(`${normalize(name)}|${normalize(title)}`);
     let albums = await store.get<ArtistRecord[]>(key);
     if (!albums) {
-      await rateLimit(`artist:${clientIp(request)}`, 100, 3600);
       albums = await albumsOf(name, title);
       // "The Velvet Underground & Nico": the first name's albums.
       if (albums.length === 0 && name.includes(' & ')) albums = await albumsOf(name.split(' & ')[0], title);
       await store.set(key, albums, {ex: MONTH});
     }
-    return json(
-      {albums: eachOnce(albums)},
-      {headers: {'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800'}},
-    );
+    return json({albums: eachOnce(albums)}, keptFor(86400));
   });
 }

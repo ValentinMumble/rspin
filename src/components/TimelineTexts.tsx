@@ -59,18 +59,14 @@ export function Intro({first, last, count, latest, liked, onStart}: IntroProps) 
 }
 
 /** After the last one. */
-export function Outro({owner, onSuggest}: {owner: boolean; onSuggest: () => void}) {
+export function Outro({onSuggest}: {onSuggest: () => void}) {
   return (
     <>
       <p className="kicker">Today</p>
       <h2>To be continued.</h2>
-      <p>
-        {owner
-          ? 'Missing a record that belongs here? Add it, it goes straight onto the timeline.'
-          : 'Missing a record that belongs here? Suggest it, and it joins the timeline once reviewed.'}
-      </p>
+      <p>Missing a record that belongs here? Add it, it goes straight onto the timeline.</p>
       <button type="button" className="go" onClick={onSuggest}>
-        {owner ? 'Add an album' : 'Suggest an album'}
+        Add an album
       </button>
     </>
   );

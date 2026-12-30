@@ -24,7 +24,7 @@ let root: Root;
 let shown: Collection;
 
 function Page() {
-  const collection = useCollection(true);
+  const collection = useCollection();
   useEffect(() => {
     shown = collection;
   });

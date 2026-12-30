@@ -24,8 +24,6 @@ export interface WishlistViewProps {
   wishlist: Wishlist;
   /** The owner's records, from Discogs. */
   collection: Collection;
-  /** The site owner adds albums to the timeline; visitors suggest them. */
-  owner: boolean;
   format: Format;
   onFormat: (format: Format) => void;
   selectedId: string | null;
@@ -34,7 +32,7 @@ export interface WishlistViewProps {
   onSuggest: (query: string) => void;
   /** How far a record is on its way to the timeline. */
   placedOf: PlacedOf;
-  /** Connects Spotify, when the visitor has not. */
+  /** Connects Spotify, when it is not. */
   onConnect: (() => void) | null;
 }
 
@@ -57,10 +55,8 @@ type Section = (typeof SECTIONS)[number];
 /** Shelf: the records you own. Hunt: the ones you want. Discover: the ones to get next. */
 export function RecordsView(props: WishlistViewProps & {menuPlace: HTMLElement | null}) {
   const phone = useMedia('(max-width: 760px)');
-  const {allAlbums, wishlist, collection, owner, menuPlace} = props;
-  const hasShelf = owner || collection.records !== null;
-  const [picked, setSection] = useStored<Section>('retrospin.records-section', oneOf(SECTIONS, 'shelf'));
-  const section = picked === 'shelf' && !hasShelf ? 'hunt' : picked;
+  const {allAlbums, wishlist, collection, menuPlace} = props;
+  const [section, setSection] = useStored<Section>('retrospin.records-section', oneOf(SECTIONS, 'shelf'));
   const [size, setSize] = useStored('retrospin.cover-size', oneOf(SIZES, USUAL));
   const byKey = useMemo(
     () => new Map(allAlbums.map(album => [wishKey(album.artist, album.title), album] as const)),
@@ -89,7 +85,7 @@ export function RecordsView(props: WishlistViewProps & {menuPlace: HTMLElement |
 
   const menu = (
     <nav className="records-menu" aria-label="Records">
-      {SECTIONS.filter(key => key !== 'shelf' || hasShelf).map(key => (
+      {SECTIONS.map(key => (
         <button
           key={key}
           type="button"

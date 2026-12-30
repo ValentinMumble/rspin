@@ -32,7 +32,7 @@ function saveTwin(key: string) {
 
 /**
  * Puts the owner's Discogs records, owned or wanted, on the timeline when they are not there yet. `ready` once the
- * timeline is fully read and the visitor is the owner. One refused is tried again at the next visit.
+ * timeline is fully read. One refused is tried again at the next visit.
  */
 export function usePlacing(
   ready: boolean,

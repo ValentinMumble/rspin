@@ -15,7 +15,7 @@ const euros = new Intl.NumberFormat('en-IE', {style: 'currency', currency: 'EUR'
 
 const FACES = [1, 2, 3, 4, 5, 6];
 
-/** Off for visitors who asked for less motion: without its animation a throw would never end. */
+/** Off for those who asked for less motion: without its animation a throw would never end. */
 const canRoll = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 interface TonightProps {
@@ -31,7 +31,7 @@ export function ShelfCards(props: WithRecords & TonightProps) {
     <aside className="shelf-cards" aria-label="From your shelf">
       <Tonight {...props} />
       <ThisWeek {...props} />
-      {props.owner && <ShelfValue />}
+      <ShelfValue />
     </aside>
   );
 }
@@ -54,7 +54,7 @@ function useHour() {
 }
 
 /** A record to play tonight and why, picked again with the dice, calm or loud from its tags. */
-function Tonight({records, pickedKey, onPick, byKey, likes, owner, onOpen, onSuggest}: WithRecords & TonightProps) {
+function Tonight({records, pickedKey, onPick, byKey, likes, onOpen, onSuggest}: WithRecords & TonightProps) {
   const today = useHour();
   const [matches, setMatches] = useState<Matches | null>(null);
   useEffect(() => {
@@ -136,7 +136,7 @@ function Tonight({records, pickedKey, onPick, byKey, likes, owner, onOpen, onSug
           type="button"
           className="shelf-pick"
           onClick={() => open(picked)}
-          title={album ? `Open ${picked.title}` : `${owner ? 'Add' : 'Suggest'} ${picked.title}`}
+          title={album ? `Open ${picked.title}` : `Add ${picked.title}`}
         >
           <RollingCover
             key={`${roll?.id} ${picked.key}`}

@@ -1,8 +1,6 @@
 import {useEffect, useState} from 'react';
-import {fetchSuggestions, RequestError} from './api';
 import {same} from './cache';
 import {messageOf} from './errors';
-import {forgetOwnerKey, ownerKey} from './owner';
 import {
   cachedLikedTracks,
   completeLogin,
@@ -17,38 +15,14 @@ import {
 // Started once, outside React, so a double-run effect in development cannot use the login code twice.
 const loginFinished = loginAvailable ? completeLogin() : Promise.resolve(false);
 
-/** The Spotify account connected here, its liked songs, and whether this is the site owner's browser. */
+/** The Spotify account connected here, and its liked songs. */
 export function useAccount() {
   const [likedTracks, setLikedTracks] = useState<LikedTrack[] | null>(() =>
     isLoggedIn() ? cachedLikedTracks() : null,
   );
   const [name, setName] = useState<string | null>(null);
-  const [owner, setOwner] = useState(false);
-  /** Suggestions waiting for the owner's review. */
-  const [pendingCount, setPendingCount] = useState(0);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // Only the site owner may read the review queue: a refusal (403) means the key is wrong, and it is forgotten. Any other
-  // error (no connection) says nothing about it: the next visit tries again.
-  useEffect(() => {
-    if (!ownerKey()) return;
-    let cancelled = false;
-    const checkOwner = async () => {
-      try {
-        const suggestions = await fetchSuggestions();
-        if (cancelled) return;
-        setOwner(true);
-        setPendingCount(suggestions.length);
-      } catch (problem) {
-        if (!cancelled && problem instanceof RequestError && problem.status === 403) forgetOwnerKey();
-      }
-    };
-    void checkOwner();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -83,7 +57,7 @@ export function useAccount() {
     setName(null);
   };
 
-  return {likedTracks, name, owner, pendingCount, setPendingCount, syncing, error, disconnect};
+  return {likedTracks, name, syncing, error, disconnect};
 }
 
 export type Account = ReturnType<typeof useAccount>;

@@ -13,8 +13,6 @@ interface GenresViewProps {
   allAlbums: Album[];
   likes: LikesByAlbum | null;
   genre: string | null;
-  /** The site owner adds albums directly; visitors suggest them. */
-  owner: boolean;
   /** The genre lit up on the timeline, if any. */
   litGenre: string | null;
   selectedId: string | null;
@@ -33,7 +31,6 @@ export function GenresView({
   allAlbums,
   likes,
   genre,
-  owner,
   litGenre,
   selectedId,
   onGenre,
@@ -235,7 +232,7 @@ export function GenresView({
                     className="text-button"
                     onClick={() => onSuggest(`${item.artist} ${item.title}`)}
                   >
-                    {owner ? 'Add' : 'Suggest'}
+                    Add
                   </button>
                 </li>
               ))}

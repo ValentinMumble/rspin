@@ -7,19 +7,17 @@ import type {Album} from '../types';
 import {Dialog} from './Dialog';
 
 interface SuggestDialogProps {
-  /** The site owner's suggestions go straight onto the timeline. */
-  owner: boolean;
   /** Search to start with, e.g. an album picked from the Explore section. */
   initialQuery?: string;
   onClose: () => void;
   onPublished: (album: Album) => void;
 }
 
-const STATUS_LABELS = {published: 'On the timeline', pending: 'Waiting for review'};
 const TOUCH_DEVICE = window.matchMedia('(pointer: coarse)').matches;
 const MAX_YEAR = new Date().getFullYear() + 1;
 
-export function SuggestDialog({owner, initialQuery = '', onClose, onPublished}: SuggestDialogProps) {
+/** Finds an album on Spotify and puts it on the timeline. */
+export function SuggestDialog({initialQuery = '', onClose, onPublished}: SuggestDialogProps) {
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -28,9 +26,9 @@ export function SuggestDialog({owner, initialQuery = '', onClose, onPublished}: 
   const [year, setYear] = useState('');
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
-  const [done, setDone] = useState<{status: 'published' | 'pending'; album: Album} | null>(null);
+  const [done, setDone] = useState<Album | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const title = owner ? 'Add an album' : 'Suggest an album';
+  const title = 'Add an album';
 
   useEffect(() => {
     // On a phone a field that takes the typing brings up the keyboard: only when there is nothing else to do.
@@ -75,9 +73,9 @@ export function SuggestDialog({owner, initialQuery = '', onClose, onPublished}: 
     setSending(true);
     setError(null);
     try {
-      const answer = await suggestAlbum({spotifyId: picked.spotifyId, note, year: year ? Number(year) : null});
-      setDone(answer);
-      if (answer.status === 'published') onPublished(answer.album);
+      const album = await suggestAlbum({spotifyId: picked.spotifyId, note, year: year ? Number(year) : null});
+      setDone(album);
+      onPublished(album);
     } catch (problem) {
       setError(messageOf(problem));
     } finally {
@@ -93,7 +91,7 @@ export function SuggestDialog({owner, initialQuery = '', onClose, onPublished}: 
   };
 
   if (done) {
-    const {album} = done;
+    const album = done;
     return (
       <Dialog title={title} onClose={onClose} steady>
         <div className="suggest-done">
@@ -102,11 +100,7 @@ export function SuggestDialog({owner, initialQuery = '', onClose, onPublished}: 
             <p className="suggest-title">
               {album.title} <span>by {album.artist}</span>
             </p>
-            <p>
-              {done.status === 'published'
-                ? 'It is on the timeline now.'
-                : 'Thanks! It is waiting for review before it shows up on the timeline.'}
-            </p>
+            <p>It is on the timeline now.</p>
             <p className="suggest-facts">
               {album.year} · {SCENES[album.scene].label}
               {album.country && ` · ${flag(album.country)} ${countryName(album.country)}`}
@@ -115,7 +109,7 @@ export function SuggestDialog({owner, initialQuery = '', onClose, onPublished}: 
         </div>
         <div className="dialog-actions">
           <button type="button" className="go" onClick={startOver}>
-            {owner ? 'Add another' : 'Suggest another'}
+            Add another
           </button>
         </div>
       </Dialog>
@@ -156,8 +150,7 @@ export function SuggestDialog({owner, initialQuery = '', onClose, onPublished}: 
           <span className="field-hint">{280 - note.length} characters left</span>
         </label>
         <p className="field-hint">
-          {owner ? 'It goes straight onto the timeline. ' : ''}The scene, the country, the cover and the songs are
-          fetched for you.
+          It goes straight onto the timeline. The scene, the country, the cover and the songs are fetched for you.
         </p>
         {error && <p className="dialog-error">{error}</p>}
         <div className="dialog-actions">
@@ -165,7 +158,7 @@ export function SuggestDialog({owner, initialQuery = '', onClose, onPublished}: 
             Back
           </button>
           <button type="button" className="go" onClick={() => void send()} disabled={sending}>
-            {sending ? 'Fetching the details…' : owner ? 'Add to the timeline' : 'Suggest it'}
+            {sending ? 'Fetching the details…' : 'Add to the timeline'}
           </button>
         </div>
       </Dialog>
@@ -197,7 +190,7 @@ export function SuggestDialog({owner, initialQuery = '', onClose, onPublished}: 
                   {result.type !== 'album' && ` · ${result.type}`}
                 </span>
               </span>
-              {result.status && <span className="result-status">{STATUS_LABELS[result.status]}</span>}
+              {result.status && <span className="result-status">On the timeline</span>}
             </button>
           </li>
         ))}

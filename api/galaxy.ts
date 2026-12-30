@@ -1,5 +1,5 @@
 import type {Album} from '../src/types';
-import {handle, json} from './_lib/http.js';
+import {handle, json, keptFor} from './_lib/http.js';
 import {allAlbums, storedSimilar} from './_lib/lists.js';
 import {normalize} from './_lib/names.js';
 
@@ -17,10 +17,10 @@ function artistKeys(artist: string) {
 
 /**
  * GET /api/galaxy: the links between albums. Each album links to the records of its most similar artists
- * (Last.fm), closer years first, and each artist's records are chained in order. Cached by the CDN for an hour.
+ * (Last.fm), closer years first, and each artist's records are chained in order.
  */
-export function GET() {
-  return handle(async () => {
+export function GET(request: Request) {
+  return handle(request, async () => {
     // Redis gives them in no set order. The same order each time gives the same links, so the galaxy never moves.
     const albums = Object.values(await allAlbums()).sort((first, second) => (first.id < second.id ? -1 : 1));
     const similar = await storedSimilar(albums.map(album => album.artist));
@@ -70,7 +70,7 @@ export function GET() {
     const artistsWithData = albums.filter(album => similar[album.artist]).length;
     return json(
       {links: [...links.values()], coverage: {albums: albums.length, withSimilarArtists: artistsWithData}},
-      {headers: {'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400'}},
+      keptFor(3600),
     );
   });
 }

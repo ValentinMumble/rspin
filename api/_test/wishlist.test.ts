@@ -17,9 +17,9 @@ describe('/api/wishlist', () => {
   it('answers the owner only', async () => {
     const account = fakeDiscogs(records, wanted);
     for (const token of [null, 'visitor-token']) {
-      expect((await ask(token)).status).toBe(403);
-      expect((await ask(token, {add: {artist: 'CAN', title: 'Tago Mago'}})).status).toBe(403);
-      expect((await ask(token, {remove: [1]})).status).toBe(403);
+      expect((await ask(token)).status).toBe(401);
+      expect((await ask(token, {add: {artist: 'CAN', title: 'Tago Mago'}})).status).toBe(401);
+      expect((await ask(token, {remove: [1]})).status).toBe(401);
     }
     expect(account.writes).toEqual([]);
     expect(await (await ask('owner-token')).json()).toMatchObject({wishes: [{key: 'can|tago mago'}]});

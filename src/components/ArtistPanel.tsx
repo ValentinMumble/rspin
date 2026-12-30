@@ -22,8 +22,6 @@ interface ArtistPanelProps {
   likes: LikesByAlbum | null;
   wishlist: Wishlist;
   mediumsOf: (artist: string, title: string) => Medium[];
-  /** The site owner adds albums to the timeline; visitors suggest them. */
-  owner: boolean;
   onOpen: (id: string) => void;
   onSuggest: (query: string) => void;
 }
@@ -62,17 +60,7 @@ const entryOf = (album: Album): Entry => ({
   album,
 });
 
-export function ArtistPanel({
-  name,
-  title,
-  allAlbums,
-  likes,
-  wishlist,
-  mediumsOf,
-  owner,
-  onOpen,
-  onSuggest,
-}: ArtistPanelProps) {
+export function ArtistPanel({name, title, allAlbums, likes, wishlist, mediumsOf, onOpen, onSuggest}: ArtistPanelProps) {
   const cacheKey = `${name}|${title}`;
   const [records, setRecords] = useState<ArtistRecord[] | null>(() => cache.get(cacheKey) ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -143,8 +131,7 @@ export function ArtistPanel({
       {records && entries.length === 0 && <p className="field-hint">No album found.</p>}
       {missing && (
         <p className="field-hint">
-          The faded ones are not on the timeline yet: click one to {owner ? 'add' : 'suggest'} it. Tap Vinyl or CD to
-          want any of them.
+          The faded ones are not on the timeline yet: click one to add it. Tap Vinyl or CD to want any of them.
         </p>
       )}
       {entries.some(entry => wishOf(entry).key === wishlist.error?.key) && (
@@ -154,9 +141,7 @@ export function ArtistPanel({
         {entries.map(entry => {
           const wish = wishOf(entry);
           const mediums = mediumsOf(entry.artist, entry.title);
-          const action = entry.album
-            ? `Open ${entry.title}`
-            : `${entry.title} is not on the timeline: ${owner ? 'add' : 'suggest'} it`;
+          const action = entry.album ? `Open ${entry.title}` : `${entry.title} is not on the timeline: add it`;
           const songs = entry.album ? (likes?.get(entry.album.id)?.songs.length ?? 0) : 0;
           return (
             <li key={entry.id}>

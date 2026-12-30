@@ -1,4 +1,5 @@
 /** Small helpers shared by the API routes. */
+import {isOwner} from './owner.js';
 
 export class HttpError extends Error {
   constructor(
@@ -13,24 +14,24 @@ export function json(data: unknown, init: ResponseInit = {}) {
   return Response.json(data, {...init, headers: {'Cache-Control': 'no-store', ...init.headers}});
 }
 
-/** Runs a route, turning thrown HttpErrors (and anything else) into JSON error answers. */
-export async function handle(run: () => Promise<Response>) {
+/** For answers that stay the same for a while: only the browser keeps them, never a cache others are served from. */
+export const keptFor = (seconds: number) => ({
+  headers: {'Cache-Control': `private, max-age=${seconds}`, Vary: 'Authorization'},
+});
+
+/**
+ * Runs a route for the owner, and for nobody else: Rspin is private. Turns thrown HttpErrors (and anything else) into
+ * JSON error answers.
+ */
+export async function handle(request: Request, run: () => Promise<Response>) {
   try {
+    if (!isOwner(request)) throw new HttpError(401, 'Rspin is private');
     return await run();
   } catch (error) {
     if (error instanceof HttpError) return json({error: error.message}, {status: error.status});
     console.error(error);
     return json({error: 'Something went wrong, try again later'}, {status: 500});
   }
-}
-
-export function clientIp(request: Request) {
-  return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-}
-
-export function bearerToken(request: Request) {
-  const header = request.headers.get('authorization') ?? '';
-  return header.startsWith('Bearer ') ? header.slice(7) : null;
 }
 
 export async function readJson(request: Request): Promise<Record<string, unknown>> {

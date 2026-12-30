@@ -27,7 +27,6 @@ interface AlbumPanelProps {
   onFilterCountry: () => void;
   /** For the Explore section: every album, who is looking, and the light-up state. */
   allAlbums: Album[];
-  owner: boolean;
   lit: boolean;
   wishlist: Wishlist;
   /** The format to look for when buying it used. */
@@ -71,7 +70,6 @@ export function AlbumPanel({
   onFilterScene,
   onFilterCountry,
   allAlbums,
-  owner,
   lit,
   wishlist,
   format,
@@ -135,7 +133,6 @@ export function AlbumPanel({
           key={album.id}
           artist={album.artist}
           title={album.title}
-          owner={owner}
           collection={collection}
           wishlist={wishlist}
         />
@@ -224,7 +221,6 @@ export function AlbumPanel({
         key={album.id}
         album={album}
         allAlbums={allAlbums}
-        owner={owner}
         lit={lit}
         onJump={onJump}
         onSuggest={onSuggest}

@@ -13,7 +13,6 @@ export function OwnedWall({
   records,
   sections,
   collection,
-  owner,
   large,
   selectedId,
   byKey,
@@ -29,7 +28,7 @@ export function OwnedWall({
       {drawn.map(({key, artist, title, year, cover}, index) => {
         const album = byKey.get(key);
         const small = album?.spotify?.coverSmall ?? cover;
-        const action = album ? `Open ${title}` : `${title} is not on the timeline: ${owner ? 'add' : 'suggest'} it`;
+        const action = album ? `Open ${title}` : `${title} is not on the timeline: add it`;
         const starts = sections[index] !== sections[index - 1];
         return (
           <li key={key} data-jump={starts ? sections[index] : undefined}>

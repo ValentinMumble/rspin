@@ -10,7 +10,7 @@ const KEY = 'retrospin.wishlist';
 
 interface Stored {
   wishes: Wish[];
-  /** Keys of the records added here while the owner was not signed in: they go to Discogs when they are. */
+  /** Keys of the records added here while Discogs did not answer: they go there when it does. */
   unsent: string[];
   /** The last changes made on Discogs: its own list shows them half a minute later. */
   sent: Sent[];
@@ -50,22 +50,21 @@ export interface Wishlist {
   rate: (wish: Wish, rating: number) => void;
   /** Where to buy the records of the list for the least. */
   plan: BuyPlan | null;
-  /** This is the owner's Discogs wantlist. */
+  /** Discogs answers: changes go there at once. */
   onDiscogs: boolean;
   /** What went wrong, and with which record. */
   error: {key: string | null; text: string} | null;
 }
 
 /**
- * The wishlist. The owner's is their Discogs wantlist, with a copy here to open on. Visitors keep theirs in their
- * browser. A record is added on `format`, the one the shops are searched for, unless it is said otherwise.
+ * The wishlist: the owner's Discogs wantlist, with a copy here to open on. A record is added on `format`, the one the shops are searched for, unless it is said otherwise.
  */
-export function useWishlist(owner: boolean, allAlbums: Album[], format: Format): Wishlist {
+export function useWishlist(allAlbums: Album[], format: Format): Wishlist {
   const [stored, setStored] = useState<Stored>(load);
   const latest = useRef(stored);
   /** Discogs does not answer, or is not connected: changes stay here, and go there at the next visit. */
   const [away, setAway] = useState(false);
-  const onDiscogs = owner && !away;
+  const onDiscogs = !away;
   /** Changes on their way to Discogs: shown at once, and undone if it refuses them. */
   const [changes, setChanges] = useState<{wish: Wish; on: boolean; medium: Medium | null}[]>([]);
   const queue = useRef(Promise.resolve());
@@ -114,7 +113,6 @@ export function useWishlist(owner: boolean, allAlbums: Album[], format: Format):
   );
 
   useEffect(() => {
-    if (!owner) return;
     let cancelled = false;
     const readList = async () => {
       try {
@@ -139,7 +137,7 @@ export function useWishlist(owner: boolean, allAlbums: Album[], format: Format):
     return () => {
       cancelled = true;
     };
-  }, [owner, keep, send]);
+  }, [keep, send]);
 
   const findAlbum = useMemo(() => finder(allAlbums, album => wishKey(album.artist, album.title)), [allAlbums]);
   const wishes = useMemo(() => {

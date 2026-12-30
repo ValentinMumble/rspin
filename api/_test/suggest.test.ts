@@ -91,8 +91,8 @@ it('adds a record Spotify does not have, and finds one the timeline has under an
   expect(saved).toHaveLength(1);
 });
 
-it('refuses visitors and anything that is not a record', async () => {
-  expect((await place('visitor-token')).status).toBe(403);
+it('refuses anyone else, and anything that is not a record', async () => {
+  expect((await place('visitor-token')).status).toBe(401);
   expect((await place('owner-token', '5')).status).toBe(400);
   expect(saved).toEqual([]);
 });

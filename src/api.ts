@@ -1,4 +1,4 @@
-import {ownerKey} from './owner';
+import {ownerKey, refuseOwnerKey} from './owner';
 import type {
   Album,
   ArtistRecord,
@@ -10,7 +10,6 @@ import type {
   Offer,
   Owned,
   Ratings,
-  SceneKey,
   Wish,
 } from './types';
 
@@ -24,13 +23,15 @@ export class RequestError extends Error {
 }
 
 // Query values use encodeURIComponent (spaces as %20): a "+" for a space does not survive every proxy.
-async function request<T>(path: string, init: RequestInit = {}, asOwner = false): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body) headers.set('Content-Type', 'application/json');
-  const key = asOwner ? ownerKey() : null;
+  const key = ownerKey();
   if (key) headers.set('Authorization', `Bearer ${key}`);
   const response = await fetch(path, {...init, headers}).catch(() => null);
   if (!response) throw new Error('No connection to Rspin');
+  // A refused key: the lock screen asks for another. Not when a new one came in meanwhile.
+  if (response.status === 401 && key && key === ownerKey()) refuseOwnerKey();
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok || data === null) {
     const message = (data as {error?: string} | null)?.error;
@@ -53,43 +54,23 @@ export interface SearchResult {
   year: number | null;
   type: string;
   cover: string | null;
-  status: 'published' | 'pending' | null;
+  /** On the timeline already, or not. */
+  status: 'published' | null;
 }
 
 export async function searchAlbums(query: string) {
   return (await request<{results: SearchResult[]}>(`/api/search?q=${encodeURIComponent(query)}`)).results;
 }
 
-export function suggestAlbum(input: {spotifyId: string; note: string; year: number | null}) {
-  return request<{status: 'published' | 'pending'; album: Album}>(
-    '/api/suggest',
-    {method: 'POST', body: JSON.stringify(input)},
-    true,
-  );
+/** Puts an album on the timeline, from its page on Spotify. */
+export async function suggestAlbum(input: {spotifyId: string; note: string; year: number | null}) {
+  return (await request<{album: Album}>('/api/suggest', {method: 'POST', body: JSON.stringify(input)})).album;
 }
 
 /** Puts a record of the owner's on the timeline, from one of its pressings on Discogs. */
 export async function placeRecord(discogsId: number) {
   const init = {method: 'POST', body: JSON.stringify({discogsId})};
-  return (await request<{album: Album}>('/api/suggest', init, true)).album;
-}
-
-export interface Suggestion extends Album {
-  suggestedAt: string;
-}
-
-export async function fetchSuggestions() {
-  return (await request<{suggestions: Suggestion[]}>('/api/review', {}, true)).suggestions;
-}
-
-export function reviewSuggestion(input: {
-  action: 'approve' | 'reject';
-  spotifyId: string;
-  scene?: SceneKey;
-  year?: number;
-  note?: string;
-}) {
-  return request<{status: string; album?: Album}>('/api/review', {method: 'POST', body: JSON.stringify(input)}, true);
+  return (await request<{album: Album}>('/api/suggest', init)).album;
 }
 
 export interface SimilarArtist {
@@ -126,24 +107,24 @@ export async function fetchArtist(name: string, title: string) {
 
 /** The owner's Discogs collection, or null while the site has no Discogs key. */
 export async function fetchOwned(refresh: boolean) {
-  return (await request<{records: Owned[] | null}>(`/api/discogs${refresh ? '?refresh=1' : ''}`, {}, true)).records;
+  return (await request<{records: Owned[] | null}>(`/api/discogs${refresh ? '?refresh=1' : ''}`)).records;
 }
 
 /** Stars a record of the owner's collection on Discogs, 0 to take them off. */
 export function rateOwned(copies: Copy[], rating: number) {
   const body = JSON.stringify({rate: copies, rating});
-  return request<{rated: number}>('/api/discogs', {method: 'POST', body}, true);
+  return request<{rated: number}>('/api/discogs', {method: 'POST', body});
 }
 
 export async function fetchOffer(artist: string, title: string, format: string) {
   const query = [listOf('artist', [artist]), listOf('title', [title]), listOf('format', [format])].join('&');
-  return (await request<{offer: Offer | null}>(`/api/discogs?${query}`, {}, true)).offer;
+  return (await request<{offer: Offer | null}>(`/api/discogs?${query}`)).offer;
 }
 
 /** What Discogs' members think of a record, or null when nobody voted. */
 export async function fetchCommunity(artist: string, title: string) {
   const query = [listOf('artist', [artist]), listOf('title', [title])].join('&');
-  return (await request<{community: Community | null}>(`/api/discogs?community=1&${query}`, {}, true)).community;
+  return (await request<{community: Community | null}>(`/api/discogs?community=1&${query}`)).community;
 }
 
 /** The same for every record read so far. */
@@ -153,28 +134,28 @@ export async function fetchRatings() {
 
 /** The owner's wishlist, from Discogs, and their buy plan. Null while the site has no Discogs key. */
 export function fetchWishlist() {
-  return request<{wishes: Wish[] | null; plan: BuyPlan | null}>('/api/wishlist', {}, true);
+  return request<{wishes: Wish[] | null; plan: BuyPlan | null}>('/api/wishlist');
 }
 
 /** Puts a record on the owner's Discogs wantlist, and answers with it as Discogs names it. No medium: any. */
 export async function addWant({artist, title}: Wish, format: Medium | null) {
   const init = {method: 'POST', body: JSON.stringify({add: {artist, title}, format})};
-  return (await request<{wish: Wish}>('/api/wishlist', init, true)).wish;
+  return (await request<{wish: Wish}>('/api/wishlist', init)).wish;
 }
 
 export function removeWants(releases: number[]) {
-  return request<{removed: number}>('/api/wishlist', {method: 'POST', body: JSON.stringify({remove: releases})}, true);
+  return request<{removed: number}>('/api/wishlist', {method: 'POST', body: JSON.stringify({remove: releases})});
 }
 
 /** Says how much the owner wants a record, 0 to 5, on its pressings of their Discogs wantlist. */
 export function rateWants(releases: number[], rating: number) {
   const body = JSON.stringify({rate: releases, rating});
-  return request<{rated: number}>('/api/wishlist', {method: 'POST', body}, true);
+  return request<{rated: number}>('/api/wishlist', {method: 'POST', body});
 }
 
 /** What the owner's collection is worth on Discogs, or null while the site has no Discogs key. */
 export async function fetchCollectionValue() {
-  return (await request<{value: CollectionValue | null}>('/api/discogs?value=1', {}, true)).value;
+  return (await request<{value: CollectionValue | null}>('/api/discogs?value=1')).value;
 }
 
 /** [album id, album id, strength 0-1, kind] */

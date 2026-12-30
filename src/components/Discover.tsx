@@ -228,7 +228,6 @@ function Around({
   byKey,
   collection,
   wishlist,
-  owner,
   onOpen,
   onArtist,
   onSuggest,
@@ -236,7 +235,7 @@ function Around({
   const {key, artist, title, year, cover} = record;
   const album = byKey.get(key);
   const open = () => (album ? onOpen(album.id) : onSuggest(`${artist} ${title}`));
-  const action = album ? 'Open' : owner ? 'Add to timeline' : 'Suggest';
+  const action = album ? 'Open' : 'Add to timeline';
   const owned = collection.mediumsOf(artist, title);
   return (
     <section className="around" aria-label={title}>
@@ -290,7 +289,6 @@ function Tile({
   byKey,
   collection,
   wishlist,
-  owner,
   onOpen,
   onArtist,
   onSuggest,
@@ -303,7 +301,7 @@ function Tile({
   const album = byKey.get(wishKey(artist, title));
   const rating = ratings?.[wishKey(artist, title)];
   const owned = collection.mediumsOf(artist, title);
-  const action = album ? `Open ${title}` : `${title} is not on the timeline: ${owner ? 'add' : 'suggest'} it`;
+  const action = album ? `Open ${title}` : `${title} is not on the timeline: add it`;
   return (
     <li>
       <button
