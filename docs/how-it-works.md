@@ -94,7 +94,7 @@ wanted any more and works out the totals again.
 | MusicBrainz is down | An album is added without its country. An artist's page asks up to ten times, then says to try again |
 | Deezer is down | Albums are still added. Suggestions use the similar artists already kept, and a gap is asked again after a minute |
 | Last.fm refuses the key | No tags for an album added from Spotify, see above |
-| Your Spotify login cannot be renewed | The page forgets it, and your likes, and offers to connect again. No connection counts too, once the last login is an hour old |
+| Spotify refuses your login | The page forgets it, and your likes, and offers to connect again. With no connection, or Spotify down, it keeps both |
 
 Discogs takes 60 requests a minute and a price needs about 4, so the page asks for two prices at a time. Deezer takes 50
 every 5 seconds: the server waits and asks again, up to four times.

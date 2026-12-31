@@ -81,13 +81,25 @@ export async function startLogin() {
   window.location.assign(`https://accounts.spotify.com/authorize?${params}`);
 }
 
+/** Spotify says no to the login itself. Being offline, or Spotify being down, is another matter: the login stays good. */
+class LoginRefused extends Error {}
+
+async function reach(url: string, init: RequestInit) {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new Error('No connection to Spotify');
+  }
+}
+
 async function requestToken(body: Record<string, string>, previousRefresh = ''): Promise<Token> {
-  const response = await fetch('https://accounts.spotify.com/api/token', {
+  const response = await reach('https://accounts.spotify.com/api/token', {
     method: 'POST',
     headers: {'Content-Type': 'application/x-www-form-urlencoded'},
     body: new URLSearchParams({client_id: CLIENT_ID, ...body}),
   });
-  if (!response.ok) throw new Error(`Spotify refused the login (${response.status})`);
+  if ([400, 401].includes(response.status)) throw new LoginRefused(`Spotify refused the login (${response.status})`);
+  if (!response.ok) throw new Error(`Spotify answered ${response.status}`);
   const data = (await response.json()) as {access_token: string; refresh_token?: string; expires_in: number};
   return {
     accessToken: data.access_token,
@@ -138,7 +150,8 @@ async function accessToken() {
     );
     write(localStorage, TOKEN_KEY, fresh);
     return fresh.accessToken;
-  } catch {
+  } catch (problem) {
+    if (!(problem instanceof LoginRefused)) throw problem;
     // Revoked or expired for good: forget it, so the page offers to connect again.
     logout();
     throw new Error('Your Spotify session ended, connect again');
@@ -148,7 +161,7 @@ async function accessToken() {
 async function api<T>(pathOrUrl: string): Promise<T> {
   const url = pathOrUrl.startsWith('https://') ? pathOrUrl : `https://api.spotify.com/v1${pathOrUrl}`;
   for (let attempt = 0; attempt < 4; attempt += 1) {
-    const response = await fetch(url, {headers: {Authorization: `Bearer ${await accessToken()}`}});
+    const response = await reach(url, {headers: {Authorization: `Bearer ${await accessToken()}`}});
     if (response.status === 429) {
       const wait = Number(response.headers.get('Retry-After') ?? '2');
       await new Promise(resolve => setTimeout(resolve, wait * 1000));
