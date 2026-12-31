@@ -42,25 +42,8 @@ colours and fonts.
 
 ## How it works
 
-- The albums live in a Redis store (Upstash, connected to the Vercel project) under `retrospin:*` keys (the app's
-  first name, kept so no data moves). The page loads them from `GET /api/albums`.
-- Every route of the API answers 401 without the owner's key. The owner opens the site once as `/#owner=<OWNER_KEY>`, or
-  pastes the key on the lock screen: it stays in that browser.
-- To add an album: search Spotify, pick the record, add an optional note. The server fetches the cover, links and songs
-  from Spotify, the band's country from [MusicBrainz](https://musicbrainz.org), and the tags from
-  [Last.fm](https://www.last.fm), which give the scene and the genres. The records added from the owner's shelf have
-  their genres from Discogs.
-- Similar artists come from [Deezer](https://developers.deezer.com/api) (and from Last.fm for the first 440 albums,
-  fetched before it closed its free API on 1 December 2026), and so do the best-liked albums of artists not here yet.
-- Servers keep the big lists in memory and in Vercel's cache, and read from Redis only what changed. A script that
-  writes an album there directly adds its id to `retrospin:albums-changes`.
-- An artist's studio albums come from MusicBrainz, with covers from Deezer, and stay in Redis for a month.
-- The wishlist is the owner's Discogs wantlist, each record on vinyl, on CD or on both: a format tapped
-  adds the record's most common pressing in it, and the priority is the want's Discogs rating.
-- A service worker keeps the app, its fonts, the last albums and the covers of the records you own and want on your
-  device: it opens at once, even offline, with the last suggestions. Discogs prices stay half a day.
-- "Connect Spotify" logs in from the browser (authorization code flow with PKCE, no server, no secret) and marks
-  the albums by artists from your liked songs. The login and the liked songs stay in your browser.
+[How it works](docs/how-it-works.md): the parts and the services they ask (Discogs, Spotify, MusicBrainz, Deezer), what
+happens when something changes or is down, and how each part is updated.
 
 ## Run it
 
